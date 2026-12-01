@@ -77,9 +77,16 @@
     <div class="flex flex-wrap items-center justify-between gap-4 border-b-2 border-slate-100 pb-4 mb-4">
       <div>
         <h1 class="text-2xl sm:text-3xl font-bold text-sky-700">🦊 Live Student WPM Leaderboard</h1>
-        <p class="text-slate-500 text-sm">Real-time sync via Supabase • Scores hidden by default for privacy</p>
+        <p class="text-slate-500 text-sm flex flex-wrap items-center gap-2">
+          <span>Real-time sync via Supabase</span>
+          <span id="sync-status-pill" class="bg-slate-100 text-slate-600 text-xs font-bold px-2.5 py-0.5 rounded-full">Connecting...</span>
+          <span id="teacher-email-label" class="text-xs text-slate-400"></span>
+        </p>
       </div>
       <div class="flex flex-wrap gap-2">
+        <button onclick="manualRefresh()" class="bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-3 py-2 rounded-2xl shadow-sm cursor-pointer transition-all text-sm border border-sky-300" title="Refresh Now">
+          🔄 Refresh
+        </button>
         <button id="btn-toggle-reveal" onclick="toggleRevealAll()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-2xl shadow cursor-pointer transition-all flex items-center gap-1.5">
           👁️ Reveal All Scores
         </button>
@@ -97,6 +104,10 @@
         </button>
       </div>
     </div>
+
+    <!-- VISIBLE ERROR / ROOM HINT BANNER -->
+    <div id="dashboard-error-banner" class="hidden mb-4 bg-rose-50 border-2 border-rose-300 text-rose-800 rounded-2xl px-4 py-3 text-sm font-bold"></div>
+    <div id="room-hint-banner" class="hidden mb-4 bg-amber-50 border-2 border-amber-300 text-amber-900 rounded-2xl px-4 py-2.5 text-sm font-medium"></div>
 
     <!-- ROOM CODE BAR & SHAREABLE STUDENT LINK -->
     <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3 mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -148,6 +159,29 @@
     let activePeekingStudent = null;
     let realtimeChannel = null;
     let refreshTimer = null;
+    let isDashboardShown = false;
+    let subscribedRoom = null;
+
+    function setSyncStatus(text, isError = false) {
+      const pill = document.getElementById('sync-status-pill');
+      if (!pill) return;
+      pill.textContent = text;
+      pill.className = isError
+        ? 'bg-rose-100 text-rose-700 text-xs font-bold px-2.5 py-0.5 rounded-full'
+        : 'bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-0.5 rounded-full';
+    }
+
+    function showDashboardError(msg) {
+      const el = document.getElementById('dashboard-error-banner');
+      if (!el) return;
+      if (!msg) {
+        el.classList.add('hidden');
+        el.textContent = '';
+      } else {
+        el.textContent = `⚠️ Supabase Error: ${msg}`;
+        el.classList.remove('hidden');
+      }
+    }
 
     function isConfigured() {
       return window.SUPA_CONFIG
@@ -190,20 +224,20 @@
       document.getElementById('room-input').value = currentRoom;
       updateShareUrl();
 
-      const { data: { session } } = await sb.auth.getSession();
-      if (session) {
-        showDashboard();
-      } else {
-        document.getElementById('auth-view').classList.remove('hidden');
-      }
-
       sb.auth.onAuthStateChange((_event, session) => {
         if (session) {
-          showDashboard();
+          showDashboard(session);
         } else {
           hideDashboard();
         }
       });
+
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) {
+        showDashboard(session);
+      } else {
+        document.getElementById('auth-view').classList.remove('hidden');
+      }
     };
 
     async function handleTeacherLogin(e) {
@@ -217,25 +251,40 @@
       const email = document.getElementById('login-email').value.trim();
       const password = document.getElementById('login-password').value;
 
-      const { error } = await sb.auth.signInWithPassword({ email, password });
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
       btn.disabled = false;
       btn.textContent = 'Sign In 🔐';
 
       if (error) {
         errEl.textContent = error.message || 'Sign in failed.';
         errEl.classList.remove('hidden');
+      } else if (data && data.session) {
+        showDashboard(data.session);
       }
     }
 
     async function handleSignOut() {
       if (!sb) return;
       await sb.auth.signOut();
+      hideDashboard();
     }
 
-    function showDashboard() {
+    function showDashboard(session) {
       document.getElementById('auth-view').classList.add('hidden');
       document.getElementById('dashboard-view').classList.remove('hidden');
-      subscribeAndLoadRoom();
+      const emailLabel = document.getElementById('teacher-email-label');
+      if (emailLabel && session && session.user && session.user.email) {
+        emailLabel.textContent = `• Signed in as ${session.user.email}`;
+      }
+
+      if (isDashboardShown && subscribedRoom === currentRoom) return;
+      isDashboardShown = true;
+
+      // Defer async work cleanly out of onAuthStateChange callback
+      setTimeout(() => {
+        subscribeAndLoadRoom();
+      }, 0);
+
       if (!refreshTimer) {
         refreshTimer = setInterval(() => {
           fetchScores();
@@ -245,6 +294,8 @@
     }
 
     function hideDashboard() {
+      isDashboardShown = false;
+      subscribedRoom = null;
       document.getElementById('dashboard-view').classList.add('hidden');
       document.getElementById('auth-view').classList.remove('hidden');
       if (realtimeChannel && sb) {
@@ -257,9 +308,17 @@
       }
     }
 
-    async function switchRoom() {
-      const next = document.getElementById('room-input').value.trim() || 'class1';
+    async function manualRefresh() {
+      setSyncStatus('Refreshing...');
+      await Promise.all([fetchScores(), checkLockStatus()]);
+    }
+
+    async function switchRoom(newRoomOverride) {
+      const next = (newRoomOverride !== undefined
+        ? newRoomOverride
+        : document.getElementById('room-input').value.trim()) || 'class1';
       currentRoom = next;
+      document.getElementById('room-input').value = currentRoom;
       const url = new URL(window.location.href);
       url.searchParams.set('room', currentRoom);
       window.history.replaceState({}, '', url.toString());
@@ -269,16 +328,23 @@
 
     async function subscribeAndLoadRoom() {
       if (!sb) return;
+      subscribedRoom = currentRoom;
+      showDashboardError(null);
+      setSyncStatus('Syncing...');
+
       // Ensure room exists
-      await sb.from('classroom_state')
+      const { error: roomErr } = await sb.from('classroom_state')
         .upsert({ room_code: currentRoom, class_active: true }, { onConflict: 'room_code', ignoreDuplicates: true });
+      if (roomErr) {
+        console.warn('classroom_state upsert warning:', roomErr);
+      }
 
       if (realtimeChannel) {
-        await sb.removeChannel(realtimeChannel);
+        try { await sb.removeChannel(realtimeChannel); } catch (e) {}
       }
 
       realtimeChannel = sb
-        .channel(`teacher-${currentRoom}`)
+        .channel(`teacher-${currentRoom}-${Date.now()}`)
         .on('postgres_changes', {
           event: '*',
           schema: 'public',
@@ -296,7 +362,11 @@
             renderLockButton();
           }
         })
-        .subscribe();
+        .subscribe((status) => {
+          if (status === 'CHANNEL_ERROR') {
+            console.warn('Realtime channel error; falling back to 3s polling.');
+          }
+        });
 
       await Promise.all([fetchScores(), checkLockStatus()]);
     }
@@ -305,18 +375,44 @@
       if (!sb) return;
       const { data, error } = await sb
         .from('student_scores')
-        .select('name, name_lower, wpm, accuracy, stars, mission, updated_at')
+        .select('name, name_lower, wpm, accuracy, stars, mission, reset_requested, updated_at')
         .eq('room_code', currentRoom)
-        .eq('reset_requested', false)
+        .neq('reset_requested', true)
         .order('wpm', { ascending: false })
         .order('accuracy', { ascending: false });
 
       if (error) {
         console.error('Failed to fetch scores:', error);
+        setSyncStatus('Sync Error', true);
+        showDashboardError(`${error.message} (code: ${error.code || 'unknown'}). Make sure you ran schema.sql and are signed in.`);
         return;
       }
 
+      showDashboardError(null);
       latestData = data || [];
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      setSyncStatus(`Live • ${latestData.length} student${latestData.length === 1 ? '' : 's'} • ${timeStr}`);
+
+      // If current room is empty, check if scores exist in a different room_code
+      const hintEl = document.getElementById('room-hint-banner');
+      if (latestData.length === 0 && hintEl) {
+        const { data: otherRooms } = await sb
+          .from('student_scores')
+          .select('room_code')
+          .neq('reset_requested', true)
+          .limit(20);
+        const rooms = [...new Set((otherRooms || []).map(r => r.room_code).filter(Boolean))];
+        if (rooms.length > 0 && !rooms.includes(currentRoom)) {
+          hintEl.innerHTML = `💡 No students in room <strong>${escapeHtml(currentRoom)}</strong>, but scores were found in: `
+            + rooms.map(r => `<button type="button" onclick="switchRoom('${escapeHtml(r)}')" class="ml-1 bg-amber-200 hover:bg-amber-300 text-amber-950 font-bold px-2.5 py-0.5 rounded-lg cursor-pointer">${escapeHtml(r)}</button>`).join(' ');
+          hintEl.classList.remove('hidden');
+        } else {
+          hintEl.classList.add('hidden');
+        }
+      } else if (hintEl) {
+        hintEl.classList.add('hidden');
+      }
+
       if (activePeekingStudent !== null) {
         pendingRender = true;
         return;
