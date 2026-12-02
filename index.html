@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Super Typer Adventure v0.5 — GIA Typing🚀</title>
+  <title>Super Typer Adventure v0.5 — GIA Typing</title>
   <!-- Load Tailwind CSS for layout utilities -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
   <!-- Load Kid-Friendly Google Fonts: Fredoka (headings/UI) and Andika (crystal clear letterforms) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -636,6 +638,7 @@
         <div class="text-6xl mascot-float">🦊</div>
         <h2 class="text-2xl sm:text-3xl font-bold text-indigo-700">Welcome, Adventurer!</h2>
         <p class="text-slate-600 font-medium">Type your first name so your teacher can see your score!</p>
+        <div id="login-room-pill" class="bg-sky-50 border border-sky-200 text-sky-700 text-xs font-bold px-3 py-1 rounded-full">Room: class1</div>
         <input
           type="text"
           id="student-name-input"
@@ -1222,26 +1225,42 @@
       syncScoreToTeacher();
     }
 
+    let sbClient = null;
+    let currentRoomCode = 'class1';
+    let roomRealtimeChannel = null;
+
+    function getRoomCodeFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const fromUrl = (params.get('room') || '').trim();
+      if (fromUrl) return fromUrl;
+      return (window.SUPA_CONFIG && window.SUPA_CONFIG.defaultRoom) || 'class1';
+    }
+
+    function isSupabaseConfigured() {
+      return window.supabase
+        && window.SUPA_CONFIG
+        && window.SUPA_CONFIG.url
+        && !window.SUPA_CONFIG.url.includes('YOUR-PROJECT-ID')
+        && window.SUPA_CONFIG.anonKey
+        && !window.SUPA_CONFIG.anonKey.includes('YOUR-SUPABASE-ANON-KEY');
+    }
+
     function syncScoreToTeacher() {
-      if (!gameState.studentName) return;
+      if (!gameState.studentName || !sbClient) return;
       const wpm = parseInt(document.getElementById('stat-wpm').textContent, 10) || 0;
       const accuracy = parseInt(document.getElementById('stat-accuracy').textContent, 10) || 100;
       const mission = getCurrentMission();
 
-      fetch('/api/score', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: gameState.studentName,
-          wpm: wpm,
-          accuracy: accuracy,
-          stars: gameState.stars,
-          mission: `${mission.icon} ${mission.title}`
-        })
+      sbClient.rpc('submit_student_score', {
+        p_room_code: currentRoomCode,
+        p_name: gameState.studentName,
+        p_wpm: wpm,
+        p_accuracy: accuracy,
+        p_stars: gameState.stars,
+        p_mission: `${mission.icon} ${mission.title}`
       })
-      .then(res => res.json())
-      .then(data => {
-        if (data && data.reset) {
+      .then(({ data, error }) => {
+        if (!error && data && data.reset) {
           executeTeacherReset();
         }
       })
@@ -1249,9 +1268,8 @@
     }
 
     /* ==========================================================================
-       3.5. SERVER HEARTBEAT & CLASS LOCKOUT MONITOR
+       3.5. SUPABASE REALTIME CLASS LOCKOUT & RESET MONITOR
        ========================================================================== */
-    let missedServerPings = 0;
     let isServerLocked = false;
     let previousActiveMode = 'explore';
     let resetToastTimeout = null;
@@ -1301,49 +1319,60 @@
     }
 
     function initServerHeartbeat() {
-      if (!window.location.protocol.startsWith('http')) return;
+      currentRoomCode = getRoomCodeFromUrl();
+      const pill = document.getElementById('login-room-pill');
+      if (pill) pill.textContent = `Room: ${currentRoomCode}`;
+
+      if (!isSupabaseConfigured()) {
+        console.warn('Supabase is not configured in supabase-config.js; running in offline/solo mode.');
+        return;
+      }
+
+      sbClient = window.supabase.createClient(window.SUPA_CONFIG.url, window.SUPA_CONFIG.anonKey);
+
+      // Instant class lock/unlock via Supabase Realtime
+      roomRealtimeChannel = sbClient
+        .channel(`student-room-${currentRoomCode}`)
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
+          table: 'classroom_state',
+          filter: `room_code=eq.${currentRoomCode}`
+        }, (payload) => {
+          if (payload.new && typeof payload.new.class_active === 'boolean') {
+            applyClassLockState(payload.new.class_active);
+          }
+        })
+        .subscribe();
+
+      // Fallback poll every 3s for teacher resets & classroom state
       setInterval(checkServerStatus, 3000);
       checkServerStatus();
     }
 
-    async function checkServerStatus() {
-      try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 2000);
-        const url = gameState.studentName
-          ? `/api/heartbeat?name=${encodeURIComponent(gameState.studentName)}`
-          : '/api/heartbeat';
-        const res = await fetch(url, { signal: controller.signal });
-        clearTimeout(timeout);
-
-        if (!res.ok) {
-          handleServerUnreachable();
-          return;
-        }
-
-        const data = await res.json();
-        if (data.reset) {
-          executeTeacherReset();
-        }
-
-        if (data.classActive === false) {
-          missedServerPings = 0;
-          lockGameClient("Class Has Paused!", "Your teacher has paused the game. Eyes on the teacher! 👀");
-        } else {
-          missedServerPings = 0;
-          if (isServerLocked) {
-            unlockGameClient();
-          }
-        }
-      } catch (err) {
-        handleServerUnreachable();
+    function applyClassLockState(classActive) {
+      if (classActive === false) {
+        lockGameClient("Class Has Paused!", "Your teacher has paused the game. Eyes on the teacher! 👀");
+      } else if (isServerLocked) {
+        unlockGameClient();
       }
     }
 
-    function handleServerUnreachable() {
-      missedServerPings++;
-      if (missedServerPings >= 2 && !isServerLocked) {
-        lockGameClient("Class Has Ended!", "The game server was closed by your teacher. Great typing practice today! 🌟");
+    async function checkServerStatus() {
+      if (!sbClient) return;
+      try {
+        const { data, error } = await sbClient.rpc('check_student_status', {
+          p_room_code: currentRoomCode,
+          p_name: gameState.studentName || ''
+        });
+        if (error || !data) return;
+
+        if (data.reset) {
+          executeTeacherReset();
+        }
+        applyClassLockState(data.classActive);
+      } catch (err) {
+        // Ignore transient network blips cleanly
       }
     }
 
