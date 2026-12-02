@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Super Typer Adventure v0.5 — GIA Typing</title>
+  <title>GIA Micro Lab — Super Typer Adventure 🚀</title>
   <!-- Load Tailwind CSS for layout utilities -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -274,7 +274,7 @@
       </div>
       <div>
         <h1 class="text-lg sm:text-2xl font-bold text-sky-700 leading-tight">Super Typer Adventure!</h1>
-        <p class="text-[11px] sm:text-xs text-slate-500 font-medium">Top-Down Zelda Typing Quest • v0.5</p>
+        <p class="text-[11px] sm:text-xs text-slate-500 font-medium">GIA Micro Lab • Typing Quest</p>
       </div>
     </div>
 
@@ -333,7 +333,7 @@
        ======================================================================== -->
   <main class="w-full max-w-5xl flex-1 flex flex-col gap-3">
 
-    <!-- VIEW 1: ZELDA ADVENTURE + TYPING ENCOUNTER SCREEN -->
+    <!-- VIEW 1: TOP-DOWN ADVENTURE + TYPING ENCOUNTER SCREEN -->
     <section id="view-adventure" class="bg-white/95 rounded-3xl shadow-xl border-4 border-indigo-300 p-3 sm:p-4 flex flex-col gap-3">
 
       <!-- Level Header & Quest Progress -->
@@ -369,7 +369,7 @@
         </div>
       </div>
 
-      <!-- TOP-DOWN ZELDA-STYLE WORLD CANVAS -->
+      <!-- TOP-DOWN ADVENTURE WORLD CANVAS -->
       <div class="relative w-full rounded-2xl overflow-hidden border-4 border-slate-800 bg-slate-900 shadow-inner">
         <canvas
           id="adventure-canvas"
@@ -636,6 +636,7 @@
     <div id="modal-student-name" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <form onsubmit="submitStudentName(event)" class="bg-white rounded-3xl border-4 border-indigo-400 max-w-md w-full p-6 text-center shadow-2xl pop-in flex flex-col items-center gap-4">
         <div class="text-6xl mascot-float">🦊</div>
+        <div class="bg-indigo-100 text-indigo-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">GIA Micro Lab</div>
         <h2 class="text-2xl sm:text-3xl font-bold text-indigo-700">Welcome, Adventurer!</h2>
         <p class="text-slate-600 font-medium">Type your first name so your teacher can see your score!</p>
         <div id="login-room-pill" class="bg-sky-50 border border-sky-200 text-sky-700 text-xs font-bold px-3 py-1 rounded-full">Room: class1</div>
@@ -675,11 +676,11 @@
   </main>
 
   <!-- ========================================================================
-       GAME LOGIC, ZELDA MAP ENGINE & AUDIO SYNTHESIZER (JAVASCRIPT)
+       GAME LOGIC, TOP-DOWN MAP ENGINE & AUDIO SYNTHESIZER (JAVASCRIPT)
        ======================================================================== -->
   <script>
     /* ==========================================================================
-       1. CURRICULUM DATA & ZELDA TOP-DOWN MAPS (9 WORLDS)
+       1. CURRICULUM DATA & TOP-DOWN ADVENTURE MAPS (9 WORLDS)
        Each world has 6 sentences guarded by gates '0'..'5' leading to Portal 'P',
        plus 3 secret Gems 'G' to find!
        ========================================================================== */
@@ -1526,7 +1527,7 @@
     }
 
     /* ==========================================================================
-       5. TOP-DOWN ZELDA ADVENTURE MAP ENGINE
+       5. TOP-DOWN ADVENTURE MAP ENGINE
        ========================================================================== */
     const TILE_SIZE = 44;
     const MAP_COLS = 24;
@@ -1911,7 +1912,7 @@
             ctx.quadraticCurveTo(waveX + 14, y + 26, waveX + 24, y + 30);
             ctx.stroke();
           } else if (ch === '#') {
-            // 3D Zelda Wall Block
+            // 3D Wall Block
             ctx.fillStyle = th.wall;
             ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
             ctx.fillStyle = th.wallTop;
@@ -2062,7 +2063,7 @@
         ctx.stroke();
       }
 
-      // Draw Player Hero (Top-Down Zelda Fox Adventurer!)
+      // Draw Player Hero (Top-Down Fox Adventurer!)
       const p = worldState.player;
       const walkBob = p.moving ? Math.abs(Math.sin(p.walkPhase)) * 4 : 0;
       ctx.save();
@@ -2094,7 +2095,7 @@
         ctx.restore();
       }
 
-      // Green Zelda Adventure Tunic Body
+      // Green Adventure Tunic Body
       ctx.fillStyle = '#16a34a';
       ctx.beginPath();
       ctx.arc(0, 2 - walkBob, 11, 0, Math.PI * 2);

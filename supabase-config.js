@@ -1,5 +1,5 @@
 // ============================================================================
-// Super Typer Adventure - Supabase Configuration
+// GIA Micro Lab — Super Typer Adventure - Supabase Configuration
 // Paste your project's URL and public anon key from:
 // Supabase Dashboard -> Project Settings -> API
 // ============================================================================
