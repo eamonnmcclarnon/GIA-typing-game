@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GIA Micro Lab — Super Typer Adventure 🚀</title>
+  <link rel="icon" type="image/png" href="./logo.png" />
   <!-- Load Tailwind CSS for layout utilities -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -269,8 +270,8 @@
        ======================================================================== -->
   <header class="w-full max-w-5xl bg-white/95 backdrop-blur rounded-3xl shadow-lg border-4 border-sky-300 p-2.5 sm:p-3.5 mb-3 flex flex-wrap items-center justify-between gap-2">
     <div class="flex items-center gap-2.5">
-      <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-2xl shadow-md mascot-float">
-        🦊
+      <div class="bg-white border-2 border-red-200 rounded-2xl px-2.5 py-1.5 shadow-sm flex items-center justify-center">
+        <img src="./logo.png" alt="GIA Micro Lab Logo" class="h-8 sm:h-9 w-auto object-contain" />
       </div>
       <div>
         <h1 class="text-lg sm:text-2xl font-bold text-sky-700 leading-tight">Super Typer Adventure!</h1>
@@ -635,8 +636,8 @@
     <!-- VIEW 5: STUDENT NAME LOGIN MODAL -->
     <div id="modal-student-name" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <form onsubmit="submitStudentName(event)" class="bg-white rounded-3xl border-4 border-indigo-400 max-w-md w-full p-6 text-center shadow-2xl pop-in flex flex-col items-center gap-4">
-        <div class="text-6xl mascot-float">🦊</div>
-        <div class="bg-indigo-100 text-indigo-700 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">GIA Micro Lab</div>
+        <img src="./logo.png" alt="GIA Micro Lab Logo" class="h-16 w-auto object-contain mascot-float" />
+        <div class="bg-red-50 border border-red-200 text-red-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">GIA Micro Lab</div>
         <h2 class="text-2xl sm:text-3xl font-bold text-indigo-700">Welcome, Adventurer!</h2>
         <p class="text-slate-600 font-medium">Type your first name so your teacher can see your score!</p>
         <div id="login-room-pill" class="bg-sky-50 border border-sky-200 text-sky-700 text-xs font-bold px-3 py-1 rounded-full">Room: class1</div>

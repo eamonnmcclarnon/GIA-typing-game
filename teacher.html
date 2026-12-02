@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Teacher Dashboard — GIA Micro Lab</title>
+  <link rel="icon" type="image/png" href="./logo.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./supabase-config.js"></script>
@@ -48,8 +49,8 @@
   <!-- TEACHER AUTH LOGIN CARD -->
   <div id="auth-view" class="hidden max-w-md mx-auto mt-10 bg-white rounded-3xl shadow-xl border-4 border-sky-300 p-6 sm:p-8">
     <div class="text-center mb-6">
-      <div class="text-5xl mb-2">🦊</div>
-      <div class="inline-block bg-sky-100 text-sky-700 text-xs font-bold px-3 py-0.5 rounded-full uppercase tracking-wider mb-2">GIA Micro Lab</div>
+      <img src="./logo.png" alt="GIA Micro Lab Logo" class="h-16 w-auto mx-auto mb-3 object-contain" />
+      <div class="inline-block bg-red-50 border border-red-200 text-red-800 text-xs font-bold px-3 py-0.5 rounded-full uppercase tracking-wider mb-2">GIA Micro Lab</div>
       <h1 class="text-2xl font-bold text-sky-700">Teacher Dashboard Login</h1>
       <p class="text-slate-500 text-sm mt-1">Sign in with your Supabase teacher account to view scores &amp; control the class.</p>
     </div>
@@ -76,13 +77,18 @@
   <!-- MAIN TEACHER DASHBOARD -->
   <div id="dashboard-view" class="hidden max-w-6xl mx-auto bg-white rounded-3xl shadow-lg border-4 border-sky-300 p-5 sm:p-6">
     <div class="flex flex-wrap items-center justify-between gap-4 border-b-2 border-slate-100 pb-4 mb-4">
-      <div>
-        <h1 class="text-2xl sm:text-3xl font-bold text-sky-700">🦊 GIA Micro Lab — Live WPM Leaderboard</h1>
-        <p class="text-slate-500 text-sm flex flex-wrap items-center gap-2">
-          <span>Real-time sync via Supabase</span>
-          <span id="sync-status-pill" class="bg-slate-100 text-slate-600 text-xs font-bold px-2.5 py-0.5 rounded-full">Connecting...</span>
-          <span id="teacher-email-label" class="text-xs text-slate-400"></span>
-        </p>
+      <div class="flex items-center gap-3">
+        <div class="bg-white border-2 border-red-200 rounded-2xl px-2.5 py-1.5 shadow-sm flex items-center justify-center shrink-0">
+          <img src="./logo.png" alt="GIA Micro Lab Logo" class="h-9 w-auto object-contain" />
+        </div>
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-bold text-sky-700">GIA Micro Lab — Live WPM Leaderboard</h1>
+          <p class="text-slate-500 text-sm flex flex-wrap items-center gap-2">
+            <span>Real-time sync via Supabase</span>
+            <span id="sync-status-pill" class="bg-slate-100 text-slate-600 text-xs font-bold px-2.5 py-0.5 rounded-full">Connecting...</span>
+            <span id="teacher-email-label" class="text-xs text-slate-400"></span>
+          </p>
+        </div>
       </div>
       <div class="flex flex-wrap gap-2">
         <button onclick="manualRefresh()" class="bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold px-3 py-2 rounded-2xl shadow-sm cursor-pointer transition-all text-sm border border-sky-300" title="Refresh Now">
