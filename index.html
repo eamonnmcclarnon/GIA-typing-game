@@ -280,14 +280,14 @@
     </div>
 
     <div class="flex flex-wrap items-center gap-2">
-      <!-- Current Student Badge (Click to Switch User) -->
+      <!-- Current Student Badge (Click to Switch User or Character) -->
       <button
         id="btn-student-user"
         onclick="openStudentSwitchModal()"
         class="hidden bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-200 px-2.5 py-1.5 rounded-2xl flex items-center gap-1.5 shadow-sm text-xs sm:text-sm font-bold text-indigo-800 cursor-pointer transition-colors"
-        title="Click to switch student username"
+        title="Click to switch student or change character"
       >
-        <span>👤</span>
+        <span id="header-student-avatar" class="text-base">🦊</span>
         <span id="header-student-name">Student</span>
       </button>
 
@@ -658,8 +658,14 @@
           required
           maxlength="24"
           placeholder="Your First Name..."
-          class="w-full text-center text-xl font-bold border-4 border-sky-300 focus:border-indigo-500 focus:outline-none rounded-2xl py-3 px-4 text-slate-800"
+          class="w-full text-center text-xl font-bold border-4 border-sky-300 focus:border-indigo-500 focus:outline-none rounded-2xl py-2.5 px-4 text-slate-800"
         />
+        <div class="w-full">
+          <div class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">Choose Your Character</div>
+          <div id="character-picker-grid" class="grid grid-cols-4 gap-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
         <div class="flex gap-2 w-full">
           <button type="button" id="btn-cancel-switch" onclick="cancelStudentSwitch()" class="hidden btn-3d bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-4 rounded-2xl text-sm cursor-pointer">
             Cancel
@@ -1173,6 +1179,17 @@
        ========================================================================== */
     const STORAGE_KEY = 'super_typer_2nd_grade_v1';
 
+    const CHARACTERS = [
+      { id: 'fox',     name: 'Fox',     icon: '🦊', tunic: '#16a34a', tool: '🗡️', spell: '🪄' },
+      { id: 'cat',     name: 'Cat',     icon: '🐱', tunic: '#7c3aed', tool: '⭐', spell: '✨' },
+      { id: 'dog',     name: 'Pup',     icon: '🐶', tunic: '#2563eb', tool: '🛡️', spell: '⚡' },
+      { id: 'panda',   name: 'Panda',   icon: '🐼', tunic: '#059669', tool: '🎋', spell: '🌟' },
+      { id: 'unicorn', name: 'Unicorn', icon: '🦄', tunic: '#db2777', tool: '🪄', spell: '🌈' },
+      { id: 'dino',    name: 'Dino',    icon: '🦖', tunic: '#d97706', tool: '🦴', spell: '🔥' },
+      { id: 'robot',   name: 'Bot',     icon: '🤖', tunic: '#0284c7', tool: '🔧', spell: '⚡' },
+      { id: 'owl',     name: 'Owl',     icon: '🦉', tunic: '#991b1b', tool: '📜', spell: '✨' }
+    ];
+
     let gameState = {
       missionIndex: 0,
       sentenceIndex: 0, // Number of cleared gates in current world (0..6)
@@ -1186,8 +1203,40 @@
       correctKeystrokes: 0,
       minigameRotation: 0,
       soundEnabled: true,
-      studentName: ''
+      studentName: '',
+      characterId: 'fox'
     };
+
+    function getCurrentCharacter() {
+      return CHARACTERS.find(c => c.id === gameState.characterId) || CHARACTERS[0];
+    }
+
+    function renderCharacterPicker() {
+      const grid = document.getElementById('character-picker-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      CHARACTERS.forEach(c => {
+        const isSelected = (gameState.characterId || 'fox') === c.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectCharacter(c.id);
+        btn.className = `flex flex-col items-center justify-center p-2 rounded-2xl border-2 cursor-pointer transition-all ${
+          isSelected
+            ? 'bg-amber-100 border-amber-400 shadow-md scale-105 ring-2 ring-amber-300'
+            : 'bg-slate-50 hover:bg-sky-50 border-slate-200'
+        }`;
+        btn.innerHTML = `<span class="text-2xl leading-none">${c.icon}</span><span class="text-[11px] font-bold text-slate-700 mt-1">${c.name}</span>`;
+        grid.appendChild(btn);
+      });
+    }
+
+    function selectCharacter(charId) {
+      gameState.characterId = charId;
+      saveProgress();
+      renderCharacterPicker();
+      updateStatsDisplay();
+      playSound('click');
+    }
 
     // Session-level states
     let currentSentenceStartTime = null;
@@ -1245,7 +1294,8 @@
         correctKeystrokes: 0,
         minigameRotation: 0,
         soundEnabled: gameState.soundEnabled,
-        studentName: newName
+        studentName: newName,
+        characterId: gameState.characterId || 'fox'
       };
       currentSentenceStartTime = null;
     }
@@ -1273,9 +1323,10 @@
       activeMode = 'modal';
       const input = document.getElementById('student-name-input');
       if (input) {
-        input.value = '';
+        input.value = gameState.studentName || '';
         input.placeholder = 'Enter First Name...';
       }
+      renderCharacterPicker();
       const cancelBtn = document.getElementById('btn-cancel-switch');
       if (cancelBtn) {
         if (gameState.studentName) cancelBtn.classList.remove('hidden');
@@ -2256,8 +2307,9 @@
         ctx.restore();
       }
 
-      // Green Adventure Tunic Body
-      ctx.fillStyle = '#16a34a';
+      // Character Tunic Body
+      const hero = getCurrentCharacter();
+      ctx.fillStyle = hero.tunic;
       ctx.beginPath();
       ctx.arc(0, 2 - walkBob, 11, 0, Math.PI * 2);
       ctx.fill();
@@ -2265,19 +2317,19 @@
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Fox Adventurer Head / Icon
+      // Chosen Character Head / Icon
       ctx.font = '20px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('🦊', 0, -5 - walkBob);
+      ctx.fillText(hero.icon, 0, -5 - walkBob);
 
-      // Tiny Magic Wand / Sword Indicator based on facing direction
+      // Tiny Magic Tool / Weapon Indicator based on facing direction
       let wx = 12, wy = 2;
       if (p.dir === 'left') { wx = -12; wy = 2; }
       else if (p.dir === 'up') { wx = 8; wy = -8; }
       else if (p.dir === 'down') { wx = 10; wy = 6; }
       ctx.font = '12px sans-serif';
-      ctx.fillText(activeMode === 'typing' ? '🪄' : '🗡️', wx, wy - walkBob);
+      ctx.fillText(activeMode === 'typing' ? hero.spell : hero.tool, wx, wy - walkBob);
 
       ctx.restore();
 
@@ -2542,9 +2594,11 @@
 
       const userBtn = document.getElementById('btn-student-user');
       const userLabel = document.getElementById('header-student-name');
+      const userAvatar = document.getElementById('header-student-avatar');
       if (userBtn && userLabel) {
         if (gameState.studentName) {
           userLabel.textContent = gameState.studentName;
+          if (userAvatar) userAvatar.textContent = getCurrentCharacter().icon;
           userBtn.classList.remove('hidden');
         } else {
           userBtn.classList.add('hidden');
@@ -3164,7 +3218,8 @@
         correctKeystrokes: 0,
         minigameRotation: 0,
         soundEnabled: gameState.soundEnabled,
-        studentName: gameState.studentName
+        studentName: gameState.studentName,
+        characterId: gameState.characterId || 'fox'
       };
       currentSentenceStartTime = null;
       saveProgress();
@@ -3250,6 +3305,7 @@
     // Boot application on load
     window.onload = async function () {
       loadProgress();
+      renderCharacterPicker();
       buildVisualKeyboard();
       initLevelWorld(true);
       renderMissionUI();
