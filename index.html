@@ -2323,14 +2323,6 @@
       ctx.textBaseline = 'middle';
       ctx.fillText(hero.icon, 0, -5 - walkBob);
 
-      // Tiny Magic Tool / Weapon Indicator based on facing direction
-      let wx = 12, wy = 2;
-      if (p.dir === 'left') { wx = -12; wy = 2; }
-      else if (p.dir === 'up') { wx = 8; wy = -8; }
-      else if (p.dir === 'down') { wx = 10; wy = 6; }
-      ctx.font = '12px sans-serif';
-      ctx.fillText(activeMode === 'typing' ? hero.spell : hero.tool, wx, wy - walkBob);
-
       ctx.restore();
 
       // Draw Particles
