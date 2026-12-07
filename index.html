@@ -660,8 +660,16 @@
         <img src="./logo.png" alt="GIA Micro Lab Logo" class="h-16 w-auto object-contain mascot-float" />
         <div class="bg-red-50 border border-red-200 text-red-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">GIA Micro Lab</div>
         <h2 class="text-2xl sm:text-3xl font-bold text-indigo-700">Welcome, Adventurer!</h2>
-        <p class="text-slate-600 font-medium">Type your first name so your teacher can see your score!</p>
-        <div id="login-room-pill" class="bg-sky-50 border border-sky-200 text-sky-700 text-xs font-bold px-3 py-1 rounded-full">Room: class1</div>
+        <p class="text-slate-600 font-medium text-sm">Enter your first name, classroom, and character!</p>
+        <div class="w-full flex items-center gap-2 bg-sky-50 border-2 border-sky-200 rounded-2xl px-3 py-2">
+          <label for="student-room-select" class="text-xs font-bold uppercase tracking-wide text-sky-800 shrink-0">🏫 Classroom:</label>
+          <select
+            id="student-room-select"
+            class="flex-1 bg-white border-2 border-sky-300 focus:border-indigo-500 focus:outline-none rounded-xl px-2.5 py-1.5 text-sm font-bold text-slate-800 cursor-pointer"
+          >
+            <option value="class1">class1</option>
+          </select>
+        </div>
         <input
           type="text"
           id="student-name-input"
@@ -1337,6 +1345,7 @@
         input.placeholder = 'Enter First Name...';
       }
       renderCharacterPicker();
+      loadAvailableRooms();
       const cancelBtn = document.getElementById('btn-cancel-switch');
       if (cancelBtn) {
         if (gameState.studentName) cancelBtn.classList.remove('hidden');
@@ -1398,6 +1407,7 @@
       const cancelBtn = document.getElementById('btn-cancel-switch');
       if (cancelBtn) cancelBtn.classList.add('hidden');
       renderCharacterPicker();
+      loadAvailableRooms();
       document.getElementById('modal-student-name').classList.remove('hidden');
       if (input) input.focus();
 
@@ -1409,16 +1419,31 @@
     async function submitStudentName(e) {
       e.preventDefault();
       const input = document.getElementById('student-name-input');
+      const roomSelect = document.getElementById('student-room-select');
       const btn = document.getElementById('btn-student-submit');
       const name = input.value.trim();
       if (!name) return;
 
+      const selectedRoom = (roomSelect && roomSelect.value ? roomSelect.value.trim() : '') || currentRoomCode || 'class1';
+      const isDifferentRoom = selectedRoom !== currentRoomCode;
       const isDifferentUser = name.toLowerCase() !== (gameState.studentName || '').toLowerCase();
-      if (isDifferentUser) {
+
+      if (isDifferentRoom) {
+        currentRoomCode = selectedRoom;
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set('room', currentRoomCode);
+          window.history.replaceState({}, '', url.toString());
+        } catch (err) {}
+        subscribeToRoomRealtime();
+      }
+
+      if (isDifferentUser || isDifferentRoom) {
         resetLocalProgressKeepUser(name);
       } else {
         gameState.studentName = name;
       }
+      gameState.roomCode = currentRoomCode;
 
       if (btn) {
         btn.disabled = true;
@@ -1435,10 +1460,11 @@
           if (!error && data) {
             if (data.reset) {
               resetLocalProgressKeepUser(name);
+              gameState.roomCode = currentRoomCode;
               restoredMsg = { icon: '🔄', text: 'Your teacher reset your score and progress to 0!', bg: 'bg-amber-500' };
             } else if (data.found) {
               const cloudStars = Number(data.stars) || 0;
-              if (isDifferentUser || cloudStars >= gameState.stars) {
+              if (isDifferentUser || isDifferentRoom || cloudStars >= gameState.stars) {
                 applyCloudProgress(data);
               }
               if (gameState.stars > 0) {
@@ -1472,6 +1498,7 @@
       renderMissionUI();
       updateStatsDisplay();
       syncScoreToTeacher();
+      if (isDifferentRoom) checkServerStatus();
 
       if (restoredMsg) {
         showToastBanner(restoredMsg.icon, restoredMsg.text, restoredMsg.bg);
@@ -1486,7 +1513,39 @@
       const params = new URLSearchParams(window.location.search);
       const fromUrl = (params.get('room') || '').trim();
       if (fromUrl) return fromUrl;
+      if (gameState.roomCode && String(gameState.roomCode).trim()) return String(gameState.roomCode).trim();
       return (window.SUPA_CONFIG && window.SUPA_CONFIG.defaultRoom) || 'class1';
+    }
+
+    async function loadAvailableRooms() {
+      const select = document.getElementById('student-room-select');
+      if (!select) return;
+
+      const rooms = new Set([currentRoomCode]);
+      const defaultRoom = (window.SUPA_CONFIG && window.SUPA_CONFIG.defaultRoom) || 'class1';
+      rooms.add(defaultRoom);
+
+      if (sbClient) {
+        try {
+          const { data, error } = await sbClient
+            .from('classroom_state')
+            .select('room_code')
+            .order('room_code', { ascending: true });
+          if (!error && Array.isArray(data)) {
+            data.forEach(row => {
+              if (row && row.room_code) rooms.add(String(row.room_code).trim());
+            });
+          }
+        } catch (err) {
+          console.warn('Could not load rooms from Supabase:', err);
+        }
+      }
+
+      const sortedRooms = [...rooms].filter(Boolean).sort((a, b) => a.localeCompare(b));
+      select.innerHTML = sortedRooms
+        .map(r => `<option value="${r.replace(/"/g, '&quot;')}">${r.replace(/[<>&]/g, '')}</option>`)
+        .join('');
+      select.value = currentRoomCode;
     }
 
     function isSupabaseConfigured() {
@@ -1595,21 +1654,13 @@
       showTeacherResetToast();
     }
 
-    function initServerHeartbeat() {
-      currentRoomCode = getRoomCodeFromUrl();
-      const pill = document.getElementById('login-room-pill');
-      if (pill) pill.textContent = `Room: ${currentRoomCode}`;
-
-      if (!isSupabaseConfigured()) {
-        console.warn('Supabase is not configured in supabase-config.js; running in offline/solo mode.');
-        return;
+    async function subscribeToRoomRealtime() {
+      if (!sbClient) return;
+      if (roomRealtimeChannel) {
+        try { await sbClient.removeChannel(roomRealtimeChannel); } catch (e) {}
       }
-
-      sbClient = window.supabase.createClient(window.SUPA_CONFIG.url, window.SUPA_CONFIG.anonKey);
-
-      // Instant class lock/unlock via Supabase Realtime
       roomRealtimeChannel = sbClient
-        .channel(`student-room-${currentRoomCode}`)
+        .channel(`student-room-${currentRoomCode}-${Date.now()}`)
         .on('postgres_changes', {
           event: '*',
           schema: 'public',
@@ -1621,6 +1672,20 @@
           }
         })
         .subscribe();
+    }
+
+    function initServerHeartbeat() {
+      currentRoomCode = getRoomCodeFromUrl();
+
+      if (!isSupabaseConfigured()) {
+        console.warn('Supabase is not configured in supabase-config.js; running in offline/solo mode.');
+        loadAvailableRooms();
+        return;
+      }
+
+      sbClient = window.supabase.createClient(window.SUPA_CONFIG.url, window.SUPA_CONFIG.anonKey);
+      loadAvailableRooms();
+      subscribeToRoomRealtime();
 
       // Fallback poll every 3s for teacher resets & classroom state
       setInterval(checkServerStatus, 3000);
