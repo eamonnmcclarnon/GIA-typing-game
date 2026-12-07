@@ -119,11 +119,18 @@
     <!-- ROOM CODE BAR & SHAREABLE STUDENT LINK -->
     <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3 mb-5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs font-bold uppercase text-sky-800">Classroom Code:</span>
-        <input id="room-input" type="text" maxlength="20" value="class1"
+        <span class="text-xs font-bold uppercase text-sky-800">Classroom:</span>
+        <select id="room-select" onchange="switchRoom(this.value)"
+          class="bg-white border-2 border-sky-300 focus:border-sky-500 focus:outline-none rounded-xl px-2.5 py-1 text-sm font-bold text-slate-800 cursor-pointer">
+          <option value="class1">class1</option>
+        </select>
+        <input id="room-input" type="text" maxlength="20" placeholder="New room..."
           class="bg-white border-2 border-sky-300 focus:border-sky-500 focus:outline-none rounded-xl px-3 py-1 text-sm font-bold text-slate-800 w-32" />
         <button onclick="switchRoom()" class="bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer">
-          Switch Room
+          Add / Switch
+        </button>
+        <button id="btn-delete-room" onclick="deleteCurrentRoom()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 hover:text-rose-700 border border-rose-200 hover:border-rose-300 text-xs font-bold px-2.5 py-1.5 rounded-xl cursor-pointer transition-colors" title="Delete this room and all scores inside it">
+          🗑️ Delete Room
         </button>
       </div>
       <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -228,7 +235,7 @@
 
       sb = window.supabase.createClient(window.SUPA_CONFIG.url, window.SUPA_CONFIG.anonKey);
       currentRoom = getInitialRoom();
-      document.getElementById('room-input').value = currentRoom;
+      document.getElementById('room-input').value = '';
       updateShareUrl();
 
       sb.auth.onAuthStateChange((_event, session) => {
@@ -317,7 +324,72 @@
 
     async function manualRefresh() {
       setSyncStatus('Refreshing...');
-      await Promise.all([fetchScores(), checkLockStatus()]);
+      await Promise.all([fetchScores(), checkLockStatus(), loadRoomsList()]);
+    }
+
+    async function loadRoomsList() {
+      if (!sb) return [];
+      const select = document.getElementById('room-select');
+      const { data, error } = await sb
+        .from('classroom_state')
+        .select('room_code')
+        .order('room_code', { ascending: true });
+
+      if (error) {
+        console.warn('Could not load rooms list:', error);
+        return [];
+      }
+
+      const rooms = (data || []).map(r => r.room_code).filter(Boolean);
+      if (!rooms.includes(currentRoom)) rooms.push(currentRoom);
+      rooms.sort((a, b) => a.localeCompare(b));
+
+      if (select) {
+        select.innerHTML = rooms
+          .map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`)
+          .join('');
+        select.value = currentRoom;
+      }
+      return rooms;
+    }
+
+    async function deleteCurrentRoom() {
+      if (!sb) return;
+      const roomToDelete = currentRoom;
+      if (!confirm(`Delete room "${roomToDelete}" and remove all student scores inside it? This cannot be undone.`)) return;
+
+      showDashboardError(null);
+      setSyncStatus('Deleting room...');
+
+      const { error: scoresErr } = await sb
+        .from('student_scores')
+        .delete()
+        .eq('room_code', roomToDelete);
+      if (scoresErr) {
+        showDashboardError(`Failed to clear scores for "${roomToDelete}": ${scoresErr.message}`);
+        return;
+      }
+
+      const { error: roomErr } = await sb
+        .from('classroom_state')
+        .delete()
+        .eq('room_code', roomToDelete);
+      if (roomErr) {
+        showDashboardError(`Failed to delete room "${roomToDelete}": ${roomErr.message}`);
+        return;
+      }
+
+      // Pick the next remaining room (or fall back to defaultRoom)
+      const { data: remaining } = await sb
+        .from('classroom_state')
+        .select('room_code')
+        .order('room_code', { ascending: true });
+
+      const nextRoom = (remaining && remaining.length > 0 && remaining[0].room_code)
+        ? remaining[0].room_code
+        : ((window.SUPA_CONFIG && window.SUPA_CONFIG.defaultRoom) || 'class1');
+
+      await switchRoom(nextRoom);
     }
 
     async function switchRoom(newRoomOverride) {
@@ -325,7 +397,7 @@
         ? newRoomOverride
         : document.getElementById('room-input').value.trim()) || 'class1';
       currentRoom = next;
-      document.getElementById('room-input').value = currentRoom;
+      document.getElementById('room-input').value = '';
       const url = new URL(window.location.href);
       url.searchParams.set('room', currentRoom);
       window.history.replaceState({}, '', url.toString());
@@ -345,6 +417,8 @@
       if (roomErr) {
         console.warn('classroom_state upsert warning:', roomErr);
       }
+
+      await loadRoomsList();
 
       if (realtimeChannel) {
         try { await sb.removeChannel(realtimeChannel); } catch (e) {}
