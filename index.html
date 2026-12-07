@@ -337,6 +337,16 @@
       >
         🗺️ Worlds
       </button>
+
+      <!-- Sign Out Button for Shared Computers -->
+      <button
+        id="btn-student-signout"
+        onclick="signOutStudent()"
+        class="hidden btn-3d bg-slate-200 hover:bg-rose-100 text-slate-700 hover:text-rose-700 px-3 py-2 rounded-2xl text-xs sm:text-sm font-bold cursor-pointer transition-colors"
+        title="Save progress and sign out for the next student"
+      >
+        🚪 Sign Out
+      </button>
     </div>
   </header>
 
@@ -1342,6 +1352,60 @@
       if (activeMode === 'typing') focusTypingInput();
     }
 
+    async function signOutStudent() {
+      clearMovementKeys();
+      const prevName = gameState.studentName;
+
+      // Save latest progress to Supabase before signing out
+      if (prevName && sbClient) {
+        try {
+          await syncScoreToTeacher();
+        } catch (e) {}
+      }
+
+      // Stop any running minigames & close modals
+      clearInterval(mgInterval);
+      clearInterval(mgSpawnInterval);
+      document.getElementById('view-minigame').classList.add('hidden');
+      document.getElementById('view-adventure').classList.remove('hidden');
+      const modalMissions = document.getElementById('modal-missions');
+      if (modalMissions) modalMissions.classList.add('hidden');
+      const modalReward = document.getElementById('modal-reward');
+      if (modalReward) modalReward.classList.add('hidden');
+
+      // Clear local saved session for the next student
+      const keepSound = gameState.soundEnabled;
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+
+      resetLocalProgressKeepUser('');
+      gameState.characterId = 'fox';
+      gameState.soundEnabled = keepSound;
+
+      setMode('explore');
+      initLevelWorld(true);
+      renderMissionUI();
+      updateStatsDisplay();
+
+      // Open fresh login modal for the next student
+      activeMode = 'modal';
+      const input = document.getElementById('student-name-input');
+      if (input) {
+        input.value = '';
+        input.placeholder = 'Your First Name...';
+      }
+      const cancelBtn = document.getElementById('btn-cancel-switch');
+      if (cancelBtn) cancelBtn.classList.add('hidden');
+      renderCharacterPicker();
+      document.getElementById('modal-student-name').classList.remove('hidden');
+      if (input) input.focus();
+
+      if (prevName) {
+        showToastBanner('👋', `Signed out ${prevName}! Your stars are saved.`, 'bg-sky-600');
+      }
+    }
+
     async function submitStudentName(e) {
       e.preventDefault();
       const input = document.getElementById('student-name-input');
@@ -1450,12 +1514,12 @@
     }
 
     function syncScoreToTeacher() {
-      if (!gameState.studentName || !sbClient) return;
+      if (!gameState.studentName || !sbClient) return Promise.resolve();
       const wpm = parseInt(document.getElementById('stat-wpm').textContent, 10) || 0;
       const accuracy = parseInt(document.getElementById('stat-accuracy').textContent, 10) || 100;
       const mission = getCurrentMission();
 
-      sbClient.rpc('submit_student_score', {
+      return sbClient.rpc('submit_student_score', {
         p_room_code: currentRoomCode,
         p_name: gameState.studentName,
         p_wpm: wpm,
@@ -2587,13 +2651,16 @@
       const userBtn = document.getElementById('btn-student-user');
       const userLabel = document.getElementById('header-student-name');
       const userAvatar = document.getElementById('header-student-avatar');
+      const signOutBtn = document.getElementById('btn-student-signout');
       if (userBtn && userLabel) {
         if (gameState.studentName) {
           userLabel.textContent = gameState.studentName;
           if (userAvatar) userAvatar.textContent = getCurrentCharacter().icon;
           userBtn.classList.remove('hidden');
+          if (signOutBtn) signOutBtn.classList.remove('hidden');
         } else {
           userBtn.classList.add('hidden');
+          if (signOutBtn) signOutBtn.classList.add('hidden');
         }
       }
     }
