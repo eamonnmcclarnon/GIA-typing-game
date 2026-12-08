@@ -46,27 +46,41 @@
     <p class="text-xs text-amber-700">Make sure you have also run <code class="font-bold">schema.sql</code> in your Supabase SQL Editor and created a teacher user in Authentication → Users.</p>
   </div>
 
-  <!-- TEACHER AUTH LOGIN CARD -->
+  <!-- TEACHER AUTH LOGIN / SIGN UP CARD -->
   <div id="auth-view" class="hidden max-w-md mx-auto mt-10 bg-white rounded-3xl shadow-xl border-4 border-sky-300 p-6 sm:p-8">
-    <div class="text-center mb-6">
+    <div class="text-center mb-5">
       <img src="./logo.png" alt="GIA Micro Lab Logo" class="h-16 w-auto mx-auto mb-3 object-contain" />
       <div class="inline-block bg-red-50 border border-red-200 text-red-800 text-xs font-bold px-3 py-0.5 rounded-full uppercase tracking-wider mb-2">GIA Micro Lab</div>
-      <h1 class="text-2xl font-bold text-sky-700">Teacher Dashboard Login</h1>
-      <p class="text-slate-500 text-sm mt-1">Sign in with your Supabase teacher account to view scores &amp; control the class.</p>
+      <h1 id="auth-title" class="text-2xl font-bold text-sky-700">Teacher Dashboard Login</h1>
+      <p id="auth-subtitle" class="text-slate-500 text-sm mt-1">Sign in with your <strong>@giamicro.com</strong> account to view scores &amp; control the class.</p>
     </div>
 
-    <form onsubmit="handleTeacherLogin(event)" class="flex flex-col gap-4">
+    <!-- Sign In / Sign Up Mode Tabs -->
+    <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl mb-5">
+      <button id="tab-signin" type="button" onclick="setAuthMode('signin')"
+        class="bg-white text-sky-700 shadow-sm font-bold text-sm py-2 rounded-xl cursor-pointer transition-all">
+        Sign In
+      </button>
+      <button id="tab-signup" type="button" onclick="setAuthMode('signup')"
+        class="text-slate-500 hover:text-slate-700 font-bold text-sm py-2 rounded-xl cursor-pointer transition-all">
+        Create Account
+      </button>
+    </div>
+
+    <form onsubmit="handleTeacherAuth(event)" class="flex flex-col gap-4">
       <div>
-        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Teacher Email</label>
-        <input id="login-email" type="email" required placeholder="teacher@school.edu"
+        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">School Email (@giamicro.com)</label>
+        <input id="login-email" type="email" required placeholder="name@giamicro.com" autocomplete="email"
           class="w-full border-2 border-slate-200 focus:border-sky-500 focus:outline-none rounded-2xl px-4 py-2.5 text-slate-800 font-medium" />
       </div>
       <div>
         <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Password</label>
-        <input id="login-password" type="password" required placeholder="••••••••"
+        <input id="login-password" type="password" required minlength="6" placeholder="••••••••" autocomplete="current-password"
           class="w-full border-2 border-slate-200 focus:border-sky-500 focus:outline-none rounded-2xl px-4 py-2.5 text-slate-800 font-medium" />
+        <p id="password-hint" class="hidden text-xs text-slate-400 mt-1">Minimum 6 characters.</p>
       </div>
       <div id="login-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-sm font-bold px-3 py-2 rounded-xl"></div>
+      <div id="login-success" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold px-3 py-2.5 rounded-xl"></div>
       <button id="btn-login" type="submit"
         class="bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 rounded-2xl shadow cursor-pointer transition-all">
         Sign In 🔐
@@ -254,26 +268,93 @@
       }
     };
 
-    async function handleTeacherLogin(e) {
+    const ALLOWED_TEACHER_DOMAIN = '@giamicro.com';
+    let authMode = 'signin'; // 'signin' | 'signup'
+
+    function isAllowedTeacherEmail(email) {
+      return typeof email === 'string' && email.trim().toLowerCase().endsWith(ALLOWED_TEACHER_DOMAIN);
+    }
+
+    function setAuthMode(mode) {
+      authMode = mode;
+      const isSignup = mode === 'signup';
+      const tabSignin = document.getElementById('tab-signin');
+      const tabSignup = document.getElementById('tab-signup');
+      tabSignin.className = isSignup
+        ? 'text-slate-500 hover:text-slate-700 font-bold text-sm py-2 rounded-xl cursor-pointer transition-all'
+        : 'bg-white text-sky-700 shadow-sm font-bold text-sm py-2 rounded-xl cursor-pointer transition-all';
+      tabSignup.className = isSignup
+        ? 'bg-white text-sky-700 shadow-sm font-bold text-sm py-2 rounded-xl cursor-pointer transition-all'
+        : 'text-slate-500 hover:text-slate-700 font-bold text-sm py-2 rounded-xl cursor-pointer transition-all';
+
+      document.getElementById('auth-title').textContent = isSignup ? 'Create Teacher Account' : 'Teacher Dashboard Login';
+      document.getElementById('auth-subtitle').innerHTML = isSignup
+        ? 'Sign up with your <strong>@giamicro.com</strong> email. You will receive a confirmation link to activate your account.'
+        : 'Sign in with your <strong>@giamicro.com</strong> account to view scores &amp; control the class.';
+      document.getElementById('btn-login').textContent = isSignup ? 'Create Account ✨' : 'Sign In 🔐';
+      document.getElementById('password-hint').classList.toggle('hidden', !isSignup);
+      document.getElementById('login-password').autocomplete = isSignup ? 'new-password' : 'current-password';
+      document.getElementById('login-error').classList.add('hidden');
+      document.getElementById('login-success').classList.add('hidden');
+    }
+
+    async function handleTeacherAuth(e) {
       e.preventDefault();
       const errEl = document.getElementById('login-error');
+      const okEl = document.getElementById('login-success');
       const btn = document.getElementById('btn-login');
       errEl.classList.add('hidden');
-      btn.disabled = true;
-      btn.textContent = 'Signing in...';
+      okEl.classList.add('hidden');
 
-      const email = document.getElementById('login-email').value.trim();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
       const password = document.getElementById('login-password').value;
 
-      const { data, error } = await sb.auth.signInWithPassword({ email, password });
-      btn.disabled = false;
-      btn.textContent = 'Sign In 🔐';
-
-      if (error) {
-        errEl.textContent = error.message || 'Sign in failed.';
+      if (!isAllowedTeacherEmail(email)) {
+        errEl.textContent = `Only ${ALLOWED_TEACHER_DOMAIN} email addresses are allowed to access the Teacher Dashboard.`;
         errEl.classList.remove('hidden');
-      } else if (data && data.session) {
-        showDashboard(data.session);
+        return;
+      }
+
+      if (authMode === 'signup' && password.length < 6) {
+        errEl.textContent = 'Password must be at least 6 characters.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = authMode === 'signup' ? 'Creating account...' : 'Signing in...';
+
+      if (authMode === 'signup') {
+        const redirectUrl = window.location.href.split('#')[0];
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: redirectUrl }
+        });
+        btn.disabled = false;
+        btn.textContent = 'Create Account ✨';
+
+        if (error) {
+          errEl.textContent = error.message || 'Sign up failed.';
+          errEl.classList.remove('hidden');
+        } else if (data && data.session) {
+          showDashboard(data.session);
+        } else {
+          okEl.textContent = `Verification email sent to ${email}! Please click the confirmation link in your inbox, then sign in.`;
+          okEl.classList.remove('hidden');
+          document.getElementById('login-password').value = '';
+        }
+      } else {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        btn.disabled = false;
+        btn.textContent = 'Sign In 🔐';
+
+        if (error) {
+          errEl.textContent = error.message || 'Sign in failed.';
+          errEl.classList.remove('hidden');
+        } else if (data && data.session) {
+          showDashboard(data.session);
+        }
       }
     }
 
@@ -283,12 +364,24 @@
       hideDashboard();
     }
 
-    function showDashboard(session) {
+    async function showDashboard(session) {
+      const userEmail = session && session.user ? session.user.email : '';
+      if (!isAllowedTeacherEmail(userEmail)) {
+        if (sb) await sb.auth.signOut();
+        hideDashboard();
+        const errEl = document.getElementById('login-error');
+        if (errEl) {
+          errEl.textContent = `Access denied: only ${ALLOWED_TEACHER_DOMAIN} email addresses can use the Teacher Dashboard.`;
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
       document.getElementById('auth-view').classList.add('hidden');
       document.getElementById('dashboard-view').classList.remove('hidden');
       const emailLabel = document.getElementById('teacher-email-label');
-      if (emailLabel && session && session.user && session.user.email) {
-        emailLabel.textContent = `• Signed in as ${session.user.email}`;
+      if (emailLabel && userEmail) {
+        emailLabel.textContent = `• Signed in as ${userEmail}`;
       }
 
       if (isDashboardShown && subscribedRoom === currentRoom) return;
