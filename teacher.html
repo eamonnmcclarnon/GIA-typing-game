@@ -79,6 +79,11 @@
           class="w-full border-2 border-slate-200 focus:border-sky-500 focus:outline-none rounded-2xl px-4 py-2.5 text-slate-800 font-medium" />
         <p id="password-hint" class="hidden text-xs text-slate-400 mt-1">Minimum 6 characters.</p>
       </div>
+      <div id="signup-code-wrap" class="hidden">
+        <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Teacher Sign-Up Code</label>
+        <input id="signup-code" type="text" placeholder="Enter school sign-up code" autocomplete="off"
+          class="w-full border-2 border-slate-200 focus:border-sky-500 focus:outline-none rounded-2xl px-4 py-2.5 text-slate-800 font-medium" />
+      </div>
       <div id="login-error" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-sm font-bold px-3 py-2 rounded-xl"></div>
       <div id="login-success" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold px-3 py-2.5 rounded-xl"></div>
       <button id="btn-login" type="submit"
@@ -269,6 +274,7 @@
     };
 
     const ALLOWED_TEACHER_DOMAIN = '@giamicro.com';
+    const TEACHER_SIGNUP_CODE = 'giatyping';
     let authMode = 'signin'; // 'signin' | 'signup'
 
     function isAllowedTeacherEmail(email) {
@@ -289,10 +295,12 @@
 
       document.getElementById('auth-title').textContent = isSignup ? 'Create Teacher Account' : 'Teacher Dashboard Login';
       document.getElementById('auth-subtitle').innerHTML = isSignup
-        ? 'Sign up with your <strong>@giamicro.com</strong> email. You will receive a confirmation link to activate your account.'
+        ? 'Create an account with your <strong>@giamicro.com</strong> email to access the Teacher Dashboard.'
         : 'Sign in with your <strong>@giamicro.com</strong> account to view scores &amp; control the class.';
       document.getElementById('btn-login').textContent = isSignup ? 'Create Account ✨' : 'Sign In 🔐';
       document.getElementById('password-hint').classList.toggle('hidden', !isSignup);
+      document.getElementById('signup-code-wrap').classList.toggle('hidden', !isSignup);
+      document.getElementById('signup-code').required = isSignup;
       document.getElementById('login-password').autocomplete = isSignup ? 'new-password' : 'current-password';
       document.getElementById('login-error').classList.add('hidden');
       document.getElementById('login-success').classList.add('hidden');
@@ -315,10 +323,18 @@
         return;
       }
 
-      if (authMode === 'signup' && password.length < 6) {
-        errEl.textContent = 'Password must be at least 6 characters.';
-        errEl.classList.remove('hidden');
-        return;
+      if (authMode === 'signup') {
+        const enteredCode = document.getElementById('signup-code').value.trim().toLowerCase();
+        if (enteredCode !== TEACHER_SIGNUP_CODE.toLowerCase()) {
+          errEl.textContent = 'Invalid teacher sign-up code. Please ask your school admin for the code.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (password.length < 6) {
+          errEl.textContent = 'Password must be at least 6 characters.';
+          errEl.classList.remove('hidden');
+          return;
+        }
       }
 
       btn.disabled = true;
