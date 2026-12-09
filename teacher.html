@@ -341,24 +341,31 @@
       btn.textContent = authMode === 'signup' ? 'Creating account...' : 'Signing in...';
 
       if (authMode === 'signup') {
-        const redirectUrl = window.location.href.split('#')[0];
-        const { data, error } = await sb.auth.signUp({
-          email,
-          password,
-          options: { emailRedirectTo: redirectUrl }
-        });
-        btn.disabled = false;
-        btn.textContent = 'Create Account ✨';
+        const { data, error } = await sb.auth.signUp({ email, password });
 
         if (error) {
+          btn.disabled = false;
+          btn.textContent = 'Create Account ✨';
           errEl.textContent = error.message || 'Sign up failed.';
           errEl.classList.remove('hidden');
         } else if (data && data.session) {
+          btn.disabled = false;
+          btn.textContent = 'Create Account ✨';
           showDashboard(data.session);
         } else {
-          okEl.textContent = `Verification email sent to ${email}! Please click the confirmation link in your inbox, then sign in.`;
-          okEl.classList.remove('hidden');
-          document.getElementById('login-password').value = '';
+          // Try immediate sign-in; if Supabase still blocks it, Confirm Email is enabled in Supabase settings
+          const signInRes = await sb.auth.signInWithPassword({ email, password });
+          btn.disabled = false;
+          btn.textContent = 'Create Account ✨';
+          if (signInRes.data && signInRes.data.session) {
+            showDashboard(signInRes.data.session);
+          } else {
+            const msg = (signInRes.error && signInRes.error.message) || '';
+            errEl.textContent = msg.toLowerCase().includes('confirm')
+              ? 'Supabase still requires email confirmation. Turn OFF "Confirm email" in Supabase Dashboard → Authentication → Providers → Email (and click Save), then delete this unconfirmed user in Authentication → Users.'
+              : (msg || 'Account could not sign in automatically. Check Supabase Auth → Email settings or try signing in.');
+            errEl.classList.remove('hidden');
+          }
         }
       } else {
         const { data, error } = await sb.auth.signInWithPassword({ email, password });
