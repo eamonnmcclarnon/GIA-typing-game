@@ -457,11 +457,21 @@ const FURNITURE_CATALOG = [
   { id: 'table_basic', name: 'Wooden Table',   icon: '🪑', price: 0,   desc: 'Starter sturdy oak table for your house.' },
   { id: 'rug_star',    name: 'Starry Rug',     icon: '🧶', price: 20,  desc: 'A soft round rug with a golden star.' },
   { id: 'plant_pot',   name: 'Potted Plant',   icon: '🪴', price: 20,  desc: 'A cheerful leafy plant in a clay pot.' },
-  { id: 'lamp_floor',  name: 'Glowing Lamp',   icon: '🛋️', price: 30,  desc: 'A warm glowing standing floor lamp.' },
+  { id: 'cactus_pot',  name: 'Desert Cactus',  icon: '🌵', price: 25,  desc: 'A blooming mini cactus in a terracotta pot.' },
+  { id: 'pet_bed',     name: 'Pet Cushion',    icon: '🐾', price: 25,  desc: 'A plush round nap bed for furry friends.' },
+  { id: 'lamp_floor',  name: 'Glowing Lamp',   icon: '💡', price: 30,  desc: 'A warm glowing standing floor lamp.' },
   { id: 'bookshelf',   name: 'Bookshelf',      icon: '📚', price: 35,  desc: 'Packed with colorful adventure books.' },
+  { id: 'globe_stand', name: 'Explorer Globe', icon: '🌍', price: 35,  desc: 'A classic brass globe for world travelers.' },
+  { id: 'easel_art',   name: 'Art Easel',      icon: '🎨', price: 35,  desc: 'A wooden easel with a bright sunset painting.' },
+  { id: 'sofa_cozy',   name: 'Plush Sofa',     icon: '🛋️', price: 40,  desc: 'A comfy blue couch with sunny pillows.' },
   { id: 'beanbag',     name: 'Comfy Beanbag',  icon: '🟣', price: 45,  desc: 'A squishy purple beanbag chair.' },
+  { id: 'cat_tree',    name: 'Cat Tower',      icon: '🐈', price: 50,  desc: 'A two-tier scratching post & cozy perch.' },
+  { id: 'tv_retro',    name: 'Cozy TV Stand',  icon: '📺', price: 55,  desc: 'A retro glowing TV on a wooden console.' },
   { id: 'trophy_case', name: 'Trophy Stand',   icon: '🏆', price: 60,  desc: 'Show off your golden typing trophy!' },
+  { id: 'cocoa_bar',   name: 'Hot Cocoa Bar',  icon: '☕', price: 65,  desc: 'A cozy café counter with steaming cocoa!' },
   { id: 'aquarium',    name: 'Mini Aquarium',  icon: '🐠', price: 75,  desc: 'A glowing blue fish tank with little fish.' },
+  { id: 'piano_mini',  name: 'Upright Piano',  icon: '🎹', price: 85,  desc: 'A classic dark-wood piano with bench.' },
+  { id: 'telescope',   name: 'Star Telescope', icon: '🔭', price: 95,  desc: 'A shiny brass telescope for stargazing.' },
   { id: 'arcade_cab',  name: 'Arcade Machine', icon: '🕹️', price: 110, desc: 'A retro glowing arcade cabinet!' }
 ];
 
@@ -696,4 +706,64 @@ const PLANT_CATALOG = [
   { id: 'watermelon',  name: 'Crisp Watermelon',    icon: '🍉', category: 'Fruit',     rarity: 'uncommon', stars: 6, color: 0x10b981, desc: 'Striped green melon packed with juicy sweetness.' },
   { id: 'pineapple',   name: 'Golden Pineapple',    icon: '🍍', category: 'Fruit',     rarity: 'rare',     stars: 8, color: 0xeab308, desc: 'Wears a spiky green crown like garden royalty!' },
   { id: 'dragonfruit', name: 'Starlight Dragonfruit',icon: '🐉', category: 'Fruit',    rarity: 'rare',     stars: 10,color: 0xd946ef, desc: 'A dazzling magenta fruit with starry speckles!' }
+];
+
+// ============================================================================
+// FRIENDLY WORLD CHALLENGERS & PORTAL ROOM WALL TROPHIES
+// ============================================================================
+const WORLD_CHALLENGERS = [
+  {
+    missionId: 0, name: 'Captain Zorp', icon: '👽', trophyName: 'Starlight Plaque', trophyIcon: '🚀', trophyColor: 0x818cf8, rewardStars: 12, chances: 6,
+    greeting: "Greetings, Earth friend! Let's decode these star words together!",
+    winLine: "Out of this world! This Starlight Plaque belongs on your wall!",
+    words: ['rocket', 'planet', 'comet', 'galaxy', 'orbit', 'meteor', 'starlight', 'cosmos']
+  },
+  {
+    missionId: 1, name: 'Professor Bananas', icon: '🐒', trophyName: 'Jungle Crest', trophyIcon: '🦁', trophyColor: 0x22c55e, rewardStars: 12, chances: 6,
+    greeting: "Ooh-ooh! Ready for a friendly jungle spelling adventure?",
+    winLine: "Bananas-level awesome! Hang this Jungle Crest with pride!",
+    words: ['jungle', 'parrot', 'monkey', 'tiger', 'canopy', 'safari', 'banana', 'temple']
+  },
+  {
+    missionId: 2, name: 'Maestro Inkwell', icon: '🐙', trophyName: 'Pearl Plaque', trophyIcon: '🐚', trophyColor: 0x38bdf8, rewardStars: 12, chances: 6,
+    greeting: "Splendid! Help me compose a sparkling ocean melody!",
+    winLine: "Bravo! Your Pearl Plaque shines brighter than the reef!",
+    words: ['coral', 'dolphin', 'whale', 'shell', 'lagoon', 'turtle', 'anchor', 'bubble']
+  },
+  {
+    missionId: 3, name: 'Rexy the Reader', icon: '🦖', trophyName: 'Fossil Trophy', trophyIcon: '🦕', trophyColor: 0xf97316, rewardStars: 12, chances: 6,
+    greeting: "Roar! Let's stomp out these mighty dino words together!",
+    winLine: "Dino-mite typing! You earned the golden Fossil Trophy!",
+    words: ['fossil', 'raptor', 'volcano', 'jungle', 'giant', 'canyon', 'amber', 'stomp']
+  },
+  {
+    missionId: 4, name: 'Chef Cupcake', icon: '🧑‍🍳', trophyName: 'Golden Whisk Plaque', trophyIcon: '🧁', trophyColor: 0xf43f5e, rewardStars: 12, chances: 6,
+    greeting: "Welcome to the Friendly Bake-Off! Type our sweet recipe!",
+    winLine: "Sweet perfection! Here is your Golden Whisk Plaque!",
+    words: ['muffin', 'cookie', 'icing', 'sugar', 'bakery', 'cherry', 'waffle', 'sprinkle']
+  },
+  {
+    missionId: 5, name: 'Sparky-9000', icon: '🤖', trophyName: 'Gear Trophy', trophyIcon: '⚙️', trophyColor: 0x0ea5e9, rewardStars: 12, chances: 6,
+    greeting: "Beep boop! Let's power up the Friendship Core together!",
+    winLine: "100% Friendship Power! Installing Gear Trophy in your house!",
+    words: ['robot', 'circuit', 'gadget', 'widget', 'spark', 'laser', 'engine', 'button']
+  },
+  {
+    missionId: 6, name: 'Sir Puff the Dragon', icon: '🐉', trophyName: 'Royal Shield Plaque', trophyIcon: '👑', trophyColor: 0xa855f7, rewardStars: 12, chances: 6,
+    greeting: "A friendly joust of letters! Show me your knightly typing!",
+    winLine: "Huzzah! Accept this Royal Shield Plaque, noble typer!",
+    words: ['castle', 'knight', 'crown', 'dragon', 'shield', 'banner', 'bridge', 'kingdom']
+  },
+  {
+    missionId: 7, name: 'Barnaby Rooster', icon: '🐓', trophyName: 'Harvest Ribbon', trophyIcon: '🌾', trophyColor: 0xeab308, rewardStars: 12, chances: 6,
+    greeting: "Cock-a-doodle-do! Let's tally the sunny farm words!",
+    winLine: "Blue-ribbon typing! This Harvest Ribbon is all yours!",
+    words: ['tractor', 'meadow', 'clover', 'orchard', 'harvest', 'pumpkin', 'haystack', 'rooster']
+  },
+  {
+    missionId: 8, name: 'Archmage Hoot', icon: '🦉', trophyName: 'Arcane Crest', trophyIcon: '✨', trophyColor: 0xc084fc, rewardStars: 12, chances: 6,
+    greeting: "Hoo-hoo! Let's weave a gentle spell of forest words!",
+    winLine: "Truly enchanting! Your Arcane Crest glows with wisdom!",
+    words: ['wizard', 'potion', 'crystal', 'lantern', 'spell', 'mystic', 'feather', 'unicorn']
+  }
 ];

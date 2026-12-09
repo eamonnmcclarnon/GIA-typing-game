@@ -36,6 +36,7 @@ let threeCtx = {
   houseStations: { mirror: null, shop: null },
   houseFurnitureGroup: null,
   houseFarmCropsGroup: null,
+  houseTrophyPlaques: [],
   houseSlotPads: [],
   houseCarpetMesh: null,
   houseCarpetBorderMesh: null,
@@ -715,6 +716,132 @@ function buildFurnitureMesh(itemId) {
     const deck = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.14, 0.42), new THREE.MeshStandardMaterial({ color: 0x4f46e5, roughness: 0.4 }));
     deck.position.set(0, 0.86, 0.56);
     g.add(cab, screen, marquee, deck);
+  } else if (itemId === 'cactus_pot') {
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.28, 0.48, 12), new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.75 }));
+    pot.position.y = 0.24; pot.castShadow = true;
+    const cacMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7 });
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.92, 10), cacMat);
+    trunk.position.y = 0.88; trunk.castShadow = true;
+    const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.42, 8), cacMat);
+    armL.position.set(-0.24, 0.92, 0); armL.rotation.z = 0.55;
+    const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.36, 8), cacMat);
+    armR.position.set(0.24, 1.02, 0); armR.rotation.z = -0.5;
+    const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.35 }));
+    bloom.position.set(0, 1.38, 0);
+    g.add(pot, trunk, armL, armR, bloom);
+  } else if (itemId === 'pet_bed') {
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.16, 10, 20), new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.85 }));
+    rim.rotation.x = Math.PI / 2; rim.position.y = 0.16; rim.castShadow = true;
+    const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.14, 18), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.9 }));
+    cushion.position.y = 0.09;
+    const toy = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.5 }));
+    toy.position.set(0.18, 0.24, 0.1);
+    g.add(rim, cushion, toy);
+  } else if (itemId === 'globe_stand') {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.12, 14), woodMat);
+    base.position.y = 0.06;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.72, 8), new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.6, roughness: 0.3 }));
+    post.position.y = 0.46;
+    const ocean = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 14), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 }));
+    ocean.position.y = 1.15; ocean.castShadow = true;
+    const land1 = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.7 }));
+    land1.position.set(0.24, 1.24, 0.22);
+    const land2 = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.7 }));
+    land2.position.set(-0.22, 1.08, 0.26);
+    g.add(base, post, ocean, land1, land2);
+  } else if (itemId === 'easel_art') {
+    const legGeo = new THREE.BoxGeometry(0.08, 1.65, 0.08);
+    const l1 = new THREE.Mesh(legGeo, lightWood); l1.position.set(-0.32, 0.8, 0.1); l1.rotation.z = -0.14; l1.rotation.x = -0.1;
+    const l2 = new THREE.Mesh(legGeo, lightWood); l2.position.set(0.32, 0.8, 0.1); l2.rotation.z = 0.14; l2.rotation.x = -0.1;
+    const l3 = new THREE.Mesh(legGeo, lightWood); l3.position.set(0, 0.78, -0.35); l3.rotation.x = 0.28;
+    const canvas = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.78, 0.08), whiteMat);
+    canvas.position.set(0, 1.12, 0.12); canvas.rotation.x = -0.12; canvas.castShadow = true;
+    const skyPaint = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.32, 0.09), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.6 }));
+    skyPaint.position.set(0, 1.26, 0.12); skyPaint.rotation.x = -0.12;
+    const sunPaint = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.3 }));
+    sunPaint.position.set(0.2, 1.26, 0.16);
+    const hillPaint = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.26, 0.09), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.7 }));
+    hillPaint.position.set(0, 0.98, 0.14); hillPaint.rotation.x = -0.12;
+    g.add(l1, l2, l3, canvas, skyPaint, sunPaint, hillPaint);
+  } else if (itemId === 'sofa_cozy') {
+    const sofaMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.78 });
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.38, 0.88), sofaMat);
+    seat.position.set(0, 0.3, 0.05); seat.castShadow = true;
+    const back = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.68, 0.24), sofaMat);
+    back.position.set(0, 0.72, -0.32); back.castShadow = true;
+    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.56, 0.92), sofaMat);
+    armL.position.set(-0.78, 0.44, 0.04);
+    const armR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.56, 0.92), sofaMat);
+    armR.position.set(0.78, 0.44, 0.04);
+    const pillowMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.75 });
+    const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.14), pillowMat);
+    p1.position.set(-0.46, 0.6, -0.12); p1.rotation.z = 0.18;
+    const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.14), pillowMat);
+    p2.position.set(0.46, 0.6, -0.12); p2.rotation.z = -0.18;
+    g.add(seat, back, armL, armR, p1, p2);
+  } else if (itemId === 'cat_tree') {
+    const plushMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.9 });
+    const ropeMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.95 });
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.14, 1.05), plushMat);
+    base.position.y = 0.07; base.castShadow = true;
+    const post1 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.85, 10), ropeMat);
+    post1.position.set(-0.22, 0.52, 0);
+    const mid = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 16), plushMat);
+    mid.position.set(-0.22, 0.98, 0);
+    const post2 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.68, 10), ropeMat);
+    post2.position.set(0.2, 1.28, -0.1);
+    const topBed = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.4, 0.22, 16), plushMat);
+    topBed.position.set(0.2, 1.66, -0.1); topBed.castShadow = true;
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.5 }));
+    ball.position.set(0.45, 1.28, 0.15);
+    g.add(base, post1, mid, post2, topBed, ball);
+  } else if (itemId === 'tv_retro') {
+    const consoleMesh = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.52, 0.68), woodMat);
+    consoleMesh.position.y = 0.26; consoleMesh.castShadow = true;
+    const tvBox = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.78, 0.56), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45 }));
+    tvBox.position.y = 0.91; tvBox.castShadow = true;
+    const screen = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.56, 0.06), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.6 }));
+    screen.position.set(-0.04, 0.92, 0.28);
+    const antMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6 });
+    const ant1 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.52, 6), antMat);
+    ant1.position.set(-0.18, 1.48, 0); ant1.rotation.z = 0.45;
+    const ant2 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.52, 6), antMat);
+    ant2.position.set(0.18, 1.48, 0); ant2.rotation.z = -0.45;
+    g.add(consoleMesh, tvBox, screen, ant1, ant2);
+  } else if (itemId === 'cocoa_bar') {
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.85, 0.72), woodMat);
+    counter.position.y = 0.42; counter.castShadow = true;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.1, 0.8), whiteMat);
+    top.position.y = 0.88;
+    const machine = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.52, 0.42), new THREE.MeshStandardMaterial({ color: 0xe11d48, metalness: 0.35, roughness: 0.3 }));
+    machine.position.set(-0.38, 1.18, -0.05); machine.castShadow = true;
+    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.2, 10), new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.4 }));
+    mug.position.set(0.2, 1.03, 0.12);
+    const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.3, 10), new THREE.MeshStandardMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.82 }));
+    jar.position.set(0.52, 1.08, -0.08);
+    g.add(counter, top, machine, mug, jar);
+  } else if (itemId === 'piano_mini') {
+    const pianoMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.28, metalness: 0.15 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.35, 0.55), pianoMat);
+    body.position.set(0, 0.68, -0.15); body.castShadow = true;
+    const keyBed = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.16, 0.38), pianoMat);
+    keyBed.position.set(0, 0.72, 0.22);
+    const whiteKeys = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.08, 0.28), whiteMat);
+    whiteKeys.position.set(0, 0.82, 0.24);
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.44, 0.36), woodMat);
+    bench.position.set(0, 0.22, 0.68); bench.castShadow = true;
+    g.add(body, keyBed, whiteKeys, bench);
+  } else if (itemId === 'telescope') {
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.65, roughness: 0.25 });
+    const legGeo = new THREE.CylinderGeometry(0.035, 0.045, 1.15, 6);
+    const leg1 = new THREE.Mesh(legGeo, woodMat); leg1.position.set(-0.25, 0.52, 0.2); leg1.rotation.set(0.25, 0, -0.25);
+    const leg2 = new THREE.Mesh(legGeo, woodMat); leg2.position.set(0.25, 0.52, 0.2); leg2.rotation.set(0.25, 0, 0.25);
+    const leg3 = new THREE.Mesh(legGeo, woodMat); leg3.position.set(0, 0.52, -0.28); leg3.rotation.x = -0.32;
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.08, 1.25, 12), brassMat);
+    tube.position.set(0, 1.25, 0.06); tube.rotation.x = Math.PI / 3; tube.castShadow = true;
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5 }));
+    lens.position.set(0, 1.56, 0.6); lens.rotation.x = Math.PI / 3;
+    g.add(leg1, leg2, leg3, tube, lens);
   }
   return g;
 }
@@ -814,6 +941,7 @@ function initHouseWorld() {
   threeCtx.gateObjects = [];
   threeCtx.gemMeshes = [];
   threeCtx.housePortals = [];
+  threeCtx.houseTrophyPlaques = [];
   threeCtx.houseSlotPads = [];
   threeCtx.houseStations = { mirror: null, shop: null, farm: null, pond: null };
   threeCtx.houseCarpetMesh = null;
@@ -1103,6 +1231,88 @@ function initHouseWorld() {
       const crys = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), crystalMat);
       crys.position.set(px + ox * TILE_3D * 0.85, 1.68, pz + oz * TILE_3D * 0.85);
       threeCtx.worldGroup.add(col, crys);
+    }
+
+    // 9 World Challenger Trophy Plaques mounted on the Portal Room North (5) & East (4) walls
+    const earnedTrophies = (gameState && Array.isArray(gameState.worldTrophies)) ? gameState.worldTrophies : [];
+    const plaqueSlots = [
+      // 5 along North Wall (facing south)
+      { x: (dims.rightWallCol + 1.35) * TILE_3D, z: 0.56 * TILE_3D, rotY: 0 },
+      { x: (dims.rightWallCol + 2.42) * TILE_3D, z: 0.56 * TILE_3D, rotY: 0 },
+      { x: (dims.rightWallCol + 3.50) * TILE_3D, z: 0.56 * TILE_3D, rotY: 0 },
+      { x: (dims.rightWallCol + 4.58) * TILE_3D, z: 0.56 * TILE_3D, rotY: 0 },
+      { x: (dims.rightWallCol + 5.65) * TILE_3D, z: 0.56 * TILE_3D, rotY: 0 },
+      // 4 along East Wall (facing west)
+      { x: (dims.cols - 1.56) * TILE_3D, z: 2.05 * TILE_3D, rotY: -Math.PI / 2 },
+      { x: (dims.cols - 1.56) * TILE_3D, z: 3.68 * TILE_3D, rotY: -Math.PI / 2 },
+      { x: (dims.cols - 1.56) * TILE_3D, z: 5.32 * TILE_3D, rotY: -Math.PI / 2 },
+      { x: (dims.cols - 1.56) * TILE_3D, z: 6.95 * TILE_3D, rotY: -Math.PI / 2 }
+    ];
+
+    const lockedFrameMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.75 });
+    const lockedBackMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+    const goldFrameMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.25, metalness: 0.6, roughness: 0.25 });
+
+    if (typeof WORLD_CHALLENGERS !== 'undefined') {
+      WORLD_CHALLENGERS.forEach((ch, idx) => {
+        const slot = plaqueSlots[idx];
+        if (!slot) return;
+        const isEarned = earnedTrophies.includes(ch.missionId);
+        const pg = new THREE.Group();
+        pg.position.set(slot.x, 1.28, slot.z);
+        pg.rotation.y = slot.rotY;
+
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.92, 0.1), isEarned ? goldFrameMat : lockedFrameMat);
+        pg.add(frame);
+
+        if (isEarned) {
+          const back = new THREE.Mesh(
+            new THREE.BoxGeometry(0.86, 0.7, 0.12),
+            new THREE.MeshStandardMaterial({ color: ch.trophyColor, emissive: ch.trophyColor, emissiveIntensity: 0.35, roughness: 0.3 })
+          );
+          pg.add(back);
+
+          // Crisp icon emblem on plaque face
+          const pc = document.createElement('canvas');
+          pc.width = 64; pc.height = 64;
+          const pctx = pc.getContext('2d');
+          pctx.fillStyle = '#' + ch.trophyColor.toString(16).padStart(6, '0');
+          pctx.fillRect(0, 0, 64, 64);
+          pctx.font = '38px sans-serif';
+          pctx.textAlign = 'center';
+          pctx.textBaseline = 'middle';
+          pctx.fillText(ch.trophyIcon, 32, 34);
+          const pTex = new THREE.CanvasTexture(pc);
+          const face = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.76, 0.62),
+            new THREE.MeshBasicMaterial({ map: pTex })
+          );
+          face.position.z = 0.075;
+          pg.add(face);
+        } else {
+          const back = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.7, 0.12), lockedBackMat);
+          pg.add(back);
+        }
+
+        // Caption label (shown only when player approaches close to inspect the plaque!)
+        const captionText = isEarned ? `${ch.trophyIcon} ${ch.trophyName}` : `🔒 World ${ch.missionId + 1} Plaque`;
+        const caption = createFloatingLabelSprite(captionText, isEarned ? '#1e293b' : '#334155', isEarned ? '#facc15' : '#94a3b8');
+        caption.scale.set(2.2, 0.54, 1);
+        caption.position.set(0, 0.92, 0.25);
+        caption.visible = false;
+        pg.add(caption);
+
+        threeCtx.worldGroup.add(pg);
+        threeCtx.houseTrophyPlaques.push({
+          group: pg,
+          caption,
+          x: slot.x,
+          z: slot.z,
+          baseY: 1.28,
+          isEarned,
+          scale: 1
+        });
+      });
     }
   }
 
@@ -2064,6 +2274,17 @@ function updateWorld3D(dt, now) {
         const pulse = 1 + Math.sin(tSec * 5) * 0.1;
         pad.mesh.scale.set(pulse, pulse, 1);
       }
+    }
+
+    // Smoothly enlarge Portal Room Trophy Plaques when approached!
+    for (const tp of threeCtx.houseTrophyPlaques) {
+      const dist = Math.hypot(p.x - tp.x, p.z - tp.z);
+      const isNear = dist < 2.8;
+      const targetScale = isNear ? (tp.isEarned ? 1.65 : 1.35) : 1.0;
+      tp.scale += (targetScale - tp.scale) * Math.min(1, dt * 10);
+      tp.group.scale.setScalar(tp.scale);
+      tp.group.position.y = tp.baseY + (tp.scale - 1) * 0.35;
+      if (tp.caption) tp.caption.visible = isNear;
     }
   }
 

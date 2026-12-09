@@ -527,6 +527,56 @@
       </div>
     </div>
 
+    <!-- VIEW 4G: FRIENDLY WORLD CHALLENGER MODAL -->
+    <div id="modal-challenger" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl border-4 border-amber-400 max-w-xl w-full p-5 sm:p-6 shadow-2xl pop-in flex flex-col gap-4">
+        <div class="flex items-center justify-between gap-3 border-b-2 border-slate-100 pb-3">
+          <div class="flex items-center gap-3">
+            <span id="challenger-avatar" class="text-5xl bg-amber-50 p-2 rounded-2xl border-2 border-amber-200 mascot-float">👽</span>
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Friendly World Challenger</div>
+              <h2 id="challenger-name" class="text-xl sm:text-2xl font-bold text-slate-800">Captain Zorp</h2>
+            </div>
+          </div>
+          <div id="challenger-chances" class="text-sm sm:text-base font-bold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1 rounded-2xl">
+            ❤️❤️❤️❤️❤️❤️
+          </div>
+        </div>
+
+        <div id="challenger-speech" class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl px-4 py-2.5 text-sm font-bold text-indigo-900 text-center">
+          "Let's type these themed words together!"
+        </div>
+
+        <!-- Progress Bar -->
+        <div>
+          <div class="flex justify-between text-xs font-bold text-slate-600 mb-1">
+            <span>Challenge Progress</span>
+            <span id="challenger-progress-text">0 / 6 words</span>
+          </div>
+          <div class="w-full h-4 bg-slate-200 rounded-full overflow-hidden p-0.5">
+            <div id="challenger-progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- Word Typing Box -->
+        <div id="challenger-word-box" onclick="focusTypingInput()" class="typing-font bg-slate-50 border-4 border-amber-300 rounded-2xl p-4 text-3xl sm:text-4xl text-center tracking-wider shadow-inner cursor-text min-h-[82px] flex flex-wrap items-center justify-center"></div>
+
+        <div id="challenger-feedback" class="text-center text-xs font-bold text-slate-500">
+          No timer — type carefully! Every completed word fills the bar.
+        </div>
+
+        <!-- Soft Reset / Victory Actions (hidden during active typing) -->
+        <div id="challenger-result-actions" class="hidden flex flex-wrap gap-2 pt-1">
+          <button id="btn-challenger-primary" onclick="handleChallengerPrimaryAction()" class="btn-3d flex-1 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold py-3 px-5 rounded-2xl text-base cursor-pointer">
+            Continue!
+          </button>
+          <button id="btn-challenger-home" onclick="closeChallengerToHouse()" class="hidden btn-3d bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 px-4 rounded-2xl text-sm cursor-pointer">
+            🏠 Admire Trophy at Home
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- VIEW 5: STUDENT LOGIN / ROOM MODAL -->
     <div id="modal-student-name" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <form onsubmit="submitStudentName(event)" class="bg-white rounded-3xl border-4 border-indigo-400 max-w-md w-full p-6 text-center shadow-2xl pop-in flex flex-col items-center gap-3.5">
@@ -607,6 +657,7 @@
       farmPlots: Array.from({ length: 9 }, () => ({ plantId: null, stage: 0 })),
       harvestedPlants: {},
       farmingDaily: { date: '', actionsUsed: 0 },
+      worldTrophies: [],
       roomCode: ''
     };
 
@@ -682,6 +733,7 @@
       }
       if (!gameState.harvestedPlants || typeof gameState.harvestedPlants !== 'object') gameState.harvestedPlants = {};
       if (!gameState.farmingDaily || typeof gameState.farmingDaily !== 'object') gameState.farmingDaily = { date: '', actionsUsed: 0 };
+      if (!Array.isArray(gameState.worldTrophies)) gameState.worldTrophies = [];
     }
 
     const XP_PER_STAR = 10;
@@ -759,6 +811,7 @@
         farmPlots: Array.from({ length: 9 }, () => ({ plantId: null, stage: 0 })),
         harvestedPlants: {},
         farmingDaily: { date: '', actionsUsed: 0 },
+        worldTrophies: [],
         roomCode: currentRoomCode
       };
       lastKnownLevel = 1;
@@ -792,6 +845,7 @@
       if (Array.isArray(p.farmPlots) && p.farmPlots.length === 9) gameState.farmPlots = p.farmPlots;
       if (p.harvestedPlants && typeof p.harvestedPlants === 'object') gameState.harvestedPlants = p.harvestedPlants;
       if (p.farmingDaily && typeof p.farmingDaily === 'object') gameState.farmingDaily = p.farmingDaily;
+      if (Array.isArray(p.worldTrophies)) gameState.worldTrophies = p.worldTrophies;
       if (typeof p.equippedHead === 'string') gameState.equippedHead = p.equippedHead;
       if (typeof p.equippedBodyColor === 'string') gameState.equippedBodyColor = p.equippedBodyColor;
       if (typeof p.equippedCarpet === 'string') gameState.equippedCarpet = p.equippedCarpet;
@@ -865,6 +919,7 @@
       document.getElementById('modal-fishing').classList.add('hidden');
       document.getElementById('modal-fish-lightbox').classList.add('hidden');
       document.getElementById('modal-farming').classList.add('hidden');
+      document.getElementById('modal-challenger').classList.add('hidden');
       document.getElementById('modal-reward').classList.add('hidden');
       const keepSound = gameState.soundEnabled;
       try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
@@ -956,7 +1011,7 @@
         keyMistakes: gameState.keyMistakes, caughtFish: gameState.caughtFish,
         fishingDaily: gameState.fishingDaily, fishingCleanStreak: gameState.fishingCleanStreak,
         farmPlots: gameState.farmPlots, harvestedPlants: gameState.harvestedPlants,
-        farmingDaily: gameState.farmingDaily
+        farmingDaily: gameState.farmingDaily, worldTrophies: gameState.worldTrophies
       };
     }
 
@@ -1355,27 +1410,197 @@
       if (activeMode !== 'explore') return;
       clearMovementKeys();
       const m = getCurrentMission();
+      const ch = WORLD_CHALLENGERS.find(c => c.missionId === m.id) || WORLD_CHALLENGERS[0];
       playSound('fanfare');
       if (!gameState.completedMissions.includes(m.id)) gameState.completedMissions.push(m.id);
       gameState.stars += 5;
       saveProgress(); updateStatsDisplay(); syncScoreToTeacher();
       activeMode = 'modal';
       document.getElementById('modal-reward').classList.remove('hidden');
-      document.getElementById('reward-emoji').textContent = m.icon;
-      document.getElementById('reward-title').textContent = `${m.title} Complete!`;
-      document.getElementById('reward-message').textContent = "You explored the world and unlocked the Portal! Play the Bonus Minigame?";
+      document.getElementById('reward-emoji').textContent = ch.icon;
+      document.getElementById('reward-title').textContent = `${ch.name} Appears!`;
+      document.getElementById('reward-message').textContent = `${ch.name} invites you to a Friendly Typing Challenge! Win +${ch.rewardStars} ⭐ and the ${ch.trophyIcon} ${ch.trophyName} for your Portal Room wall!`;
       document.getElementById('reward-wpm').textContent = document.getElementById('stat-wpm').textContent;
       document.getElementById('reward-acc').textContent = document.getElementById('stat-accuracy').textContent;
       document.getElementById('reward-stars').textContent = "+5 ⭐";
-      document.getElementById('btn-reward-primary').textContent = "Play Bonus Minigame! 🎮";
+      document.getElementById('btn-reward-primary').textContent = `Accept ${ch.name}'s Challenge! 🏆`;
       document.getElementById('btn-reward-secondary').classList.remove('hidden');
-      pendingRewardAction = 'startMinigame';
+      pendingRewardAction = 'startChallenger';
     }
 
     function handleRewardPrimaryAction() {
       document.getElementById('modal-reward').classList.add('hidden');
-      if (pendingRewardAction === 'startMinigame') launchBonusMinigame();
+      if (pendingRewardAction === 'startChallenger') startFriendlyChallenger();
+      else if (pendingRewardAction === 'startMinigame') launchBonusMinigame();
       else advanceToNextMission();
+    }
+
+    // ========================================================================
+    // FRIENDLY WORLD CHALLENGER (Replaces End-of-World Minigame; Minigames Kept Below)
+    // ========================================================================
+    let challengerState = {
+      phase: 'idle', // 'idle' | 'active' | 'won' | 'softreset'
+      challenger: null,
+      words: [],
+      wordIndex: 0,
+      charIndex: 0,
+      chancesLeft: 6,
+      maxChances: 6
+    };
+
+    function startFriendlyChallenger() {
+      const m = getCurrentMission();
+      const ch = WORLD_CHALLENGERS.find(c => c.missionId === m.id) || WORLD_CHALLENGERS[0];
+      const shuffled = [...ch.words].sort(() => Math.random() - 0.5).slice(0, 6);
+
+      challengerState = {
+        phase: 'active',
+        challenger: ch,
+        words: shuffled,
+        wordIndex: 0,
+        charIndex: 0,
+        chancesLeft: ch.chances,
+        maxChances: ch.chances
+      };
+
+      activeMode = 'challenger';
+      document.getElementById('challenger-avatar').textContent = ch.icon;
+      document.getElementById('challenger-name').textContent = ch.name;
+      document.getElementById('challenger-speech').textContent = `"${ch.greeting}"`;
+      document.getElementById('challenger-feedback').textContent = 'No timer — type carefully! Every completed word fills the bar.';
+      document.getElementById('challenger-result-actions').classList.add('hidden');
+      document.getElementById('btn-challenger-home').classList.add('hidden');
+      document.getElementById('challenger-word-box').classList.remove('hidden');
+      document.getElementById('modal-challenger').classList.remove('hidden');
+      renderChallengerUI();
+      playSound('encounter');
+      focusTypingInput();
+    }
+
+    function renderChallengerUI() {
+      const total = challengerState.words.length;
+      const done = challengerState.wordIndex;
+      const pct = Math.round((done / total) * 100);
+      document.getElementById('challenger-progress-text').textContent = `${done} / ${total} words`;
+      document.getElementById('challenger-progress-bar').style.width = `${pct}%`;
+
+      const left = Math.max(0, challengerState.chancesLeft);
+      const lost = challengerState.maxChances - left;
+      document.getElementById('challenger-chances').textContent = '❤️'.repeat(left) + '🤍'.repeat(lost);
+
+      const box = document.getElementById('challenger-word-box');
+      box.innerHTML = '';
+      const word = challengerState.words[challengerState.wordIndex] || '';
+      for (let i = 0; i < word.length; i++) {
+        const span = document.createElement('span');
+        span.id = `chal-char-${i}`;
+        span.className = 'char-span';
+        span.classList.add(i < challengerState.charIndex ? 'char-correct' : i === challengerState.charIndex ? 'char-current' : 'char-pending');
+        span.textContent = word[i];
+        box.appendChild(span);
+      }
+    }
+
+    function handleChallengerKeypress(rawKey) {
+      if (activeMode !== 'challenger' || challengerState.phase !== 'active') return;
+      const word = challengerState.words[challengerState.wordIndex] || '';
+      if (challengerState.charIndex >= word.length) return;
+
+      const key = normalizeChar(rawKey).toLowerCase();
+      const expected = word[challengerState.charIndex].toLowerCase();
+      gameState.totalKeystrokes++;
+
+      if (key === expected) {
+        playSound('click');
+        gameState.correctKeystrokes++;
+        challengerState.charIndex++;
+        if (challengerState.charIndex >= word.length) {
+          challengerState.wordIndex++;
+          challengerState.charIndex = 0;
+          playSound('pop');
+          if (challengerState.wordIndex >= challengerState.words.length) {
+            winFriendlyChallenger();
+          } else {
+            document.getElementById('challenger-feedback').textContent = `Awesome! Word ${challengerState.wordIndex} complete — keep going!`;
+            renderChallengerUI();
+          }
+        } else {
+          renderChallengerUI();
+        }
+      } else {
+        playSound('error');
+        challengerState.chancesLeft--;
+        recordKeyMistake(expected);
+        const span = document.getElementById(`chal-char-${challengerState.charIndex}`);
+        if (span) { span.classList.remove('char-error'); void span.offsetWidth; span.classList.add('char-error'); }
+        document.getElementById('challenger-feedback').textContent = `Oops! Try pressing "${expected}" carefully.`;
+
+        if (challengerState.chancesLeft <= 0) {
+          softResetFromChallenger();
+        } else {
+          renderChallengerUI();
+        }
+      }
+    }
+
+    function winFriendlyChallenger() {
+      const ch = challengerState.challenger;
+      challengerState.phase = 'won';
+      gameState.stars += ch.rewardStars;
+      const isNewTrophy = !gameState.worldTrophies.includes(ch.missionId);
+      if (isNewTrophy) gameState.worldTrophies.push(ch.missionId);
+
+      playSound('fanfare');
+      saveProgress();
+      updateStatsDisplay();
+      syncScoreToTeacher();
+      renderChallengerUI();
+
+      document.getElementById('challenger-word-box').classList.add('hidden');
+      document.getElementById('challenger-speech').textContent = `"${ch.winLine}"`;
+      document.getElementById('challenger-feedback').innerHTML =
+        `<span class="text-emerald-700 text-sm">🎉 +${ch.rewardStars} ⭐ Spendable Stars${isNewTrophy ? ` • 🏆 New Wall Plaque Unlocked: ${ch.trophyIcon} ${ch.trophyName}!` : ` • ${ch.trophyIcon} ${ch.trophyName} Shines Brighter!`}</span>`;
+      document.getElementById('btn-challenger-primary').textContent = 'Explore Next World! 🗺️';
+      document.getElementById('btn-challenger-home').classList.remove('hidden');
+      document.getElementById('challenger-result-actions').classList.remove('hidden');
+    }
+
+    function softResetFromChallenger() {
+      const ch = challengerState.challenger;
+      challengerState.phase = 'softreset';
+      // Gentle soft reset: step back 2 gates for quick warm-up practice, keeping all stars & XP!
+      gameState.sentenceIndex = Math.max(0, getCurrentMission().sentences.length - 2);
+      gameState.charIndex = 0;
+      currentSentenceStartTime = null;
+      saveProgress();
+      updateStatsDisplay();
+      syncScoreToTeacher();
+      renderChallengerUI();
+
+      document.getElementById('challenger-word-box').classList.add('hidden');
+      document.getElementById('challenger-speech').textContent =
+        `"Great effort! Let's warm up on the last 2 gates and try again — you've got this!"`;
+      document.getElementById('challenger-feedback').textContent = 'Soft Reset: You kept all your stars & XP! Just 2 quick gates to reach the Portal again.';
+      document.getElementById('btn-challenger-primary').textContent = 'Warm Up on Last 2 Gates 💪';
+      document.getElementById('btn-challenger-home').classList.add('hidden');
+      document.getElementById('challenger-result-actions').classList.remove('hidden');
+    }
+
+    function handleChallengerPrimaryAction() {
+      document.getElementById('modal-challenger').classList.add('hidden');
+      if (challengerState.phase === 'softreset') {
+        setMode('explore');
+        initLevelWorld(true);
+        renderMissionUI();
+      } else {
+        advanceToNextMission();
+      }
+    }
+
+    function closeChallengerToHouse() {
+      document.getElementById('modal-challenger').classList.add('hidden');
+      enterHouse();
+      showToastBanner('🏆', 'Check out your new Wall Plaque in the Portal Room!', 'bg-amber-500');
     }
 
     function skipToNextMission() {
@@ -2821,7 +3046,8 @@
         const card = document.createElement('button');
         card.onclick = () => selectMission(idx);
         card.className = `text-left p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-center gap-3 ${gameState.missionIndex === idx ? 'bg-indigo-50 border-indigo-500 shadow-md' : 'bg-slate-50 hover:bg-sky-50 border-slate-200'}`;
-        card.innerHTML = `<span class="text-4xl">${m.icon}</span><div class="flex-1"><div class="flex items-center justify-between"><span class="font-bold text-slate-800">${m.title}</span>${gameState.completedMissions.includes(m.id) ? '<span class="text-xs bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded-full">✅ Done</span>' : ''}</div><p class="text-xs text-slate-500 mt-0.5">${m.sentences.length} Gates + Minigame</p></div>`;
+        const hasTrophy = gameState.worldTrophies.includes(m.id);
+        card.innerHTML = `<span class="text-4xl">${m.icon}</span><div class="flex-1"><div class="flex items-center justify-between"><span class="font-bold text-slate-800">${m.title}</span>${hasTrophy ? '<span class="text-xs bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">🏆 Plaque</span>' : (gameState.completedMissions.includes(m.id) ? '<span class="text-xs bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded-full">✅ Done</span>' : '')}</div><p class="text-xs text-slate-500 mt-0.5">${m.sentences.length} Gates + Friendly Challenger</p></div>`;
         grid.appendChild(card);
       });
       document.getElementById('modal-missions').classList.remove('hidden');
@@ -2887,12 +3113,13 @@
         if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
       }
       if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.repeat && (activeMode === 'typing' || activeMode === 'minigame' || activeMode === 'fishing' || activeMode === 'farming')) return;
+      if (e.repeat && (activeMode === 'typing' || activeMode === 'minigame' || activeMode === 'fishing' || activeMode === 'farming' || activeMode === 'challenger')) return;
       if (e.key.length !== 1) return;
       lastKeydownTime = Date.now();
       if (activeMode === 'typing') handleTypingKeypress(e.key);
       else if (activeMode === 'fishing') handleFishingKeypress(e.key);
       else if (activeMode === 'farming') handleFarmingKeypress(e.key);
+      else if (activeMode === 'challenger') handleChallengerKeypress(e.key);
       else if (activeMode === 'minigame') handleMinigameKeypress(e.key);
     });
 
@@ -2908,6 +3135,7 @@
         if (activeMode === 'typing') handleTypingKeypress(lastChar);
         else if (activeMode === 'fishing') handleFishingKeypress(lastChar);
         else if (activeMode === 'farming') handleFarmingKeypress(lastChar);
+        else if (activeMode === 'challenger') handleChallengerKeypress(lastChar);
         else if (activeMode === 'minigame') handleMinigameKeypress(lastChar);
       }
     });
