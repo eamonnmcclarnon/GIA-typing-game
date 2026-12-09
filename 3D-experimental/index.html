@@ -590,7 +590,10 @@
             <option value="class1">class1</option>
           </select>
         </div>
-        <input type="text" id="student-name-input" required maxlength="24" placeholder="Your First Name..." class="w-full text-center text-xl font-bold border-4 border-sky-300 focus:border-indigo-500 focus:outline-none rounded-2xl py-2.5 px-4 text-slate-800" />
+        <input type="text" id="student-name-input" required maxlength="24" placeholder="Your First Name..." oninput="document.getElementById('student-name-error').classList.add('hidden')" class="w-full text-center text-xl font-bold border-4 border-sky-300 focus:border-indigo-500 focus:outline-none rounded-2xl py-2.5 px-4 text-slate-800" />
+        <div id="student-name-error" class="hidden w-full bg-rose-50 border-2 border-rose-300 text-rose-700 text-xs sm:text-sm font-bold px-3 py-2 rounded-xl">
+          That name is unavailable. Please choose another name.
+        </div>
         <div class="w-full bg-amber-50 border-2 border-amber-200 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-amber-900 flex items-center gap-2 text-left">
           <span class="text-2xl">🦊</span>
           <span>You start in your House as a Fox! Visit the <strong>Mirror</strong> &amp; <strong>Market</strong> to unlock new heads, colors, and furniture!</span>
@@ -944,13 +947,37 @@
       e.preventDefault();
       const input = document.getElementById('student-name-input');
       const roomSelect = document.getElementById('student-room-select');
+      const errEl = document.getElementById('student-name-error');
       const btn = document.getElementById('btn-student-submit');
+      if (errEl) errEl.classList.add('hidden');
       const name = input.value.trim();
       if (!name) return;
 
       const selectedRoom = (roomSelect && roomSelect.value ? roomSelect.value.trim() : '') || currentRoomCode || 'class1';
       const isDifferentRoom = selectedRoom !== currentRoomCode;
       const isDifferentUser = name.toLowerCase() !== (gameState.studentName || '').toLowerCase();
+
+      if (btn) { btn.disabled = true; btn.textContent = 'Checking Name...'; }
+
+      let resumeData = null;
+      if (sbClient) {
+        try {
+          const { data, error } = await sbClient.rpc('resume_student_session', { p_room_code: selectedRoom, p_name: name });
+          if (!error && data) {
+            if (data.blocked) {
+              if (btn) { btn.disabled = false; btn.textContent = 'Enter My House! 🏠'; }
+              if (errEl) {
+                errEl.textContent = 'That name is unavailable. Please choose another name.';
+                errEl.classList.remove('hidden');
+              }
+              playSound('error');
+              if (input) input.select();
+              return;
+            }
+            resumeData = data;
+          }
+        } catch (err) {}
+      }
 
       if (isDifferentRoom) {
         currentRoomCode = selectedRoom;
@@ -965,22 +992,15 @@
       else gameState.studentName = name;
       gameState.roomCode = currentRoomCode;
 
-      if (btn) { btn.disabled = true; btn.textContent = 'Loading Quest...'; }
-
       let restoredMsg = null;
-      if (sbClient) {
-        try {
-          const { data, error } = await sbClient.rpc('resume_student_session', { p_room_code: currentRoomCode, p_name: name });
-          if (!error && data) {
-            if (data.reset) {
-              resetLocalProgressKeepUser(name);
-              restoredMsg = { icon: '🔄', text: 'Your teacher reset your score and progress to 0!', bg: 'bg-amber-500' };
-            } else if (data.found) {
-              if (isDifferentUser || isDifferentRoom || (Number(data.stars) || 0) >= gameState.stars) applyCloudProgress(data);
-              if (gameState.stars > 0) restoredMsg = { icon: '🌟', text: `Welcome back, ${gameState.studentName}! Continuing with ${gameState.stars} ⭐!`, bg: 'bg-emerald-600' };
-            }
-          }
-        } catch (err) {}
+      if (resumeData) {
+        if (resumeData.reset) {
+          resetLocalProgressKeepUser(name);
+          restoredMsg = { icon: '🔄', text: 'Your teacher reset your score and progress to 0!', bg: 'bg-amber-500' };
+        } else if (resumeData.found) {
+          if (isDifferentUser || isDifferentRoom || (Number(resumeData.stars) || 0) >= gameState.stars) applyCloudProgress(resumeData);
+          if (gameState.stars > 0) restoredMsg = { icon: '🌟', text: `Welcome back, ${gameState.studentName}! Continuing with ${gameState.stars} ⭐!`, bg: 'bg-emerald-600' };
+        }
       }
 
       if (btn) { btn.disabled = false; btn.textContent = 'Enter My House! 🏠'; }
@@ -1026,8 +1046,40 @@
         p_wpm: wpm, p_accuracy: accuracy, p_stars: gameState.stars,
         p_mission: `${mission.icon} ${mission.title}`, p_progress: buildProgressPayload()
       }).then(({ data, error }) => {
-        if (!error && data && data.reset) executeTeacherReset();
+        if (!error && data) {
+          if (data.blocked) handleBlockedUsername();
+          else if (data.reset) executeTeacherReset();
+        }
       }).catch(() => {});
+    }
+
+    function handleBlockedUsername() {
+      clearMovementKeys();
+      clearInterval(mgInterval); clearInterval(mgSpawnInterval);
+      ['view-minigame', 'modal-missions', 'modal-mirror', 'modal-shop', 'modal-fishing', 'modal-fish-lightbox', 'modal-farming', 'modal-challenger', 'modal-reward'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+      document.getElementById('view-adventure').classList.remove('hidden');
+      const keepSound = gameState.soundEnabled;
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      resetLocalProgressKeepUser('');
+      gameState.soundEnabled = keepSound;
+      rebuildHeroMesh();
+      enterHouse();
+      updateStatsDisplay();
+      activeMode = 'modal';
+      const input = document.getElementById('student-name-input');
+      if (input) input.value = '';
+      document.getElementById('btn-cancel-switch').classList.add('hidden');
+      const errEl = document.getElementById('student-name-error');
+      if (errEl) {
+        errEl.textContent = 'That name is unavailable. Please choose another name.';
+        errEl.classList.remove('hidden');
+      }
+      document.getElementById('modal-student-name').classList.remove('hidden');
+      if (input) input.focus();
+      playSound('error');
     }
 
     function showToastBanner(icon, message, bgClass = 'bg-amber-500') {
@@ -1084,6 +1136,7 @@
       try {
         const { data, error } = await sbClient.rpc('check_student_status', { p_room_code: currentRoomCode, p_name: gameState.studentName || '' });
         if (error || !data) return;
+        if (data.blocked && gameState.studentName) { handleBlockedUsername(); return; }
         if (data.reset) executeTeacherReset();
         applyClassLockState(data.classActive);
       } catch (e) {}
@@ -3160,6 +3213,7 @@
           try {
             const { data, error } = await sbClient.rpc('resume_student_session', { p_room_code: currentRoomCode, p_name: gameState.studentName });
             if (!error && data) {
+              if (data.blocked) { handleBlockedUsername(); return; }
               if (data.reset) { executeTeacherReset(); return; }
               else if (data.found && (Number(data.stars) || 0) >= gameState.stars) {
                 applyCloudProgress(data); saveProgress(); rebuildHeroMesh(); enterHouse(); updateStatsDisplay();
