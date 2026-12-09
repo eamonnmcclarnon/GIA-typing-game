@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Super Typer Adventure! 🚀</title>
+  <!-- Load Tailwind CSS for layout utilities -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Kid-Friendly Google Fonts: Fredoka (headings/UI) and Andika/Space Mono (crystal clear letterforms) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ==========================================================================
+       CUSTOM STYLES & KID-FRIENDLY THEME
+       ========================================================================== */
+    :root {
+      --bg-sky: #e0f2fe;
+      --bg-sun: #fef9c3;
+      --card-bg: #ffffff;
+      --primary: #3b82f6;
+      --primary-dark: #1d4ed8;
+      --accent: #f59e0b;
+      --success: #22c55e;
+      --error: #ef4444;
+      --text-main: #1e293b;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Fredoka', sans-serif;
+      background: linear-gradient(135deg, #bae6fd 0%, #fef08a 50%, #fbcfe8 100%);
+      background-attachment: fixed;
+      color: var(--text-main);
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Clear, distinct letterforms for 2nd graders (distinguishes I, l, 1, a, g clearly) */
+    .typing-font {
+      font-family: 'Andika', 'Comic Sans MS', sans-serif;
+      letter-spacing: 0.04em;
+    }
+
+    /* Tactile 3D Arcade Buttons */
+    .btn-3d {
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.2);
+    }
+    .btn-3d:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 rgba(0, 0, 0, 0.2);
+    }
+    .btn-3d:active {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+    }
+
+    /* Character Styling inside Sentence Box */
+    .char-span {
+      display: inline-block;
+      padding: 2px 3px;
+      margin: 2px 1px;
+      border-radius: 8px;
+      transition: all 0.12s ease;
+      position: relative;
+    }
+
+    .char-correct {
+      color: #15803d;
+      background-color: #dcfce7;
+      font-weight: 700;
+    }
+
+    .char-current {
+      background-color: #fde047;
+      color: #1e293b;
+      font-weight: 700;
+      box-shadow: 0 0 0 3px #f59e0b;
+      transform: scale(1.12);
+      z-index: 2;
+      animation: pulseCursor 1.1s infinite ease-in-out;
+    }
+
+    .char-pending {
+      color: #64748b;
+    }
+
+    .char-space {
+      min-width: 16px;
+    }
+    .char-space.char-current::after {
+      content: '␣';
+      font-size: 0.7em;
+      color: #b45309;
+    }
+
+    .char-error {
+      background-color: #fee2e2 !important;
+      color: #dc2626 !important;
+      box-shadow: 0 0 0 3px #ef4444 !important;
+      animation: gentleShake 0.35s ease;
+    }
+
+    @keyframes pulseCursor {
+      0%, 100% { transform: scale(1.1); }
+      50% { transform: scale(1.18); }
+    }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+      75% { transform: translateX(-4px); }
+    }
+
+    @keyframes floatMascot {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-8px) rotate(2deg); }
+    }
+
+    .mascot-float {
+      animation: floatMascot 3s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      80% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .pop-in {
+      animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    /* ==========================================================================
+       VISUAL KEYBOARD & FINGER ZONES
+       ========================================================================== */
+    .kb-key {
+      border-radius: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.18);
+      transition: all 0.08s ease;
+      border: 2px solid rgba(255, 255, 255, 0.6);
+      position: relative;
+    }
+
+    /* Finger-zone pastel colors for visual learning */
+    .zone-pinky  { background-color: #fbcfe8; color: #831843; } /* Pink */
+    .zone-ring   { background-color: #fed7aa; color: #7c2d12; } /* Orange */
+    .zone-middle { background-color: #fef08a; color: #713f12; } /* Yellow */
+    .zone-indexL { background-color: #bbf7d0; color: #14532d; } /* Green */
+    .zone-indexR { background-color: #bae6fd; color: #0c4a6e; } /* Sky Blue */
+    .zone-thumb  { background-color: #e9d5ff; color: #4c1d95; } /* Purple */
+
+    /* Highlighted target key */
+    .kb-target {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24) !important;
+      color: #ffffff !important;
+      transform: translateY(-3px) scale(1.08);
+      box-shadow: 0 6px 0 #b45309, 0 0 16px rgba(245, 158, 11, 0.85) !important;
+      border-color: #ffffff !important;
+      z-index: 10;
+    }
+
+    /* Key pressed animation */
+    .kb-pressed {
+      transform: translateY(3px) scale(0.96);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+      filter: brightness(0.92);
+    }
+
+    /* ==========================================================================
+       MINIGAME ARENA STYLES
+       ========================================================================== */
+    #minigame-canvas-area {
+      position: relative;
+      overflow: hidden;
+      border-radius: 20px;
+      min-height: 340px;
+    }
+
+    .balloon-entity {
+      position: absolute;
+      width: 68px;
+      height: 82px;
+      border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: white;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      box-shadow: inset -8px -8px 16px rgba(0,0,0,0.15), inset 6px 6px 12px rgba(255,255,255,0.45);
+      transition: transform 0.1s linear;
+    }
+    .balloon-entity::after {
+      content: '';
+      position: absolute;
+      bottom: -14px;
+      left: 50%;
+      width: 2px;
+      height: 16px;
+      background: rgba(100, 116, 139, 0.6);
+    }
+
+    .falling-snack {
+      position: absolute;
+      padding: 8px 14px;
+      border-radius: 18px;
+      background: #ffffff;
+      border: 3px solid #f59e0b;
+      box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-weight: 700;
+    }
+
+    .shooting-star {
+      position: absolute;
+      width: 84px;
+      height: 84px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: 800;
+      color: #78350f;
+      background: radial-gradient(circle, #fef08a 30%, #f59e0b 100%);
+      border-radius: 50%;
+      border: 4px solid #ffffff;
+      box-shadow: 0 0 24px #fde047;
+      animation: popIn 0.25s ease;
+    }
+  </style>
+</head>
+<body class="p-2 sm:p-4 md:p-6 flex flex-col items-center justify-start">
+
+  <!-- Hidden input for mobile/tablet soft keyboard support -->
+  <input
+    type="text"
+    id="mobile-capture-input"
+    class="opacity-0 fixed -top-20 left-0 pointer-events-none"
+    autocomplete="off"
+    autocorrect="off"
+    autocapitalize="off"
+    spellcheck="false"
+  />
+
+  <!-- ========================================================================
+       TOP STATS & NAVIGATION BAR
+       ======================================================================== -->
+  <header class="w-full max-w-5xl bg-white/95 backdrop-blur rounded-3xl shadow-lg border-4 border-sky-300 p-3 sm:p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
+    <!-- Brand Title & Mascot -->
+    <div class="flex items-center gap-3">
+      <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-3xl shadow-md mascot-float">
+        🦊
+      </div>
+      <div>
+        <h1 class="text-xl sm:text-2xl font-bold text-sky-700 leading-tight">Super Typer Adventure!</h1>
+        <p class="text-xs sm:text-sm text-slate-500 font-medium">2nd Grade Typing Quest</p>
+      </div>
+    </div>
+
+    <!-- Live Metrics Pills -->
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+      <!-- Stars Earned -->
+      <div class="bg-amber-100 border-2 border-amber-300 px-3 py-1.5 rounded-2xl flex items-center gap-1.5 shadow-sm">
+        <span class="text-xl">⭐</span>
+        <div>
+          <div class="text-[10px] uppercase font-bold text-amber-700 leading-none">Stars</div>
+          <div id="stat-stars" class="text-base sm:text-lg font-bold text-amber-900 leading-tight">0</div>
+        </div>
+      </div>
+
+      <!-- Average WPM -->
+      <div class="bg-emerald-100 border-2 border-emerald-300 px-3 py-1.5 rounded-2xl flex items-center gap-1.5 shadow-sm" title="Words Per Minute">
+        <span class="text-xl">⚡</span>
+        <div>
+          <div class="text-[10px] uppercase font-bold text-emerald-700 leading-none">Avg WPM</div>
+          <div id="stat-wpm" class="text-base sm:text-lg font-bold text-emerald-900 leading-tight">0</div>
+        </div>
+      </div>
+
+      <!-- Accuracy -->
+      <div class="bg-sky-100 border-2 border-sky-300 px-3 py-1.5 rounded-2xl flex items-center gap-1.5 shadow-sm">
+        <span class="text-xl">🎯</span>
+        <div>
+          <div class="text-[10px] uppercase font-bold text-sky-700 leading-none">Accuracy</div>
+          <div id="stat-accuracy" class="text-base sm:text-lg font-bold text-sky-900 leading-tight">100%</div>
+        </div>
+      </div>
+
+      <!-- Audio Toggle -->
+      <button
+        id="btn-sound"
+        onclick="toggleSound()"
+        class="btn-3d bg-indigo-500 hover:bg-indigo-600 text-white p-2.5 rounded-2xl text-xl cursor-pointer"
+        title="Toggle Sound Effects"
+        aria-label="Toggle Sound"
+      >
+        🔊
+      </button>
+
+      <!-- Mission Map / Reset -->
+      <button
+        onclick="openMissionSelect()"
+        class="btn-3d bg-pink-500 hover:bg-pink-600 text-white px-3 py-2 rounded-2xl text-sm font-bold cursor-pointer"
+        title="Choose Mission"
+      >
+        🗺️ Levels
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       MAIN GAME CONTAINER
+       ======================================================================== -->
+  <main class="w-full max-w-5xl flex-1 flex flex-col gap-4">
+
+    <!-- VIEW 1: TYPING MISSION SCREEN -->
+    <section id="view-typing" class="bg-white/95 rounded-3xl shadow-xl border-4 border-indigo-300 p-4 sm:p-6 flex flex-col gap-4">
+      <!-- Mission Header & Progress Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b-2 border-slate-100 pb-3">
+        <div class="flex items-center gap-3">
+          <span id="mission-icon" class="text-4xl bg-indigo-100 p-2 rounded-2xl">🚀</span>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="mission-badge" class="bg-indigo-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-full">Mission 1</span>
+              <h2 id="mission-title" class="text-xl sm:text-2xl font-bold text-slate-800">Space Adventure</h2>
+            </div>
+            <p id="mission-subtitle" class="text-sm text-slate-500">Type the sentence below to fuel your rocket!</p>
+          </div>
+        </div>
+
+        <!-- Sentence Progress Bar -->
+        <div class="w-full sm:w-56">
+          <div class="flex justify-between text-xs font-bold text-slate-600 mb-1">
+            <span>Sentence Progress</span>
+            <span id="sentence-counter">1 / 4</span>
+          </div>
+          <div class="w-full h-4 bg-slate-200 rounded-full overflow-hidden p-0.5">
+            <div id="mission-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Encouraging Speech Bubble Banner -->
+      <div class="flex items-center justify-between bg-amber-50 border-2 border-amber-200 rounded-2xl px-4 py-2">
+        <div class="flex items-center gap-2.5">
+          <span id="helper-emoji" class="text-2xl">🌟</span>
+          <span id="encouragement-text" class="text-sm sm:text-base font-bold text-amber-900">
+            Ready to type? Look at the glowing yellow letter!
+          </span>
+        </div>
+        <div class="hidden sm:flex items-center gap-2 text-xs font-bold text-slate-500">
+          <span>Current Speed:</span>
+          <span id="live-sentence-wpm" class="bg-white px-2 py-0.5 rounded-lg border border-slate-200 text-emerald-600">0 WPM</span>
+        </div>
+      </div>
+
+      <!-- Sentence Display Box (Click to focus mobile input) -->
+      <div
+        id="sentence-box"
+        onclick="focusTypingInput()"
+        class="typing-font bg-slate-50 border-4 border-sky-200 hover:border-sky-400 rounded-3xl p-5 sm:p-8 text-2xl sm:text-3xl md:text-4xl text-center leading-relaxed tracking-wide shadow-inner cursor-text min-h-[130px] flex flex-wrap items-center justify-center transition-colors"
+      >
+        <!-- Characters injected dynamically by JS -->
+      </div>
+
+      <!-- Next Key & Shift Helper Callout -->
+      <div class="flex flex-wrap items-center justify-center gap-3 text-sm font-bold">
+        <div class="bg-slate-100 px-4 py-1.5 rounded-full flex items-center gap-2 text-slate-700">
+          <span>Next Key:</span>
+          <span id="next-key-badge" class="bg-amber-400 text-slate-900 px-3 py-0.5 rounded-lg text-base shadow-sm">A</span>
+        </div>
+        <div id="shift-hint-badge" class="hidden bg-rose-100 border-2 border-rose-300 text-rose-700 px-4 py-1.5 rounded-full animate-bounce">
+          ⬆️ Hold <strong>SHIFT</strong> + key!
+        </div>
+        <div class="bg-purple-100 text-purple-800 px-4 py-1.5 rounded-full flex items-center gap-1.5">
+          <span>✋ Finger Hint:</span>
+          <span id="finger-hint-text">Left Pinky</span>
+        </div>
+      </div>
+
+      <!-- Interactive Visual On-Screen Keyboard -->
+      <div class="bg-slate-200/80 p-2 sm:p-4 rounded-3xl border-2 border-slate-300 shadow-inner">
+        <div id="visual-keyboard" class="flex flex-col gap-1.5 sm:gap-2 max-w-3xl mx-auto">
+          <!-- Keyboard rows generated dynamically -->
+        </div>
+        <!-- Color Legend for Finger Zones -->
+        <div class="flex flex-wrap justify-center gap-2 sm:gap-4 mt-3 text-[11px] sm:text-xs font-bold text-slate-600">
+          <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-full inline-block zone-pinky"></i> Pinky</span>
+          <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-full inline-block zone-ring"></i> Ring</span>
+          <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-full inline-block zone-middle"></i> Middle</span>
+          <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-full inline-block zone-indexL"></i> Left Index</span>
+          <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-full inline-block zone-indexR"></i> Right Index</span>
+          <span class="flex items-center gap-1"><i class="w-3 h-3 rounded-full inline-block zone-thumb"></i> Thumbs</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: BONUS MINIGAME SCREEN -->
+    <section id="view-minigame" class="hidden bg-white/95 rounded-3xl shadow-xl border-4 border-amber-400 p-4 sm:p-6 flex flex-col gap-4 pop-in">
+      <!-- Minigame Header -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-amber-100 pb-3">
+        <div class="flex items-center gap-3">
+          <span id="mg-icon" class="text-4xl bg-amber-100 p-2 rounded-2xl">🎈</span>
+          <div>
+            <span class="bg-amber-500 text-white text-xs font-bold px-2.5 py-0.5 rounded-full uppercase">Bonus Minigame!</span>
+            <h2 id="mg-title" class="text-xl sm:text-2xl font-bold text-slate-800">Balloon Pop Party</h2>
+            <p id="mg-instructions" class="text-sm text-slate-600">Type the letters on the balloons before they float away!</p>
+          </div>
+        </div>
+
+        <!-- Timer & Minigame Score -->
+        <div class="flex items-center gap-3">
+          <div class="bg-rose-100 border-2 border-rose-300 px-4 py-1.5 rounded-2xl text-center">
+            <div class="text-[10px] font-bold uppercase text-rose-700">Time Left</div>
+            <div id="mg-timer" class="text-xl font-bold text-rose-800">25s</div>
+          </div>
+          <div class="bg-amber-100 border-2 border-amber-300 px-4 py-1.5 rounded-2xl text-center">
+            <div class="text-[10px] font-bold uppercase text-amber-700">Bonus Stars</div>
+            <div id="mg-score" class="text-xl font-bold text-amber-800">0 ⭐</div>
+          </div>
+          <button
+            onclick="endMinigameEarly()"
+            class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-2xl text-xs sm:text-sm font-bold cursor-pointer"
+          >
+            Skip ⏭️
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive Play Canvas Area -->
+      <div
+        id="minigame-canvas-area"
+        onclick="focusTypingInput()"
+        class="w-full h-[360px] bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-100 border-4 border-sky-300 shadow-inner relative"
+      >
+        <!-- Dynamic minigame sprites appear here -->
+      </div>
+
+      <!-- Word typing helper bar for Minigame 2 -->
+      <div id="mg-word-bar" class="hidden text-center bg-slate-100 py-2 px-4 rounded-2xl font-bold text-lg text-slate-700">
+        Type the glowing word on any snack to feed the Dino! 🦖
+      </div>
+    </section>
+
+    <!-- VIEW 3: REWARD / CELEBRATION MODAL OVERLAY -->
+    <div id="modal-reward" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl border-4 border-amber-400 max-w-md w-full p-6 text-center shadow-2xl pop-in flex flex-col items-center gap-4">
+        <div id="reward-emoji" class="text-6xl mascot-float">🏆</div>
+        <h2 id="reward-title" class="text-2xl sm:text-3xl font-bold text-indigo-700">Mission Complete!</h2>
+        <p id="reward-message" class="text-slate-600 font-medium">You did an amazing job typing every sentence!</p>
+
+        <!-- Summary Stats Grid -->
+        <div class="grid grid-cols-3 gap-2 w-full bg-slate-50 p-3 rounded-2xl border-2 border-slate-100">
+          <div>
+            <div class="text-xs font-bold text-slate-400 uppercase">Avg WPM</div>
+            <div id="reward-wpm" class="text-xl font-bold text-emerald-600">0</div>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-slate-400 uppercase">Accuracy</div>
+            <div id="reward-acc" class="text-xl font-bold text-sky-600">100%</div>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-slate-400 uppercase">Stars</div>
+            <div id="reward-stars" class="text-xl font-bold text-amber-500">+5 ⭐</div>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 w-full mt-2">
+          <button
+            id="btn-reward-primary"
+            onclick="handleRewardPrimaryAction()"
+            class="btn-3d flex-1 bg-gradient-to-r from-emerald-500 to-green-600 text-white font-bold py-3 px-5 rounded-2xl text-lg cursor-pointer"
+          >
+            Play Bonus Minigame! 🎮
+          </button>
+          <button
+            id="btn-reward-secondary"
+            onclick="skipToNextMission()"
+            class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-4 rounded-2xl text-sm cursor-pointer"
+          >
+            Next Mission ➡️
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 4: MISSION SELECTOR & PROGRESS RESET MODAL -->
+    <div id="modal-missions" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl border-4 border-sky-400 max-w-2xl w-full p-6 shadow-2xl pop-in flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b-2 border-slate-100 pb-3">
+          <h2 class="text-2xl font-bold text-sky-700">🗺️ Choose Your Typing Mission</h2>
+          <button onclick="closeMissionSelect()" class="bg-slate-100 hover:bg-slate-200 w-9 h-9 rounded-full font-bold text-slate-600 cursor-pointer">✕</button>
+        </div>
+
+        <div id="mission-list-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-slate-100">
+          <button
+            onclick="confirmResetStats()"
+            id="btn-reset-stats"
+            class="text-xs font-bold text-rose-600 hover:bg-rose-50 px-3 py-2 rounded-xl border border-rose-200 cursor-pointer"
+          >
+            🔄 Reset All Progress & WPM
+          </button>
+          <button
+            onclick="closeMissionSelect()"
+            class="btn-3d bg-sky-500 text-white font-bold px-5 py-2 rounded-2xl cursor-pointer"
+          >
+            Back to Game
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 5: STUDENT NAME LOGIN MODAL -->
+    <div id="modal-student-name" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <form onsubmit="submitStudentName(event)" class="bg-white rounded-3xl border-4 border-indigo-400 max-w-md w-full p-6 text-center shadow-2xl pop-in flex flex-col items-center gap-4">
+        <div class="text-6xl mascot-float">🦊</div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-indigo-700">Welcome, Super Typer!</h2>
+        <p class="text-slate-600 font-medium">Type your first name so your teacher can see your score!</p>
+        <input
+          type="text"
+          id="student-name-input"
+          required
+          maxlength="24"
+          placeholder="Your First Name..."
+          class="w-full text-center text-xl font-bold border-4 border-sky-300 focus:border-indigo-500 focus:outline-none rounded-2xl py-3 px-4 text-slate-800"
+        />
+        <button type="submit" class="btn-3d w-full bg-gradient-to-r from-indigo-500 to-blue-600 text-white font-bold py-3 px-5 rounded-2xl text-lg cursor-pointer">
+          Start Typing! 🚀
+        </button>
+      </form>
+    </div>
+
+  </main>
+
+  <!-- ========================================================================
+       GAME LOGIC & AUDIO ENGINE (JAVASCRIPT)
+       ======================================================================== -->
+  <script>
+    /* ==========================================================================
+       1. CURRICULUM DATA: 2ND-GRADE THEMED MISSIONS
+       Short-to-medium sentences, clear sight words, basic capitalization & punctuation.
+       ========================================================================== */
+    const MISSIONS = [
+      {
+        id: 0,
+        title: "Space Adventure",
+        icon: "🚀",
+        subtitle: "Blast off into the stars with your shiny rocket!",
+        color: "indigo",
+        sentences: [
+          "The big red rocket flies up to the moon.",
+          "Look at all the bright stars in the sky!",
+          "An astronaut waves hello from space.",
+          "We can zoom past Mars and Saturn!"
+        ]
+      },
+      {
+        id: 1,
+        title: "Jungle Safari",
+        icon: "🦁",
+        subtitle: "Meet friendly animals deep in the sunny jungle!",
+        color: "emerald",
+        sentences: [
+          "A yellow lion naps under a tall green tree.",
+          "Can you see the cheeky monkey swing?",
+          "Two gray elephants splash in the cool river.",
+          "Colorful parrots sing a happy song!"
+        ]
+      },
+      {
+        id: 2,
+        title: "Ocean Explorer",
+        icon: "🐳",
+        subtitle: "Dive under the waves to discover sea creatures!",
+        color: "sky",
+        sentences: [
+          "A blue whale swims in the deep ocean.",
+          "Little orange clownfish hide in the coral.",
+          "Have you ever seen a friendly sea turtle?",
+          "Eight wiggly arms help the octopus dance!"
+        ]
+      },
+      {
+        id: 3,
+        title: "Dino World",
+        icon: "🦕",
+        subtitle: "Travel back in time to walk with giant dinosaurs!",
+        color: "amber",
+        sentences: [
+          "The tall green dino eats fresh leaves.",
+          "Baby dinosaurs hatch from big spotted eggs.",
+          "Stomp your feet like a mighty T-Rex!",
+          "Where did the flying pterodactyl go?"
+        ]
+      },
+      {
+        id: 4,
+        title: "Sweet Bakery",
+        icon: "🧁",
+        subtitle: "Bake yummy cupcakes and cookies with Chef Bear!",
+        color: "pink",
+        sentences: [
+          "Chef Bear bakes warm chocolate chip cookies.",
+          "Put pink frosting and sprinkles on the cake!",
+          "Do you like sweet strawberry pie?",
+          "Fresh bread smells so good in the morning!"
+        ]
+      },
+      {
+        id: 5,
+        title: "School Life",
+        icon: "🚌",
+        subtitle: "Make your way through the school day!",
+        color: "yellow",
+        sentences: [
+          "The children ride on the shuttle bus.",
+          "Oh no, I forgot my homework!",
+          "Is it time for lunch yet?",
+          "School is fun and I learn so much!"
+        ]
+      }
+    ];
+
+    const ENCOURAGEMENTS = [
+      { emoji: "🌟", text: "Awesome job! Keep those fingers dancing!" },
+      { emoji: "🚀", text: "Super typer! You are zooming fast!" },
+      { emoji: "🎉", text: "Way to go! Great accuracy!" },
+      { emoji: "🦊", text: "Fantastic work! Ready for the next one?" },
+      { emoji: "⭐", text: "You are a typing superstar!" }
+    ];
+
+    /* ==========================================================================
+       2. VISUAL KEYBOARD LAYOUT & FINGER ZONES
+       ========================================================================== */
+    const KEYBOARD_ROWS = [
+      [
+        { key: '1', zone: 'zone-pinky', finger: 'Left Pinky' },
+        { key: '2', zone: 'zone-ring', finger: 'Left Ring' },
+        { key: '3', zone: 'zone-middle', finger: 'Left Middle' },
+        { key: '4', zone: 'zone-indexL', finger: 'Left Index' },
+        { key: '5', zone: 'zone-indexL', finger: 'Left Index' },
+        { key: '6', zone: 'zone-indexR', finger: 'Right Index' },
+        { key: '7', zone: 'zone-indexR', finger: 'Right Index' },
+        { key: '8', zone: 'zone-middle', finger: 'Right Middle' },
+        { key: '9', zone: 'zone-ring', finger: 'Right Ring' },
+        { key: '0', zone: 'zone-pinky', finger: 'Right Pinky' },
+        { key: '-', zone: 'zone-pinky', finger: 'Right Pinky' }
+      ],
+      [
+        { key: 'Q', zone: 'zone-pinky', finger: 'Left Pinky' },
+        { key: 'W', zone: 'zone-ring', finger: 'Left Ring' },
+        { key: 'E', zone: 'zone-middle', finger: 'Left Middle' },
+        { key: 'R', zone: 'zone-indexL', finger: 'Left Index' },
+        { key: 'T', zone: 'zone-indexL', finger: 'Left Index' },
+        { key: 'Y', zone: 'zone-indexR', finger: 'Right Index' },
+        { key: 'U', zone: 'zone-indexR', finger: 'Right Index' },
+        { key: 'I', zone: 'zone-middle', finger: 'Right Middle' },
+        { key: 'O', zone: 'zone-ring', finger: 'Right Ring' },
+        { key: 'P', zone: 'zone-pinky', finger: 'Right Pinky' }
+      ],
+      [
+        { key: 'A', zone: 'zone-pinky', finger: 'Left Pinky' },
+        { key: 'S', zone: 'zone-ring', finger: 'Left Ring' },
+        { key: 'D', zone: 'zone-middle', finger: 'Left Middle' },
+        { key: 'F', zone: 'zone-indexL', finger: 'Left Index (Home)' },
+        { key: 'G', zone: 'zone-indexL', finger: 'Left Index' },
+        { key: 'H', zone: 'zone-indexR', finger: 'Right Index' },
+        { key: 'J', zone: 'zone-indexR', finger: 'Right Index (Home)' },
+        { key: 'K', zone: 'zone-middle', finger: 'Right Middle' },
+        { key: 'L', zone: 'zone-ring', finger: 'Right Ring' },
+        { key: ';', zone: 'zone-pinky', finger: 'Right Pinky' }
+      ],
+      [
+        { key: 'SHIFT_L', label: '⇧ Shift', zone: 'zone-pinky', finger: 'Left Pinky', wide: 'w-16 sm:w-24 text-xs sm:text-sm' },
+        { key: 'Z', zone: 'zone-pinky', finger: 'Left Pinky' },
+        { key: 'X', zone: 'zone-ring', finger: 'Left Ring' },
+        { key: 'C', zone: 'zone-middle', finger: 'Left Middle' },
+        { key: 'V', zone: 'zone-indexL', finger: 'Left Index' },
+        { key: 'B', zone: 'zone-indexL', finger: 'Left Index' },
+        { key: 'N', zone: 'zone-indexR', finger: 'Right Index' },
+        { key: 'M', zone: 'zone-indexR', finger: 'Right Index' },
+        { key: ',', zone: 'zone-middle', finger: 'Right Middle' },
+        { key: '.', zone: 'zone-ring', finger: 'Right Ring' },
+        { key: '?', shiftChar: '?', baseKey: '/', zone: 'zone-pinky', finger: 'Right Pinky' },
+        { key: 'SHIFT_R', label: '⇧ Shift', zone: 'zone-pinky', finger: 'Right Pinky', wide: 'w-16 sm:w-24 text-xs sm:text-sm' }
+      ],
+      [
+        { key: ' ', label: 'SPACEBAR', zone: 'zone-thumb', finger: 'Either Thumb', wide: 'w-56 sm:w-80 text-xs sm:text-sm tracking-widest' }
+      ]
+    ];
+
+    /* ==========================================================================
+       3. PERSISTENT STATE & STATS TRACKING
+       ========================================================================== */
+    const STORAGE_KEY = 'super_typer_2nd_grade_v1';
+
+    let gameState = {
+      missionIndex: 0,
+      sentenceIndex: 0,
+      charIndex: 0,
+      stars: 0,
+      completedMissions: [],
+      // Cumulative WPM & Accuracy tracking
+      totalWordsTyped: 0,
+      totalTypingSeconds: 0,
+      totalKeystrokes: 0,
+      correctKeystrokes: 0,
+      minigameRotation: 0,
+      soundEnabled: true,
+      studentName: ''
+    };
+
+    // Session-level timers
+    let currentSentenceStartTime = null;
+    let sentenceMistakes = 0;
+    let activeMode = 'typing'; // 'typing' | 'minigame' | 'modal'
+    let pendingRewardAction = null;
+    let resetConfirmPending = false;
+
+    // Active Minigame State
+    let mgInterval = null;
+    let mgSpawnInterval = null;
+    let mgTimeLeft = 25;
+    let mgStarsEarned = 0;
+    let mgEntities = [];
+    let currentMinigameType = 0; // 0: Balloon Pop, 1: Dino Snack Feed, 2: Star Catcher
+
+    function loadProgress() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          gameState = { ...gameState, ...parsed };
+        }
+      } catch (e) {
+        console.warn("Could not load saved progress:", e);
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState));
+      } catch (e) {
+        console.warn("Could not save progress:", e);
+      }
+    }
+
+    function submitStudentName(e) {
+      e.preventDefault();
+      const input = document.getElementById('student-name-input');
+      const name = input.value.trim();
+      if (!name) return;
+      gameState.studentName = name;
+      saveProgress();
+      document.getElementById('modal-student-name').classList.add('hidden');
+      activeMode = 'typing';
+      syncScoreToTeacher();
+      focusTypingInput();
+    }
+
+    function syncScoreToTeacher() {
+      if (!gameState.studentName) return;
+      const wpm = parseInt(document.getElementById('stat-wpm').textContent, 10) || 0;
+      const accuracy = parseInt(document.getElementById('stat-accuracy').textContent, 10) || 100;
+      const mission = getCurrentMission();
+
+      fetch('/api/score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: gameState.studentName,
+          wpm: wpm,
+          accuracy: accuracy,
+          stars: gameState.stars,
+          mission: `${mission.icon} ${mission.title}`
+        })
+      }).catch(() => {}); // Fails silently if opened offline without server.py
+    }
+
+    /* ==========================================================================
+       4. WEB AUDIO API SOUND SYNTHESIZER (No external audio files needed!)
+       ========================================================================== */
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSound(type) {
+      if (!gameState.soundEnabled) return;
+      try {
+        initAudio();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'click') {
+          // Gentle woody pop/click for correct key
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(780, now + 0.06);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        } else if (type === 'error') {
+          // Soft low boop (non-harsh)
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(190, now);
+          osc.frequency.linearRampToValueAtTime(140, now + 0.14);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        } else if (type === 'pop') {
+          // Balloon pop / star catch sound
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(400, now);
+          osc.frequency.exponentialRampToValueAtTime(1100, now + 0.09);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.start(now);
+          osc.stop(now + 0.1);
+        } else if (type === 'sentence') {
+          // Cheerful 3-note arpeggio
+          const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(freq, now + idx * 0.08);
+            g.gain.setValueAtTime(0.16, now + idx * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.22);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.08);
+            o.stop(now + idx * 0.08 + 0.22);
+          });
+        } else if (type === 'fanfare') {
+          // Celebratory mission fanfare
+          const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+          notes.forEach((freq, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(freq, now + idx * 0.11);
+            g.gain.setValueAtTime(0.2, now + idx * 0.11);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.35);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.11);
+            o.stop(now + idx * 0.11 + 0.35);
+          });
+        }
+      } catch (e) {
+        // Ignore audio errors if blocked
+      }
+    }
+
+    function toggleSound() {
+      gameState.soundEnabled = !gameState.soundEnabled;
+      const btn = document.getElementById('btn-sound');
+      btn.textContent = gameState.soundEnabled ? '🔊' : '🔇';
+      btn.blur();
+      saveProgress();
+      if (gameState.soundEnabled) playSound('click');
+    }
+
+    /* ==========================================================================
+       5. RENDERING KEYBOARD & TYPING INTERFACE
+       ========================================================================== */
+    function buildVisualKeyboard() {
+      const kbContainer = document.getElementById('visual-keyboard');
+      kbContainer.innerHTML = '';
+
+      KEYBOARD_ROWS.forEach(row => {
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'flex justify-center gap-1 sm:gap-1.5';
+
+        row.forEach(item => {
+          const keyEl = document.createElement('div');
+          const widthClass = item.wide || 'w-8 sm:w-11 md:w-12 text-sm sm:text-lg';
+          keyEl.className = `kb-key h-10 sm:h-12 ${widthClass} ${item.zone}`;
+          keyEl.dataset.key = item.key;
+          keyEl.textContent = item.label || item.key;
+          rowDiv.appendChild(keyEl);
+        });
+
+        kbContainer.appendChild(rowDiv);
+      });
+    }
+
+    function getCurrentMission() {
+      return MISSIONS[gameState.missionIndex % MISSIONS.length];
+    }
+
+    function getCurrentSentence() {
+      const mission = getCurrentMission();
+      const raw = mission.sentences[gameState.sentenceIndex % mission.sentences.length];
+      return normalizeChar(raw);
+    }
+
+    function normalizeChar(str) {
+      return str
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/[\u201C\u201D]/g, '"')
+        .replace(/\u00A0/g, ' ');
+    }
+
+    function renderMissionUI() {
+      const mission = getCurrentMission();
+      const sentence = getCurrentSentence();
+
+      document.getElementById('mission-icon').textContent = mission.icon;
+      document.getElementById('mission-badge').textContent = `Mission ${mission.id + 1} of ${MISSIONS.length}`;
+      document.getElementById('mission-title').textContent = mission.title;
+      document.getElementById('mission-subtitle').textContent = mission.subtitle;
+
+      const totalSentences = mission.sentences.length;
+      document.getElementById('sentence-counter').textContent = `${gameState.sentenceIndex + 1} / ${totalSentences}`;
+      const progressPct = (gameState.sentenceIndex / totalSentences) * 100;
+      document.getElementById('mission-progress-bar').style.width = `${progressPct}%`;
+
+      renderSentenceCharacters();
+      updateStatsDisplay();
+    }
+
+    function renderSentenceCharacters() {
+      const sentence = getCurrentSentence();
+      const box = document.getElementById('sentence-box');
+      box.innerHTML = '';
+
+      for (let i = 0; i < sentence.length; i++) {
+        const ch = sentence[i];
+        const span = document.createElement('span');
+        span.id = `char-${i}`;
+        span.className = 'char-span';
+        if (ch === ' ') span.classList.add('char-space');
+
+        if (i < gameState.charIndex) {
+          span.classList.add('char-correct');
+        } else if (i === gameState.charIndex) {
+          span.classList.add('char-current');
+        } else {
+          span.classList.add('char-pending');
+        }
+
+        span.textContent = ch === ' ' ? '\u00A0' : ch;
+        box.appendChild(span);
+      }
+
+      updateKeyboardHighlight();
+    }
+
+    function updateKeyboardHighlight() {
+      // Clear previous highlights
+      document.querySelectorAll('.kb-key').forEach(k => k.classList.remove('kb-target'));
+
+      const sentence = getCurrentSentence();
+      if (gameState.charIndex >= sentence.length) return;
+
+      const targetChar = sentence[gameState.charIndex];
+      const needsShift = /[A-Z!?]/.test(targetChar);
+
+      // Update Next Key Badge & Shift Alert
+      const badge = document.getElementById('next-key-badge');
+      badge.textContent = targetChar === ' ' ? 'SPACEBAR' : targetChar;
+
+      const shiftBadge = document.getElementById('shift-hint-badge');
+      if (needsShift) {
+        shiftBadge.classList.remove('hidden');
+      } else {
+        shiftBadge.classList.add('hidden');
+      }
+
+      // Map character to keyboard key ID
+      let lookupKey = targetChar.toUpperCase();
+      if (targetChar === '!') lookupKey = '1';
+
+      // Highlight matching key on visual keyboard
+      let fingerDescription = 'Index Finger';
+      document.querySelectorAll('.kb-key').forEach(el => {
+        if (el.dataset.key === lookupKey) {
+          el.classList.add('kb-target');
+          // Find finger hint from KEYBOARD_ROWS
+          KEYBOARD_ROWS.forEach(r => r.forEach(item => {
+            if (item.key === lookupKey) fingerDescription = item.finger;
+          }));
+        }
+        // Also highlight Shift if needed
+        if (needsShift && (el.dataset.key === 'SHIFT_L' || el.dataset.key === 'SHIFT_R')) {
+          el.classList.add('kb-target');
+        }
+      });
+
+      document.getElementById('finger-hint-text').textContent = needsShift
+        ? `Shift + ${fingerDescription}`
+        : fingerDescription;
+    }
+
+    function updateStatsDisplay() {
+      document.getElementById('stat-stars').textContent = gameState.stars;
+
+      // Calculate Cumulative Average WPM (Standard: 5 characters = 1 word)
+      let avgWpm = 0;
+      if (gameState.totalTypingSeconds > 1) {
+        const minutes = gameState.totalTypingSeconds / 60;
+        avgWpm = Math.round(gameState.totalWordsTyped / minutes);
+      }
+      document.getElementById('stat-wpm').textContent = avgWpm;
+
+      // Calculate Accuracy %
+      let accuracy = 100;
+      if (gameState.totalKeystrokes > 0) {
+        accuracy = Math.round((gameState.correctKeystrokes / gameState.totalKeystrokes) * 100);
+      }
+      document.getElementById('stat-accuracy').textContent = `${accuracy}%`;
+      document.getElementById('btn-sound').textContent = gameState.soundEnabled ? '🔊' : '🔇';
+    }
+
+    function focusTypingInput() {
+      // Only focus the hidden input on touch devices so desktop keystrokes don't double-fire
+      const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      if (isTouchDevice) {
+        const mobileInput = document.getElementById('mobile-capture-input');
+        if (mobileInput) mobileInput.focus();
+      }
+    }
+
+    /* ==========================================================================
+       6. CORE TYPING INPUT HANDLER
+       ========================================================================== */
+    function handleTypingKeypress(rawKey) {
+      if (activeMode !== 'typing') return;
+
+      const sentence = getCurrentSentence();
+      if (gameState.charIndex >= sentence.length) return;
+
+      // Start sentence timer on first keypress
+      if (currentSentenceStartTime === null) {
+        currentSentenceStartTime = Date.now();
+      }
+
+      const key = normalizeChar(rawKey);
+      const expectedChar = sentence[gameState.charIndex];
+      gameState.totalKeystrokes++;
+
+      // Animate visual keyboard press
+      flashKeyPress(key);
+
+      if (key === expectedChar) {
+        // Correct Character! Advance to next letter and restore encouraging banner
+        playSound('click');
+        gameState.correctKeystrokes++;
+        gameState.charIndex++;
+
+        const cheer = ENCOURAGEMENTS[(gameState.charIndex) % ENCOURAGEMENTS.length];
+        document.getElementById('helper-emoji').textContent = cheer.emoji;
+        document.getElementById('encouragement-text').textContent = cheer.text;
+
+        // Update live WPM for current sentence
+        const elapsedSec = Math.max(1, (Date.now() - currentSentenceStartTime) / 1000);
+        const liveWords = (gameState.charIndex / 5);
+        const liveWpm = Math.round(liveWords / (elapsedSec / 60));
+        document.getElementById('live-sentence-wpm').textContent = `${liveWpm} WPM`;
+
+        // Check if sentence is finished
+        if (gameState.charIndex >= sentence.length) {
+          completeCurrentSentence(elapsedSec, sentence.length);
+        } else {
+          renderSentenceCharacters();
+          updateStatsDisplay();
+        }
+      } else {
+        // Mistake: stay on the exact same character and give gentle guidance
+        playSound('error');
+        sentenceMistakes++;
+        const currentSpan = document.getElementById(`char-${gameState.charIndex}`);
+        if (currentSpan) {
+          currentSpan.classList.remove('char-error');
+          void currentSpan.offsetWidth; // trigger reflow for shake replay
+          currentSpan.classList.add('char-error');
+        }
+        document.getElementById('helper-emoji').textContent = "💡";
+        document.getElementById('encouragement-text').textContent =
+          expectedChar === ' '
+            ? "Oops! Press the big SPACEBAR at the bottom!"
+            : `Almost! Try pressing "${expectedChar}" next.`;
+        updateStatsDisplay();
+      }
+    }
+
+    function flashKeyPress(key) {
+      let lookup = key.toUpperCase();
+      if (key === '!') lookup = '1';
+      document.querySelectorAll('.kb-key').forEach(el => {
+        if (el.dataset.key === lookup) {
+          el.classList.add('kb-pressed');
+          setTimeout(() => el.classList.remove('kb-pressed'), 120);
+        }
+      });
+    }
+
+    function completeCurrentSentence(elapsedSec, charCount) {
+      // Record WPM metrics
+      gameState.totalWordsTyped += (charCount / 5);
+      gameState.totalTypingSeconds += Math.min(elapsedSec, 120); // cap idle pauses at 2m
+      gameState.stars += 1;
+
+      const mission = getCurrentMission();
+      gameState.sentenceIndex++;
+      gameState.charIndex = 0;
+      currentSentenceStartTime = null;
+      sentenceMistakes = 0;
+
+      // Pick random encouragement
+      const cheer = ENCOURAGEMENTS[Math.floor(Math.random() * ENCOURAGEMENTS.length)];
+      document.getElementById('helper-emoji').textContent = cheer.emoji;
+      document.getElementById('encouragement-text').textContent = cheer.text;
+
+      saveProgress();
+      updateStatsDisplay();
+      syncScoreToTeacher();
+
+      // Check if entire mission is completed
+      if (gameState.sentenceIndex >= mission.sentences.length) {
+        playSound('fanfare');
+        document.getElementById('mission-progress-bar').style.width = '100%';
+        if (!gameState.completedMissions.includes(mission.id)) {
+          gameState.completedMissions.push(mission.id);
+        }
+        gameState.stars += 3; // Mission completion bonus stars
+        saveProgress();
+        updateStatsDisplay();
+        syncScoreToTeacher();
+        showMissionCompleteModal(mission);
+      } else {
+        playSound('sentence');
+        renderMissionUI();
+      }
+    }
+
+    /* ==========================================================================
+       7. MISSION COMPLETE & REWARD MODAL FLOW
+       ========================================================================== */
+    function showMissionCompleteModal(mission) {
+      activeMode = 'modal';
+      const modal = document.getElementById('modal-reward');
+      modal.classList.remove('hidden');
+
+      document.getElementById('reward-emoji').textContent = mission.icon;
+      document.getElementById('reward-title').textContent = `${mission.title} Complete!`;
+      document.getElementById('reward-message').textContent =
+        "You unlocked a fun Bonus Minigame! Ready to play and earn extra stars?";
+
+      document.getElementById('reward-wpm').textContent = document.getElementById('stat-wpm').textContent;
+      document.getElementById('reward-acc').textContent = document.getElementById('stat-accuracy').textContent;
+      document.getElementById('reward-stars').textContent = "+3 ⭐";
+
+      const primaryBtn = document.getElementById('btn-reward-primary');
+      const secondaryBtn = document.getElementById('btn-reward-secondary');
+      primaryBtn.textContent = "Play Bonus Minigame! 🎮";
+      secondaryBtn.classList.remove('hidden');
+      pendingRewardAction = 'startMinigame';
+    }
+
+    function showMinigameCompleteModal() {
+      activeMode = 'modal';
+      const modal = document.getElementById('modal-reward');
+      modal.classList.remove('hidden');
+
+      document.getElementById('reward-emoji').textContent = "🌟";
+      document.getElementById('reward-title').textContent = "Minigame Awesome!";
+      document.getElementById('reward-message').textContent =
+        `You earned ${mgStarsEarned} bonus stars! Ready for your next typing mission?`;
+
+      document.getElementById('reward-wpm').textContent = document.getElementById('stat-wpm').textContent;
+      document.getElementById('reward-acc').textContent = document.getElementById('stat-accuracy').textContent;
+      document.getElementById('reward-stars').textContent = `+${mgStarsEarned} ⭐`;
+
+      const primaryBtn = document.getElementById('btn-reward-primary');
+      const secondaryBtn = document.getElementById('btn-reward-secondary');
+      primaryBtn.textContent = "Start Next Mission! 🚀";
+      secondaryBtn.classList.add('hidden');
+      pendingRewardAction = 'nextMission';
+    }
+
+    function handleRewardPrimaryAction() {
+      document.getElementById('modal-reward').classList.add('hidden');
+      if (pendingRewardAction === 'startMinigame') {
+        launchBonusMinigame();
+      } else {
+        advanceToNextMission();
+      }
+    }
+
+    function skipToNextMission() {
+      document.getElementById('modal-reward').classList.add('hidden');
+      advanceToNextMission();
+    }
+
+    function advanceToNextMission() {
+      gameState.missionIndex = (gameState.missionIndex + 1) % MISSIONS.length;
+      gameState.sentenceIndex = 0;
+      gameState.charIndex = 0;
+      currentSentenceStartTime = null;
+      saveProgress();
+
+      document.getElementById('view-minigame').classList.add('hidden');
+      document.getElementById('view-typing').classList.remove('hidden');
+      activeMode = 'typing';
+      renderMissionUI();
+      focusTypingInput();
+    }
+
+    /* ==========================================================================
+       8. ROTATING BONUS MINIGAMES (3 FUN KID-FRIENDLY GAMES!)
+       ========================================================================== */
+    const MINIGAME_CONFIGS = [
+      {
+        id: 0,
+        title: "Balloon Pop Party",
+        icon: "🎈",
+        instructions: "Press the matching letter on your keyboard to pop the floating balloons!",
+        bgClass: "from-sky-300 via-sky-100 to-indigo-100"
+      },
+      {
+        id: 1,
+        title: "Hungry Dino Snack Feed",
+        icon: "🦖",
+        instructions: "Type the 3-letter snack words falling from the sky to feed Baby Dino!",
+        bgClass: "from-amber-200 via-lime-100 to-emerald-200"
+      },
+      {
+        id: 2,
+        title: "Shooting Star Catcher",
+        icon: "🌠",
+        instructions: "Quick! Press the glowing letter inside the shooting stars before they vanish!",
+        bgClass: "from-indigo-900 via-purple-800 to-slate-900"
+      }
+    ];
+
+    const DINO_WORDS = [
+      "CAT", "DOG", "SUN", "HAT", "PIG", "BUG", "JAM", "PIE",
+      "CUP", "FOX", "OWL", "BEE", "FIG", "NUT", "YAM", "BUN"
+    ];
+
+    function launchBonusMinigame() {
+      activeMode = 'minigame';
+      currentMinigameType = gameState.minigameRotation % MINIGAME_CONFIGS.length;
+      gameState.minigameRotation++;
+      saveProgress();
+
+      const cfg = MINIGAME_CONFIGS[currentMinigameType];
+      document.getElementById('view-typing').classList.add('hidden');
+      document.getElementById('view-minigame').classList.remove('hidden');
+
+      document.getElementById('mg-icon').textContent = cfg.icon;
+      document.getElementById('mg-title').textContent = cfg.title;
+      document.getElementById('mg-instructions').textContent = cfg.instructions;
+
+      const arena = document.getElementById('minigame-canvas-area');
+      arena.className = `w-full h-[360px] bg-gradient-to-b ${cfg.bgClass} border-4 border-sky-300 shadow-inner relative`;
+      arena.innerHTML = '';
+
+      const wordBar = document.getElementById('mg-word-bar');
+      if (currentMinigameType === 1) {
+        wordBar.classList.remove('hidden');
+        // Add friendly Dino mascot at bottom of arena
+        const dino = document.createElement('div');
+        dino.id = 'mg-dino-mascot';
+        dino.className = 'absolute bottom-2 left-1/2 -translate-x-1/2 text-6xl transition-transform duration-150';
+        dino.textContent = '🦖';
+        arena.appendChild(dino);
+      } else {
+        wordBar.classList.add('hidden');
+      }
+
+      mgTimeLeft = 25;
+      mgStarsEarned = 0;
+      mgEntities = [];
+      updateMinigameHUD();
+      focusTypingInput();
+
+      // Spawn first target immediately
+      spawnMinigameEntity();
+
+      // Main 1-second countdown timer
+      mgInterval = setInterval(() => {
+        mgTimeLeft--;
+        updateMinigameHUD();
+        if (mgTimeLeft <= 0) {
+          finishBonusMinigame();
+        }
+      }, 1000);
+
+      // Entity spawner & physics loop (50ms tick)
+      let spawnCooldown = 0;
+      mgSpawnInterval = setInterval(() => {
+        spawnCooldown += 50;
+        const spawnRate = currentMinigameType === 1 ? 2200 : 1200;
+        if (spawnCooldown >= spawnRate && mgEntities.length < 5) {
+          spawnMinigameEntity();
+          spawnCooldown = 0;
+        }
+        updateMinigameEntities();
+      }, 50);
+    }
+
+    function updateMinigameHUD() {
+      document.getElementById('mg-timer').textContent = `${mgTimeLeft}s`;
+      document.getElementById('mg-score').textContent = `${mgStarsEarned} ⭐`;
+    }
+
+    function spawnMinigameEntity() {
+      const arena = document.getElementById('minigame-canvas-area');
+      const arenaWidth = arena.clientWidth || 600;
+      const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+      if (currentMinigameType === 0) {
+        // MINIGAME 1: BALLOON POP
+        const colors = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'];
+        const char = letters[Math.floor(Math.random() * letters.length)];
+        const x = 30 + Math.random() * Math.max(100, arenaWidth - 110);
+        const y = 340;
+
+        const el = document.createElement('div');
+        el.className = 'balloon-entity';
+        el.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        el.textContent = char;
+        arena.appendChild(el);
+
+        mgEntities.push({ type: 'balloon', text: char, typed: '', x, y, speed: 1.6 + Math.random() * 1.1, el });
+      } else if (currentMinigameType === 1) {
+        // MINIGAME 2: HUNGRY DINO SNACK FEED (3-letter words)
+        const snacks = ['🍎', '🍉', '🍌', '🍓', '🥕', '🍇', '🍪'];
+        const word = DINO_WORDS[Math.floor(Math.random() * DINO_WORDS.length)];
+        const snack = snacks[Math.floor(Math.random() * snacks.length)];
+        const x = 40 + Math.random() * Math.max(120, arenaWidth - 150);
+        const y = -50;
+
+        const el = document.createElement('div');
+        el.className = 'falling-snack';
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        el.innerHTML = `<span class="text-2xl">${snack}</span><span class="tracking-widest text-lg text-slate-800">${word}</span>`;
+        arena.appendChild(el);
+
+        mgEntities.push({ type: 'snack', text: word, typed: '', snack, x, y, speed: 1.05 + Math.random() * 0.4, el });
+      } else {
+        // MINIGAME 3: SHOOTING STAR CATCHER
+        const char = letters[Math.floor(Math.random() * letters.length)];
+        const x = 40 + Math.random() * Math.max(120, arenaWidth - 140);
+        const y = 30 + Math.random() * 220;
+
+        const el = document.createElement('div');
+        el.className = 'shooting-star';
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        el.textContent = char;
+        arena.appendChild(el);
+
+        mgEntities.push({ type: 'star', text: char, typed: '', life: 3200, el });
+      }
+    }
+
+    function updateMinigameEntities() {
+      for (let i = mgEntities.length - 1; i >= 0; i--) {
+        const ent = mgEntities[i];
+        if (ent.type === 'balloon') {
+          ent.y -= ent.speed;
+          ent.el.style.top = `${ent.y}px`;
+          if (ent.y < -95) {
+            ent.el.remove();
+            mgEntities.splice(i, 1);
+          }
+        } else if (ent.type === 'snack') {
+          ent.y += ent.speed;
+          ent.el.style.top = `${ent.y}px`;
+          if (ent.y > 280) {
+            ent.el.remove();
+            mgEntities.splice(i, 1);
+          }
+        } else if (ent.type === 'star') {
+          ent.life -= 50;
+          if (ent.life <= 0) {
+            ent.el.remove();
+            mgEntities.splice(i, 1);
+          }
+        }
+      }
+    }
+
+    function handleMinigameKeypress(rawKey) {
+      if (activeMode !== 'minigame') return;
+      const key = rawKey.toUpperCase();
+      if (!/^[A-Z]$/.test(key)) return;
+
+      if (currentMinigameType === 0 || currentMinigameType === 2) {
+        // Single-letter match (Balloon Pop or Star Catcher)
+        const idx = mgEntities.findIndex(e => e.text === key);
+        if (idx !== -1) {
+          const hit = mgEntities[idx];
+          playSound('pop');
+          spawnFloatingStarBurst(hit.el.style.left, hit.el.style.top);
+          hit.el.remove();
+          mgEntities.splice(idx, 1);
+          mgStarsEarned++;
+          updateMinigameHUD();
+        }
+      } else if (currentMinigameType === 1) {
+        // Multi-letter word match for Hungry Dino
+        // Prioritize an entity already partially typed, otherwise match first letter
+        let target = mgEntities.find(e => e.typed.length > 0 && e.text[e.typed.length] === key);
+        if (!target) {
+          target = mgEntities.find(e => e.typed.length === 0 && e.text[0] === key);
+        }
+
+        if (target) {
+          playSound('click');
+          target.typed += key;
+          const remaining = target.text.slice(target.typed.length);
+          target.el.innerHTML = `
+            <span class="text-2xl">${target.snack}</span>
+            <span class="tracking-widest text-lg">
+              <span class="text-emerald-600 underline">${target.typed}</span><span class="text-slate-800">${remaining}</span>
+            </span>
+          `;
+
+          // Completed the 3-letter snack word!
+          if (target.typed === target.text) {
+            playSound('pop');
+            const dino = document.getElementById('mg-dino-mascot');
+            if (dino) {
+              dino.style.transform = 'translateX(-50%) scale(1.3)';
+              setTimeout(() => { if (dino) dino.style.transform = 'translateX(-50%) scale(1)'; }, 200);
+            }
+            spawnFloatingStarBurst(target.el.style.left, target.el.style.top);
+            const idx = mgEntities.indexOf(target);
+            if (idx !== -1) mgEntities.splice(idx, 1);
+            target.el.remove();
+            mgStarsEarned += 2;
+            updateMinigameHUD();
+          }
+        }
+      }
+    }
+
+    function spawnFloatingStarBurst(left, top) {
+      const arena = document.getElementById('minigame-canvas-area');
+      const burst = document.createElement('div');
+      burst.className = 'absolute text-3xl font-bold text-amber-500 pointer-events-none pop-in';
+      burst.style.left = left;
+      burst.style.top = top;
+      burst.textContent = '+⭐';
+      arena.appendChild(burst);
+      setTimeout(() => burst.remove(), 550);
+    }
+
+    function endMinigameEarly() {
+      finishBonusMinigame();
+    }
+
+    function finishBonusMinigame() {
+      clearInterval(mgInterval);
+      clearInterval(mgSpawnInterval);
+      mgEntities = [];
+
+      gameState.stars += mgStarsEarned;
+      saveProgress();
+      updateStatsDisplay();
+      syncScoreToTeacher();
+      playSound('fanfare');
+      showMinigameCompleteModal();
+    }
+
+    /* ==========================================================================
+       9. MISSION SELECTOR & PROGRESS RESET
+       ========================================================================== */
+    function openMissionSelect() {
+      activeMode = 'modal';
+      resetConfirmPending = false;
+      const resetBtn = document.getElementById('btn-reset-stats');
+      resetBtn.textContent = '🔄 Reset All Progress & WPM';
+      resetBtn.classList.remove('bg-rose-600', 'text-white');
+
+      const grid = document.getElementById('mission-list-grid');
+      grid.innerHTML = '';
+
+      MISSIONS.forEach((m, idx) => {
+        const isCompleted = gameState.completedMissions.includes(m.id);
+        const isCurrent = gameState.missionIndex === idx;
+
+        const card = document.createElement('button');
+        card.onclick = () => selectMission(idx);
+        card.className = `text-left p-4 rounded-2xl border-3 transition-all cursor-pointer flex items-center gap-3 ${
+          isCurrent
+            ? 'bg-indigo-50 border-indigo-500 shadow-md'
+            : 'bg-slate-50 hover:bg-sky-50 border-slate-200'
+        }`;
+
+        card.innerHTML = `
+          <span class="text-4xl">${m.icon}</span>
+          <div class="flex-1">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-800">${m.title}</span>
+              ${isCompleted ? '<span class="text-xs bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded-full">✅ Done</span>' : ''}
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">${m.sentences.length} Fun Sentences</p>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      document.getElementById('modal-missions').classList.remove('hidden');
+    }
+
+    function closeMissionSelect() {
+      document.getElementById('modal-missions').classList.add('hidden');
+      activeMode = document.getElementById('view-minigame').classList.contains('hidden') ? 'typing' : 'minigame';
+      focusTypingInput();
+    }
+
+    function selectMission(idx) {
+      gameState.missionIndex = idx;
+      gameState.sentenceIndex = 0;
+      gameState.charIndex = 0;
+      currentSentenceStartTime = null;
+      saveProgress();
+
+      clearInterval(mgInterval);
+      clearInterval(mgSpawnInterval);
+      document.getElementById('view-minigame').classList.add('hidden');
+      document.getElementById('view-typing').classList.remove('hidden');
+      closeMissionSelect();
+      activeMode = 'typing';
+      renderMissionUI();
+    }
+
+    function confirmResetStats() {
+      const btn = document.getElementById('btn-reset-stats');
+      if (!resetConfirmPending) {
+        resetConfirmPending = true;
+        btn.textContent = '⚠️ Click again to confirm reset!';
+        btn.classList.add('bg-rose-600', 'text-white');
+        return;
+      }
+
+      // Reset stats cleanly
+      gameState = {
+        missionIndex: 0,
+        sentenceIndex: 0,
+        charIndex: 0,
+        stars: 0,
+        completedMissions: [],
+        totalWordsTyped: 0,
+        totalTypingSeconds: 0,
+        totalKeystrokes: 0,
+        correctKeystrokes: 0,
+        minigameRotation: 0,
+        soundEnabled: gameState.soundEnabled,
+        studentName: gameState.studentName
+      };
+      currentSentenceStartTime = null;
+      saveProgress();
+      updateStatsDisplay();
+      selectMission(0);
+    }
+
+    /* ==========================================================================
+       10. KEYBOARD EVENT LISTENERS & INITIALIZATION
+       ========================================================================== */
+    let lastKeydownTime = 0;
+
+    window.addEventListener('keydown', (e) => {
+      // Prevent spacebar from scrolling page or activating a focused button
+      if (e.key === ' ' && activeMode !== 'modal') {
+        e.preventDefault();
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON') {
+          document.activeElement.blur();
+        }
+      }
+
+      // Ignore modifier-only keys, navigation keys, or IME composition
+      if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key.length !== 1) return;
+
+      lastKeydownTime = Date.now();
+
+      if (activeMode === 'typing') {
+        handleTypingKeypress(e.key);
+      } else if (activeMode === 'minigame') {
+        handleMinigameKeypress(e.key);
+      }
+    });
+
+    // Mobile virtual keyboard fallback handler (skips if keydown already handled it)
+    document.getElementById('mobile-capture-input').addEventListener('input', (e) => {
+      const val = e.target.value;
+      e.target.value = '';
+      if (Date.now() - lastKeydownTime < 50) return;
+
+      if (val && val.length > 0) {
+        const lastChar = val[val.length - 1];
+        if (activeMode === 'typing') handleTypingKeypress(lastChar);
+        else if (activeMode === 'minigame') handleMinigameKeypress(lastChar);
+      }
+    });
+
+    // Boot application on load
+    window.onload = function () {
+      loadProgress();
+      buildVisualKeyboard();
+      renderMissionUI();
+      if (!gameState.studentName) {
+        activeMode = 'modal';
+        document.getElementById('modal-student-name').classList.remove('hidden');
+        document.getElementById('student-name-input').focus();
+      } else {
+        syncScoreToTeacher();
+        focusTypingInput();
+      }
+    };
+  </script>
+</body>
+</html>
