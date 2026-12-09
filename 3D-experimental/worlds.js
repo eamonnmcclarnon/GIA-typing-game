@@ -638,27 +638,41 @@ const DINO_WORDS = [
 const FISHING_MAX_DAILY_CASTS = 10;
 
 const FISHING_RARITY_CONFIG = {
-  common:   { label: 'Common',   wordCount: 2, maxMistakes: 5, badgeClass: 'bg-slate-200 text-slate-700',   borderClass: 'border-slate-300' },
-  uncommon: { label: 'Uncommon', wordCount: 3, maxMistakes: 4, badgeClass: 'bg-emerald-100 text-emerald-800', borderClass: 'border-emerald-400' },
-  rare:     { label: 'Rare',     wordCount: 4, maxMistakes: 3, badgeClass: 'bg-amber-100 text-amber-900',   borderClass: 'border-amber-400' }
+  common:    { label: 'Common',    wordCount: 2, maxMistakes: 5, badgeClass: 'bg-slate-200 text-slate-700',                                               borderClass: 'border-slate-300' },
+  uncommon:  { label: 'Uncommon',  wordCount: 3, maxMistakes: 4, badgeClass: 'bg-emerald-100 text-emerald-800',                                           borderClass: 'border-emerald-400' },
+  rare:      { label: 'Rare',      wordCount: 4, maxMistakes: 3, badgeClass: 'bg-amber-100 text-amber-900',                                               borderClass: 'border-amber-400' },
+  legendary: { label: 'Legendary', wordCount: 5, maxMistakes: 2, badgeClass: 'bg-gradient-to-r from-fuchsia-600 to-amber-500 text-white shadow-sm',       borderClass: 'border-fuchsia-400 ring-2 ring-amber-300' }
 };
 
 const FISH_CATALOG = [
-  // Common (5)
-  { id: 'minnow',    name: 'Silver Minnow',    icon: '🐟', image: './fish/minnow.jpg',    rarity: 'common',   stars: 1, desc: 'A speedy little silver swimmer.' },
-  { id: 'perch',     name: 'Pond Perch',       icon: '🐟', image: './fish/perch.jpg',     rarity: 'common',   stars: 1, desc: 'Loves sunny ripples near the dock.' },
-  { id: 'sunfish',   name: 'Golden Sunfish',   icon: '🐡', image: './fish/sunfish.jpg',   rarity: 'common',   stars: 2, desc: 'Shines bright yellow in the shallow water.' },
-  { id: 'carp',      name: 'Spotted Carp',     icon: '🐟', image: './fish/carp.jpg',      rarity: 'common',   stars: 2, desc: 'A calm pond friend with polka-dot scales.' },
-  { id: 'tadpole',   name: 'Giant Tadpole',    icon: '🐸', image: './fish/tadpole.jpg',   rarity: 'common',   stars: 2, desc: 'Wiggles happily among the lily pads.' },
-  // Uncommon (4)
-  { id: 'koi',       name: 'Calico Koi',       icon: '🐠', image: './fish/koi.jpg',       rarity: 'uncommon', stars: 3, desc: 'Swims in graceful orange and white swirls.' },
-  { id: 'turtle',    name: 'Baby Pond Turtle', icon: '🐢', image: './fish/turtle.jpg',    rarity: 'uncommon', stars: 3, desc: 'Peeks out from a tiny emerald shell.' },
-  { id: 'catfish',   name: 'Whisker Catfish',  icon: '🐡', image: './fish/catfish.jpg',   rarity: 'uncommon', stars: 4, desc: 'Has long ticklish whiskers!' },
-  { id: 'loach',     name: 'Rainbow Loach',    icon: '🐠', image: './fish/loach.svg',     rarity: 'uncommon', stars: 4, desc: 'Leaves a trail of pastel bubbles.' },
-  // Rare (3)
-  { id: 'axolotl',   name: 'Pink Axolotl',     icon: '🩷', image: './fish/axolotl.jpg',   rarity: 'rare',     stars: 6, desc: 'A smiling rosy pond legend!' },
-  { id: 'starfin',   name: 'Glowing Starfin',  icon: '🌟', image: './fish/starfin.jpg',   rarity: 'rare',     stars: 7, desc: 'Its fins sparkle like midnight stars.' },
-  { id: 'dragonkoi', name: 'Golden Dragon Koi',icon: '🐉', image: './fish/dragonkoi.jpg', rarity: 'rare',     stars: 8, desc: 'The rarest treasure of the garden pond!' }
+  // Common (8)
+  { id: 'minnow',      name: 'Silver Minnow',      icon: '🐟', image: './fish/minnow.jpg',      rarity: 'common',    stars: 1,  desc: 'A speedy little silver swimmer.' },
+  { id: 'perch',       name: 'Pond Perch',         icon: '🐟', image: './fish/perch.jpg',       rarity: 'common',    stars: 1,  desc: 'Loves sunny ripples near the dock.' },
+  { id: 'bluegill',    name: 'Bluegill',           icon: '🐟', image: './fish/bluegill.jpg',    rarity: 'common',    stars: 1,  desc: 'A friendly pond fish with bright cobalt cheeks.' },
+  { id: 'guppy',       name: 'Fancy Guppy',        icon: '🐠', image: './fish/guppy.jpg',       rarity: 'common',    stars: 1,  desc: 'Shows off a colorful fan-shaped tail.' },
+  { id: 'sunfish',     name: 'Golden Sunfish',     icon: '🐡', image: './fish/sunfish.jpg',     rarity: 'common',    stars: 2,  desc: 'Shines bright yellow in the shallow water.' },
+  { id: 'carp',        name: 'Spotted Carp',       icon: '🐟', image: './fish/carp.jpg',        rarity: 'common',    stars: 2,  desc: 'A calm pond friend with polka-dot scales.' },
+  { id: 'tadpole',     name: 'Giant Tadpole',      icon: '🐸', image: './fish/tadpole.jpg',     rarity: 'common',    stars: 2,  desc: 'Wiggles happily among the lily pads.' },
+  { id: 'crayfish',    name: 'Red Crayfish',       icon: '🦞', image: './fish/crayfish.svg',    rarity: 'common',    stars: 2,  desc: 'Scuttles sideways with tiny scarlet pincers.' },
+  // Uncommon (7)
+  { id: 'koi',         name: 'Calico Koi',         icon: '🐠', image: './fish/koi.jpg',         rarity: 'uncommon',  stars: 3,  desc: 'Swims in graceful orange and white swirls.' },
+  { id: 'turtle',      name: 'Baby Pond Turtle',   icon: '🐢', image: './fish/turtle.jpg',      rarity: 'uncommon',  stars: 3,  desc: 'Peeks out from a tiny emerald shell.' },
+  { id: 'trout',       name: 'Brook Trout',        icon: '🐟', image: './fish/trout.jpg',       rarity: 'uncommon',  stars: 3,  desc: 'Dappled with ruby and gold stream spots.' },
+  { id: 'frog',        name: 'Emerald Tree Frog',  icon: '🐸', image: './fish/frog.jpg',        rarity: 'uncommon',  stars: 3,  desc: 'Rests on lotus leaves and sings at dusk.' },
+  { id: 'catfish',     name: 'Whisker Catfish',    icon: '🐡', image: './fish/catfish.jpg',     rarity: 'uncommon',  stars: 4,  desc: 'Has long ticklish whiskers!' },
+  { id: 'loach',       name: 'Rainbow Loach',      icon: '🐠', image: './fish/loach.jpg',       rarity: 'uncommon',  stars: 4,  desc: 'Leaves a trail of pastel bubbles.' },
+  { id: 'angelfish',   name: 'Ribbon Angelfish',   icon: '🐠', image: './fish/angelfish.jpg',   rarity: 'uncommon',  stars: 4,  desc: 'Glides silently with tall striped fins.' },
+  // Rare (6)
+  { id: 'axolotl',     name: 'Pink Axolotl',       icon: '🩷', image: './fish/axolotl.jpg',     rarity: 'rare',      stars: 6,  desc: 'A smiling rosy pond legend!' },
+  { id: 'sturgeon',    name: 'Silver Sturgeon',    icon: '🐟', image: './fish/sturgeon.jpg',    rarity: 'rare',      stars: 6,  desc: 'An ancient armored giant of deep waters.' },
+  { id: 'starfin',     name: 'Glowing Starfin',    icon: '🌟', image: './fish/starfin.jpg',     rarity: 'rare',      stars: 7,  desc: 'Its fins sparkle like midnight stars.' },
+  { id: 'moonjelly',   name: 'Moonlight Jelly',    icon: '🪼', image: './fish/moonjelly.jpg',   rarity: 'rare',      stars: 7,  desc: 'Drifts softly with a pale lunar glow.' },
+  { id: 'dragonkoi',   name: 'Golden Dragon Koi',  icon: '🐉', image: './fish/dragonkoi.jpg',   rarity: 'rare',      stars: 8,  desc: 'Shimmering metallic scales of pure gold!' },
+  { id: 'crystalcrab', name: 'Crystal Shell Crab', icon: '🦀', image: './fish/crystalcrab.jpg', rarity: 'rare',      stars: 8,  desc: 'Carries a sparkling prism crystal on its back.' },
+  // Legendary (3 - Locked at 2.5%!)
+  { id: 'celestialwhale', name: 'Mini Star Whale',      icon: '🐋', image: './fish/celestialwhale.jpg', rarity: 'legendary', stars: 15, desc: 'A tiny mythic whale carrying constellations on its back!' },
+  { id: 'phoenixkoi',     name: 'Sunfire Phoenix Koi',  icon: '🔥', image: './fish/phoenixkoi.jpg',     rarity: 'legendary', stars: 18, desc: 'Blazes through the water with trailing ember fins!' },
+  { id: 'leviathan',      name: 'Ancient Gem Leviathan',icon: '👑', image: './fish/leviathan.jpg',      rarity: 'legendary', stars: 20, desc: 'The crowned mythical guardian of the garden pond!' }
 ];
 
 // Kid-friendly 2nd-grade words covering every letter a-z (including tricky keys q,z,x,j,v,k,w,p,b,d)
@@ -687,25 +701,33 @@ const FISHING_WORD_BANK = [
 ];
 
 // ============================================================================
-// FARMING MINIGAME: 3x3 Garden Plot, 5-Action Growth & Plant Book
+// FARMING GACHA MINIGAME: 3x3 Mystery-Seed Plot, 4 Rarity Tiers & Plant Book
 // ============================================================================
-const FARMING_MAX_DAILY_ACTIONS = 15; // 5 actions per full plant = max 3 full harvests/day
+const FARMING_MAX_DAILY_ACTIONS = 15; // 3 actions per mystery crop (Plant -> Water -> Harvest) = up to 5 harvests/day
 
 const PLANT_CATALOG = [
-  // Vegetables (6)
-  { id: 'carrot',      name: 'Crunchy Carrot',      icon: '🥕', category: 'Vegetable', rarity: 'common',   stars: 3, color: 0xf97316, desc: 'Bright orange and sweet straight from the soil!' },
-  { id: 'radish',      name: 'Ruby Radish',         icon: '🫜', category: 'Vegetable', rarity: 'common',   stars: 3, color: 0xe11d48, desc: 'A snappy red root with leafy green tops.' },
-  { id: 'corn',        name: 'Sweet Corn',          icon: '🌽', category: 'Vegetable', rarity: 'common',   stars: 4, color: 0xfacc15, desc: 'Tall golden stalks bursting with sunny kernels.' },
-  { id: 'tomato',      name: 'Juicy Tomato',        icon: '🍅', category: 'Vegetable', rarity: 'uncommon', stars: 5, color: 0xef4444, desc: 'Plump ruby tomatoes ripened by garden sunshine.' },
-  { id: 'broccoli',    name: 'Mighty Broccoli',     icon: '🥦', category: 'Vegetable', rarity: 'uncommon', stars: 5, color: 0x16a34a, desc: 'Looks like a tiny forest of crunchy green trees!' },
-  { id: 'pumpkin',     name: 'Giant Pumpkin',       icon: '🎃', category: 'Vegetable', rarity: 'rare',     stars: 8, color: 0xea580c, desc: 'A prize-winning harvest pumpkin!' },
-  // Fruits (6)
-  { id: 'strawberry',  name: 'Sunberry',            icon: '🍓', category: 'Fruit',     rarity: 'common',   stars: 3, color: 0xf43f5e, desc: 'Sweet red berries dotted with tiny golden seeds.' },
-  { id: 'blueberry',   name: 'Popping Blueberry',   icon: '🫐', category: 'Fruit',     rarity: 'common',   stars: 4, color: 0x3b82f6, desc: 'A cluster of cool sapphire garden berries.' },
-  { id: 'peach',       name: 'Fuzzy Peach',         icon: '🍑', category: 'Fruit',     rarity: 'uncommon', stars: 5, color: 0xfb923c, desc: 'Soft, rosy, and smells like summer!' },
-  { id: 'watermelon',  name: 'Crisp Watermelon',    icon: '🍉', category: 'Fruit',     rarity: 'uncommon', stars: 6, color: 0x10b981, desc: 'Striped green melon packed with juicy sweetness.' },
-  { id: 'pineapple',   name: 'Golden Pineapple',    icon: '🍍', category: 'Fruit',     rarity: 'rare',     stars: 8, color: 0xeab308, desc: 'Wears a spiky green crown like garden royalty!' },
-  { id: 'dragonfruit', name: 'Starlight Dragonfruit',icon: '🐉', category: 'Fruit',    rarity: 'rare',     stars: 10,color: 0xd946ef, desc: 'A dazzling magenta fruit with starry speckles!' }
+  // Common (6)
+  { id: 'carrot',      name: 'Crunchy Carrot',      icon: '🥕', category: 'Vegetable', rarity: 'common',    stars: 2,  color: 0xf97316, desc: 'Bright orange and sweet straight from the soil!' },
+  { id: 'radish',      name: 'Ruby Radish',         icon: '🫜', category: 'Vegetable', rarity: 'common',    stars: 2,  color: 0xe11d48, desc: 'A snappy red root with leafy green tops.' },
+  { id: 'lettuce',     name: 'Crisp Lettuce',       icon: '🥬', category: 'Vegetable', rarity: 'common',    stars: 2,  color: 0x4ade80, desc: 'Fresh ruffled garden leaves full of crunch!' },
+  { id: 'corn',        name: 'Sweet Corn',          icon: '🌽', category: 'Vegetable', rarity: 'common',    stars: 3,  color: 0xfacc15, desc: 'Tall golden stalks bursting with sunny kernels.' },
+  { id: 'strawberry',  name: 'Sunberry',            icon: '🍓', category: 'Fruit',     rarity: 'common',    stars: 3,  color: 0xf43f5e, desc: 'Sweet red berries dotted with tiny golden seeds.' },
+  { id: 'blueberry',   name: 'Popping Blueberry',   icon: '🫐', category: 'Fruit',     rarity: 'common',    stars: 3,  color: 0x3b82f6, desc: 'A cluster of cool sapphire garden berries.' },
+  // Uncommon (5)
+  { id: 'tomato',      name: 'Juicy Tomato',        icon: '🍅', category: 'Vegetable', rarity: 'uncommon',  stars: 4,  color: 0xef4444, desc: 'Plump ruby tomatoes ripened by garden sunshine.' },
+  { id: 'broccoli',    name: 'Mighty Broccoli',     icon: '🥦', category: 'Vegetable', rarity: 'uncommon',  stars: 4,  color: 0x16a34a, desc: 'Looks like a tiny forest of crunchy green trees!' },
+  { id: 'peach',       name: 'Fuzzy Peach',         icon: '🍑', category: 'Fruit',     rarity: 'uncommon',  stars: 5,  color: 0xfb923c, desc: 'Soft, rosy, and smells like summer!' },
+  { id: 'watermelon',  name: 'Crisp Watermelon',    icon: '🍉', category: 'Fruit',     rarity: 'uncommon',  stars: 5,  color: 0x10b981, desc: 'Striped green melon packed with juicy sweetness.' },
+  { id: 'melon',       name: 'Honey Melon',         icon: '🍈', category: 'Fruit',     rarity: 'uncommon',  stars: 5,  color: 0xa3e635, desc: 'Fragrant sweet dewdrop melon from sunny soil.' },
+  // Rare (4)
+  { id: 'pumpkin',     name: 'Giant Pumpkin',       icon: '🎃', category: 'Vegetable', rarity: 'rare',      stars: 7,  color: 0xea580c, desc: 'A prize-winning harvest pumpkin!' },
+  { id: 'pineapple',   name: 'Golden Pineapple',    icon: '🍍', category: 'Fruit',     rarity: 'rare',      stars: 8,  color: 0xeab308, desc: 'Wears a spiky green crown like garden royalty!' },
+  { id: 'dragonfruit', name: 'Starlight Dragonfruit',icon: '🐉', category: 'Fruit',    rarity: 'rare',      stars: 9,  color: 0xd946ef, desc: 'A dazzling magenta fruit with starry speckles!' },
+  { id: 'crystalberry',name: 'Crystal Frostberry',  icon: '💎', category: 'Fruit',     rarity: 'rare',      stars: 9,  color: 0x38bdf8, desc: 'Sparkles like frozen dew in morning sunlight.' },
+  // Legendary (3 - Locked at 2.5%!)
+  { id: 'goldenapple', name: 'Golden Sun Apple',    icon: '🍎', category: 'Legendary', rarity: 'legendary', stars: 15, color: 0xfacc15, desc: 'A mythic orchard fruit glowing with pure sunlight!' },
+  { id: 'rainbowrose', name: 'Prismatic Crystal Rose',icon: '🌹',category: 'Legendary',rarity: 'legendary', stars: 18, color: 0xf43f5e, desc: 'Its shimmering petals reflect every color of the rainbow!' },
+  { id: 'moonlotus',   name: 'Celestial Moon Lotus',icon: '🪷', category: 'Legendary', rarity: 'legendary', stars: 20, color: 0xc084fc, desc: 'A legendary glowing blossom that blooms once in a blue moon!' }
 ];
 
 // ============================================================================

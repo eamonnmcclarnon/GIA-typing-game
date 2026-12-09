@@ -186,13 +186,12 @@
             <th class="p-3">Avg WPM ⚡</th>
             <th class="p-3">Accuracy 🎯</th>
             <th class="p-3">Level 🏆</th>
-            <th class="p-3">Current World</th>
             <th class="p-3">Last Active</th>
             <th class="p-3 rounded-tr-xl text-center">Action</th>
           </tr>
         </thead>
         <tbody id="score-table" class="divide-y divide-slate-100 text-slate-700 font-medium">
-          <tr><td colspan="8" class="p-8 text-center text-slate-400">Waiting for students to complete their first gate...</td></tr>
+          <tr><td colspan="7" class="p-8 text-center text-slate-400">Waiting for students to complete their first gate...</td></tr>
         </tbody>
       </table>
     </div>
@@ -660,7 +659,7 @@
     function renderTable(students) {
       const tbody = document.getElementById('score-table');
       if (!students.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="p-8 text-center text-slate-400">Waiting for students to complete their first gate...</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-slate-400">Waiting for students to complete their first gate...</td></tr>';
         return;
       }
 
@@ -680,7 +679,6 @@
             <td class="p-3"><span class="score-data score-blur inline-block bg-emerald-100 text-emerald-800 font-bold px-3 py-1 rounded-full">${s.wpm} WPM</span></td>
             <td class="p-3"><span class="score-data score-blur inline-block bg-sky-100 text-sky-800 font-bold px-3 py-1 rounded-full">${s.accuracy}%</span></td>
             <td class="p-3"><span class="score-data score-blur inline-block bg-violet-100 text-violet-800 font-bold px-3 py-1 rounded-full">Lv. ${computeStudentLevel(s.stars)}</span></td>
-            <td class="p-3 text-sm"><span class="score-data score-blur inline-block">${escapeHtml(s.mission)}</span></td>
             <td class="p-3 text-xs text-slate-400"><span class="score-data score-blur inline-block">${timeText}</span></td>
             <td class="p-3 text-center">
               <div class="flex items-center justify-center gap-1.5">
@@ -786,8 +784,8 @@
 
     function exportCSV() {
       if (!latestData.length) return;
-      const rows = [['Name', 'WPM', 'Accuracy (%)', 'Level', 'World']];
-      latestData.forEach(s => rows.push([`"${s.name}"`, s.wpm, s.accuracy, computeStudentLevel(s.stars), `"${s.mission}"`]));
+      const rows = [['Name', 'WPM', 'Accuracy (%)', 'Level']];
+      latestData.forEach(s => rows.push([`"${s.name}"`, s.wpm, s.accuracy, computeStudentLevel(s.stars)]));
       const csv = rows.map(r => r.join(',')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv' });
       const a = document.createElement('a');

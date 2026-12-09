@@ -104,14 +104,6 @@
         </div>
       </div>
 
-      <div class="bg-amber-100 border-2 border-amber-300 px-2.5 py-1 rounded-2xl flex items-center gap-1.5 shadow-sm" title="Spendable Stars for the House Shop">
-        <span class="text-lg">⭐</span>
-        <div>
-          <div class="text-[9px] uppercase font-bold text-amber-700 leading-none">Stars</div>
-          <div id="stat-stars" class="text-sm sm:text-base font-bold text-amber-900 leading-tight">0</div>
-        </div>
-      </div>
-
       <div class="bg-emerald-100 border-2 border-emerald-300 px-2.5 py-1 rounded-2xl flex items-center gap-1.5 shadow-sm">
         <span class="text-lg">⚡</span>
         <div>
@@ -177,7 +169,7 @@
           <button type="button" onclick="openShopModal()" class="btn-3d bg-rose-500 hover:bg-rose-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🛒 Shop</button>
           <button type="button" onclick="openFishingModal()" class="btn-3d bg-cyan-600 hover:bg-cyan-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🎣 Fish</button>
           <button type="button" onclick="openFarmingModal()" class="btn-3d bg-lime-600 hover:bg-lime-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🌱 Farm</button>
-          <button type="button" id="btn-toggle-decorate" onclick="toggleDecorateMode()" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🔨 Decorate</button>
+          <button type="button" id="btn-toggle-decorate" onclick="if (typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('decorate'); openDecorateModal();" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🔨 Decorate</button>
         </div>
       </div>
 
@@ -189,22 +181,18 @@
           <span>🧭</span>
           <span>Move with <strong>Arrow Keys</strong>, <strong>WASD</strong>, or <strong>click the floor</strong>!</span>
         </div>
-      </div>
-
-      <!-- PANEL A2: HOUSE DECORATE TRAY (shown when Decorate Mode is active in House) -->
-      <div id="panel-decorate-bar" class="hidden bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3 flex flex-col gap-2.5 pop-in">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="text-sm font-bold text-emerald-900">🔨 Decorate Mode — Pick an item below, then click any glowing green spot on the floor!</div>
-          <button type="button" onclick="toggleDecorateMode(false)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer">✅ Done Decorating</button>
+        <!-- Dramatic Challenger Drop-In Cutscene Banner -->
+        <div id="cutscene-banner" class="hidden pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 z-30 bg-gradient-to-r from-indigo-950/95 via-slate-900/95 to-indigo-950/95 text-white px-6 py-3 rounded-2xl border-4 border-amber-400 shadow-2xl flex items-center gap-3.5 pop-in max-w-[92%]">
+          <span id="cutscene-icon" class="text-4xl sm:text-5xl mascot-float">👽</span>
+          <div class="text-left">
+            <div id="cutscene-title" class="text-base sm:text-xl font-bold text-amber-300 tracking-wide leading-tight">CAPTAIN ZORP HAS ARRIVED!</div>
+            <div id="cutscene-sub" class="text-xs sm:text-sm text-sky-100 font-medium mt-0.5">Get ready for a Friendly Typing Challenge!</div>
+          </div>
         </div>
-        <div id="decorate-inventory-row" class="flex flex-wrap gap-2"></div>
-        <div class="flex flex-wrap items-center gap-1.5 text-xs">
-          <span class="font-bold text-emerald-800 mr-1">🧶 Carpet:</span>
-          <div id="decorate-carpets-row" class="flex flex-wrap gap-1.5"></div>
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5 text-xs">
-          <span class="font-bold text-emerald-800 mr-1">Or click a spot:</span>
-          <div id="decorate-slots-row" class="flex flex-wrap gap-1.5"></div>
+        <!-- Floating Furniture Placement Banner (shown while clicking a spot on the floor) -->
+        <div id="decorate-place-banner" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 z-30 bg-emerald-900/92 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-full border-2 border-emerald-300 shadow-xl flex items-center gap-3 whitespace-nowrap">
+          <span id="decorate-place-text">🔨 Click any glowing green spot on the floor!</span>
+          <button type="button" onclick="openDecorateModal()" class="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-2.5 py-0.5 rounded-full cursor-pointer">↩ Inventory</button>
         </div>
       </div>
 
@@ -250,6 +238,51 @@
             <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block zone-indexR"></i> Right Index</span>
             <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block zone-thumb"></i> Thumbs</span>
           </div>
+        </div>
+      </div>
+
+      <!-- PANEL C: FRIENDLY WORLD CHALLENGER PANEL (Docked directly below 3D viewport) -->
+      <div id="panel-challenger" class="hidden flex flex-col gap-2.5 bg-gradient-to-b from-amber-50/90 to-white border-4 border-amber-400 rounded-2xl p-3.5 sm:p-4 pop-in">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span id="challenger-avatar" class="text-3xl bg-white p-1.5 rounded-2xl border-2 border-amber-200 shadow-sm">👽</span>
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-amber-600 leading-none">Friendly Challenger</div>
+              <div id="challenger-name" class="text-base sm:text-lg font-bold text-slate-800 leading-tight">Captain Zorp</div>
+            </div>
+          </div>
+          <div class="flex-1 max-w-xs mx-2 hidden sm:block">
+            <div class="flex justify-between text-[11px] font-bold text-slate-600 mb-0.5">
+              <span>Challenge Progress</span>
+              <span id="challenger-progress-text">0 / 6 words</span>
+            </div>
+            <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden p-0.5">
+              <div id="challenger-progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div id="challenger-chances" class="text-sm font-bold text-rose-600 bg-white border-2 border-rose-200 px-3 py-1 rounded-2xl shadow-sm">
+            ❤️❤️❤️❤️❤️❤️
+          </div>
+        </div>
+
+        <div id="challenger-speech" class="bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-1.5 text-xs sm:text-sm font-bold text-indigo-900 text-center">
+          "Let's type these themed words together!"
+        </div>
+
+        <div id="challenger-word-box" onclick="focusTypingInput()" class="typing-font bg-white border-4 border-amber-300 rounded-2xl p-3 sm:p-4 text-2xl sm:text-3xl md:text-4xl text-center tracking-wider shadow-inner cursor-text min-h-[76px] flex flex-wrap items-center justify-center"></div>
+
+        <div id="challenger-feedback" class="text-center text-xs font-bold text-slate-500">
+          No timer — type carefully! Every completed word fills the bar.
+        </div>
+
+        <!-- Soft Reset / Victory Actions (hidden during active typing) -->
+        <div id="challenger-result-actions" class="hidden flex flex-wrap gap-2 pt-1">
+          <button id="btn-challenger-primary" onclick="handleChallengerPrimaryAction()" class="btn-3d flex-1 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold py-2.5 px-5 rounded-2xl text-base cursor-pointer">
+            Continue!
+          </button>
+          <button id="btn-challenger-home" onclick="closeChallengerToHouse()" class="hidden btn-3d bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 px-4 rounded-2xl text-sm cursor-pointer">
+            🏠 Admire Trophy at Home
+          </button>
         </div>
       </div>
     </section>
@@ -398,7 +431,7 @@
         <!-- Tabs: Go Fishing / Fish Book -->
         <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
           <button id="fish-tab-play" onclick="setFishingTab('play')" class="bg-white text-cyan-700 shadow-sm font-bold text-sm py-2 rounded-xl cursor-pointer">🎣 Go Fishing</button>
-          <button id="fish-tab-book" onclick="setFishingTab('book')" class="text-slate-600 hover:text-slate-800 font-bold text-sm py-2 rounded-xl cursor-pointer">📖 Fish Book (<span id="fish-book-count">0 / 12</span>)</button>
+          <button id="fish-tab-book" onclick="setFishingTab('book')" class="text-slate-600 hover:text-slate-800 font-bold text-sm py-2 rounded-xl cursor-pointer">📖 Fish Book (<span id="fish-book-count">0 / 24</span>)</button>
         </div>
 
         <!-- TAB 1: GO FISHING -->
@@ -467,8 +500,8 @@
       <div class="bg-white rounded-3xl border-4 border-lime-500 max-w-2xl w-full p-5 sm:p-6 shadow-2xl pop-in flex flex-col gap-4 max-h-[92vh] overflow-y-auto">
         <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-100 pb-3">
           <div>
-            <h2 class="text-2xl font-bold text-emerald-700">🌱 Garden Farm Plot</h2>
-            <p class="text-xs text-slate-500">Free seeds! 5 calm typing actions grow a crop (Plant → Water ×3 → Harvest).</p>
+            <h2 class="text-2xl font-bold text-emerald-700">🌱 Mystery Seed Garden</h2>
+            <p class="text-xs text-slate-500">Plant free Mystery Seeds! 3 calm steps (Plant → Water → Harvest) to reveal Common, Rare, or 👑 Legendary crops!</p>
           </div>
           <div class="flex items-center gap-2">
             <div class="bg-lime-50 border-2 border-lime-300 px-3 py-1 rounded-2xl text-xs sm:text-sm font-bold text-emerald-900">
@@ -480,34 +513,24 @@
 
         <!-- Tabs: My 3x3 Farm / Plant Book -->
         <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
-          <button id="farm-tab-play" onclick="setFarmingTab('play')" class="bg-white text-emerald-700 shadow-sm font-bold text-sm py-2 rounded-xl cursor-pointer">🌱 My 3×3 Farm</button>
-          <button id="farm-tab-book" onclick="setFarmingTab('book')" class="text-slate-600 hover:text-slate-800 font-bold text-sm py-2 rounded-xl cursor-pointer">📖 Plant Book (<span id="plant-book-count">0 / 12</span>)</button>
+          <button id="farm-tab-play" onclick="setFarmingTab('play')" class="bg-white text-emerald-700 shadow-sm font-bold text-sm py-2 rounded-xl cursor-pointer">🌱 Mystery Garden</button>
+          <button id="farm-tab-book" onclick="setFarmingTab('book')" class="text-slate-600 hover:text-slate-800 font-bold text-sm py-2 rounded-xl cursor-pointer">📖 Plant Book (<span id="plant-book-count">0 / 18</span>)</button>
         </div>
 
         <!-- TAB 1: 3x3 FARM PLOT -->
         <div id="farm-panel-play" class="flex flex-col gap-3">
           <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border-2 border-emerald-200 rounded-2xl px-3.5 py-2 text-xs font-bold">
             <span id="farming-weak-keys-badge" class="text-emerald-800">🌱 Calm Garden Practice</span>
-            <span class="text-amber-700">✨ 0 mistakes on Harvest = +1 Bonus ⭐</span>
+            <span id="farming-rare-bonus-badge" class="text-amber-700">✨ Rare: 8% • 👑 Legendary: 2.5%</span>
           </div>
 
-          <!-- Free Seed Picker -->
-          <div class="bg-amber-50/70 border-2 border-amber-200 rounded-2xl p-2.5 flex flex-col gap-1.5">
-            <div class="text-[11px] font-bold uppercase tracking-wide text-amber-800">Free Seed Pouch (Pick a seed, then click any empty soil square):</div>
-            <div id="farm-seed-pouch" class="flex flex-wrap gap-1.5"></div>
-          </div>
-
-          <!-- Active Typing Action Area (shown when Planting, Watering, or Harvesting) -->
-          <div id="farming-typing-area" class="hidden flex flex-col gap-2.5 bg-lime-50 border-4 border-lime-400 rounded-2xl p-4 pop-in">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
-              <span id="farming-action-pill" class="px-3 py-1 rounded-full bg-emerald-600 text-white">🌱 Planting...</span>
-              <div class="flex items-center gap-2">
-                <span id="farming-mistakes-left" class="text-rose-600">❤️❤️❤️❤️❤️ 5 mistakes left</span>
-                <button type="button" onclick="cancelFarmingAction()" class="bg-white hover:bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg border border-slate-300 cursor-pointer">Cancel</button>
-              </div>
+          <!-- Celebratory Harvest Reveal Banner (shown after harvesting a mystery crop!) -->
+          <div id="farm-reveal-banner" class="hidden rounded-2xl bg-gradient-to-r from-lime-100 via-amber-50 to-emerald-100 border-4 border-amber-300 p-4 flex items-center gap-4 pop-in shadow-md">
+            <div id="farm-reveal-icon" class="text-5xl bg-white p-2 rounded-2xl border-2 border-amber-200 shadow-sm shrink-0">🍎</div>
+            <div class="flex-1 min-w-0">
+              <div id="farm-reveal-title" class="text-base sm:text-lg font-bold text-slate-800">Harvested!</div>
+              <div id="farm-reveal-sub" class="text-xs sm:text-sm text-slate-600 mt-0.5">Added to your Plant Book!</div>
             </div>
-            <div id="farming-prompt-box" onclick="focusTypingInput()" class="typing-font bg-white border-2 border-lime-300 rounded-2xl p-3.5 text-2xl sm:text-3xl text-center leading-relaxed tracking-wide shadow-inner cursor-text min-h-[70px] flex flex-wrap items-center justify-center"></div>
-            <div id="farming-feedback" class="text-center text-xs font-bold text-emerald-800">Type the words calmly to finish!</div>
           </div>
 
           <!-- 3x3 Soil Plot Grid -->
@@ -528,52 +551,45 @@
       </div>
     </div>
 
-    <!-- VIEW 4G: FRIENDLY WORLD CHALLENGER MODAL -->
-    <div id="modal-challenger" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
-      <div class="bg-white rounded-3xl border-4 border-amber-400 max-w-xl w-full p-5 sm:p-6 shadow-2xl pop-in flex flex-col gap-4">
-        <div class="flex items-center justify-between gap-3 border-b-2 border-slate-100 pb-3">
-          <div class="flex items-center gap-3">
-            <span id="challenger-avatar" class="text-5xl bg-amber-50 p-2 rounded-2xl border-2 border-amber-200 mascot-float">👽</span>
-            <div>
-              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-600">Friendly World Challenger</div>
-              <h2 id="challenger-name" class="text-xl sm:text-2xl font-bold text-slate-800">Captain Zorp</h2>
-            </div>
-          </div>
-          <div id="challenger-chances" class="text-sm sm:text-base font-bold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1 rounded-2xl">
-            ❤️❤️❤️❤️❤️❤️
+    <!-- COMPACT BOTTOM FARMING TYPING MODAL (keeps the 3D Farm Plot clearly visible above!) -->
+    <div id="modal-farming-typing" class="hidden fixed inset-x-0 bottom-3 sm:bottom-5 z-50 flex justify-center px-4 pointer-events-none">
+      <div id="farming-typing-area" class="pointer-events-auto flex flex-col gap-2 bg-lime-50/95 backdrop-blur-sm border-4 border-lime-500 rounded-3xl max-w-2xl w-full p-4 shadow-2xl pop-in">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+          <span id="farming-action-pill" class="px-3 py-1 rounded-full bg-emerald-600 text-white">🌱 Planting...</span>
+          <div class="flex items-center gap-2">
+            <span id="farming-mistakes-left" class="text-rose-600">❤️❤️❤️❤️❤️ 5 mistakes left</span>
+            <button type="button" onclick="cancelFarmingAction()" class="bg-white hover:bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg border border-slate-300 cursor-pointer">Cancel</button>
           </div>
         </div>
+        <div id="farming-prompt-box" onclick="focusTypingInput()" class="typing-font bg-white border-2 border-lime-300 rounded-2xl p-3 text-2xl sm:text-3xl text-center leading-relaxed tracking-wide shadow-inner cursor-text min-h-[64px] flex flex-wrap items-center justify-center"></div>
+        <div id="farming-feedback" class="text-center text-xs font-bold text-emerald-800">Type the words calmly to finish!</div>
+      </div>
+    </div>
 
-        <div id="challenger-speech" class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl px-4 py-2.5 text-sm font-bold text-indigo-900 text-center">
-          "Let's type these themed words together!"
+    <!-- VIEW 4H: HOUSE DECORATE / FURNITURE INVENTORY MODAL -->
+    <div id="modal-decorate" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl border-4 border-emerald-400 max-w-2xl w-full p-5 sm:p-6 shadow-2xl pop-in flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b-2 border-slate-100 pb-3">
+          <div>
+            <h2 class="text-2xl font-bold text-emerald-700">🔨 Decorate Your House</h2>
+            <p class="text-xs text-slate-500">Pick a furniture piece below, then click any glowing green spot on your floor to place it!</p>
+          </div>
+          <button onclick="closeDecorateModal()" class="bg-slate-100 hover:bg-slate-200 w-9 h-9 rounded-full font-bold text-slate-600 cursor-pointer">✕</button>
         </div>
 
-        <!-- Progress Bar -->
         <div>
-          <div class="flex justify-between text-xs font-bold text-slate-600 mb-1">
-            <span>Challenge Progress</span>
-            <span id="challenger-progress-text">0 / 6 words</span>
-          </div>
-          <div class="w-full h-4 bg-slate-200 rounded-full overflow-hidden p-0.5">
-            <div id="challenger-progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
-          </div>
+          <div class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">🛋️ Your Furniture Inventory</div>
+          <div id="decorate-inventory-row" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
         </div>
 
-        <!-- Word Typing Box -->
-        <div id="challenger-word-box" onclick="focusTypingInput()" class="typing-font bg-slate-50 border-4 border-amber-300 rounded-2xl p-4 text-3xl sm:text-4xl text-center tracking-wider shadow-inner cursor-text min-h-[82px] flex flex-wrap items-center justify-center"></div>
-
-        <div id="challenger-feedback" class="text-center text-xs font-bold text-slate-500">
-          No timer — type carefully! Every completed word fills the bar.
+        <div class="pt-2 border-t border-slate-100">
+          <div class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">🧶 Living Room Carpet Color</div>
+          <div id="decorate-carpets-row" class="flex flex-wrap gap-2"></div>
         </div>
 
-        <!-- Soft Reset / Victory Actions (hidden during active typing) -->
-        <div id="challenger-result-actions" class="hidden flex flex-wrap gap-2 pt-1">
-          <button id="btn-challenger-primary" onclick="handleChallengerPrimaryAction()" class="btn-3d flex-1 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold py-3 px-5 rounded-2xl text-base cursor-pointer">
-            Continue!
-          </button>
-          <button id="btn-challenger-home" onclick="closeChallengerToHouse()" class="hidden btn-3d bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 px-4 rounded-2xl text-sm cursor-pointer">
-            🏠 Admire Trophy at Home
-          </button>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-slate-100">
+          <button onclick="closeDecorateModal(); openShopModal();" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-xs px-4 py-2 rounded-xl cursor-pointer">🛒 Buy More at Market</button>
+          <button onclick="closeDecorateModal()" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-5 py-2 rounded-2xl cursor-pointer">✅ Done Decorating</button>
         </div>
       </div>
     </div>
@@ -661,6 +677,7 @@
       farmPlots: Array.from({ length: 9 }, () => ({ plantId: null, stage: 0 })),
       harvestedPlants: {},
       farmingDaily: { date: '', actionsUsed: 0 },
+      farmingCleanStreak: 0,
       worldTrophies: [],
       roomCode: ''
     };
@@ -737,6 +754,7 @@
       }
       if (!gameState.harvestedPlants || typeof gameState.harvestedPlants !== 'object') gameState.harvestedPlants = {};
       if (!gameState.farmingDaily || typeof gameState.farmingDaily !== 'object') gameState.farmingDaily = { date: '', actionsUsed: 0 };
+      if (typeof gameState.farmingCleanStreak !== 'number' || gameState.farmingCleanStreak < 0) gameState.farmingCleanStreak = 0;
       if (!Array.isArray(gameState.worldTrophies)) gameState.worldTrophies = [];
     }
 
@@ -815,6 +833,7 @@
         farmPlots: Array.from({ length: 9 }, () => ({ plantId: null, stage: 0 })),
         harvestedPlants: {},
         farmingDaily: { date: '', actionsUsed: 0 },
+        farmingCleanStreak: 0,
         worldTrophies: [],
         roomCode: currentRoomCode
       };
@@ -849,6 +868,7 @@
       if (Array.isArray(p.farmPlots) && p.farmPlots.length === 9) gameState.farmPlots = p.farmPlots;
       if (p.harvestedPlants && typeof p.harvestedPlants === 'object') gameState.harvestedPlants = p.harvestedPlants;
       if (p.farmingDaily && typeof p.farmingDaily === 'object') gameState.farmingDaily = p.farmingDaily;
+      if (typeof p.farmingCleanStreak === 'number') gameState.farmingCleanStreak = p.farmingCleanStreak;
       if (Array.isArray(p.worldTrophies)) gameState.worldTrophies = p.worldTrophies;
       if (typeof p.equippedHead === 'string') gameState.equippedHead = p.equippedHead;
       if (typeof p.equippedBodyColor === 'string') gameState.equippedBodyColor = p.equippedBodyColor;
@@ -923,7 +943,8 @@
       document.getElementById('modal-fishing').classList.add('hidden');
       document.getElementById('modal-fish-lightbox').classList.add('hidden');
       document.getElementById('modal-farming').classList.add('hidden');
-      document.getElementById('modal-challenger').classList.add('hidden');
+      document.getElementById('modal-farming-typing').classList.add('hidden');
+      document.getElementById('panel-challenger').classList.add('hidden');
       document.getElementById('modal-reward').classList.add('hidden');
       const keepSound = gameState.soundEnabled;
       try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
@@ -1032,7 +1053,8 @@
         keyMistakes: gameState.keyMistakes, caughtFish: gameState.caughtFish,
         fishingDaily: gameState.fishingDaily, fishingCleanStreak: gameState.fishingCleanStreak,
         farmPlots: gameState.farmPlots, harvestedPlants: gameState.harvestedPlants,
-        farmingDaily: gameState.farmingDaily, worldTrophies: gameState.worldTrophies
+        farmingDaily: gameState.farmingDaily, farmingCleanStreak: gameState.farmingCleanStreak,
+        worldTrophies: gameState.worldTrophies
       };
     }
 
@@ -1056,7 +1078,7 @@
     function handleBlockedUsername() {
       clearMovementKeys();
       clearInterval(mgInterval); clearInterval(mgSpawnInterval);
-      ['view-minigame', 'modal-missions', 'modal-mirror', 'modal-shop', 'modal-fishing', 'modal-fish-lightbox', 'modal-farming', 'modal-challenger', 'modal-reward'].forEach(id => {
+      ['view-minigame', 'modal-missions', 'modal-mirror', 'modal-shop', 'modal-fishing', 'modal-fish-lightbox', 'modal-farming', 'modal-farming-typing', 'panel-challenger', 'modal-reward'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
       });
@@ -1216,15 +1238,17 @@
     function setMode(mode) {
       activeMode = mode;
       const isTyping = mode === 'typing';
+      const isChallenger = mode === 'challenger';
       document.getElementById('panel-typing').classList.toggle('hidden', !isTyping);
+      document.getElementById('panel-challenger').classList.toggle('hidden', !isChallenger);
       const viewport = document.getElementById('adventure-3d-container');
       if (viewport) {
-        viewport.className = isTyping
-          ? 'w-full h-[230px] sm:h-[270px] transition-all duration-200'
+        viewport.className = (isTyping || isChallenger)
+          ? 'w-full h-[240px] sm:h-[280px] transition-all duration-200'
           : 'w-full h-[420px] sm:h-[520px] transition-all duration-200';
       }
       const navHint = document.getElementById('floating-nav-hint');
-      if (navHint) navHint.classList.toggle('hidden', hasMovedOnce || isTyping);
+      if (navHint) navHint.classList.toggle('hidden', hasMovedOnce || isTyping || isChallenger);
       updateExploreBanner();
       setTimeout(resizeThreeViewport, 50);
     }
@@ -1334,7 +1358,8 @@
 
     function updateStatsDisplay() {
       const spendable = getSpendableStars();
-      document.getElementById('stat-stars').textContent = spendable;
+      const statStarsEl = document.getElementById('stat-stars');
+      if (statStarsEl) statStarsEl.textContent = spendable;
       const houseStarsEl = document.getElementById('house-spendable-stars');
       if (houseStarsEl) houseStarsEl.textContent = spendable;
       const shopStarsEl = document.getElementById('shop-stars-balance');
@@ -1465,21 +1490,16 @@
       clearMovementKeys();
       const m = getCurrentMission();
       const ch = WORLD_CHALLENGERS.find(c => c.missionId === m.id) || WORLD_CHALLENGERS[0];
-      playSound('fanfare');
       if (!gameState.completedMissions.includes(m.id)) gameState.completedMissions.push(m.id);
       gameState.stars += 5;
       saveProgress(); updateStatsDisplay(); syncScoreToTeacher();
-      activeMode = 'modal';
-      document.getElementById('modal-reward').classList.remove('hidden');
-      document.getElementById('reward-emoji').textContent = ch.icon;
-      document.getElementById('reward-title').textContent = `${ch.name} Appears!`;
-      document.getElementById('reward-message').textContent = `${ch.name} invites you to a Friendly Typing Challenge! Win +${ch.rewardStars} ⭐ and the ${ch.trophyIcon} ${ch.trophyName} for your Portal Room wall!`;
-      document.getElementById('reward-wpm').textContent = document.getElementById('stat-wpm').textContent;
-      document.getElementById('reward-acc').textContent = document.getElementById('stat-accuracy').textContent;
-      document.getElementById('reward-stars').textContent = "+5 ⭐";
-      document.getElementById('btn-reward-primary').textContent = `Accept ${ch.name}'s Challenge! 🏆`;
-      document.getElementById('btn-reward-secondary').classList.remove('hidden');
-      pendingRewardAction = 'startChallenger';
+      showToastBanner('🌀', `+5 ⭐ Portal Reached! ${ch.name} is dropping in!`, 'bg-indigo-600');
+
+      // Pause player movement and play the dramatic 3D drop-in cutscene!
+      activeMode = 'cutscene';
+      startChallengerCutscene(m.id, () => {
+        startFriendlyChallenger();
+      });
     }
 
     function handleRewardPrimaryAction() {
@@ -1517,7 +1537,6 @@
         maxChances: ch.chances
       };
 
-      activeMode = 'challenger';
       document.getElementById('challenger-avatar').textContent = ch.icon;
       document.getElementById('challenger-name').textContent = ch.name;
       document.getElementById('challenger-speech').textContent = `"${ch.greeting}"`;
@@ -1525,7 +1544,7 @@
       document.getElementById('challenger-result-actions').classList.add('hidden');
       document.getElementById('btn-challenger-home').classList.add('hidden');
       document.getElementById('challenger-word-box').classList.remove('hidden');
-      document.getElementById('modal-challenger').classList.remove('hidden');
+      setMode('challenger');
       renderChallengerUI();
       playSound('encounter');
       focusTypingInput();
@@ -1568,10 +1587,13 @@
         playSound('click');
         gameState.correctKeystrokes++;
         challengerState.charIndex++;
+        spawnKeySparkToObjective();
         if (challengerState.charIndex >= word.length) {
           challengerState.wordIndex++;
           challengerState.charIndex = 0;
           playSound('pop');
+          const ch = challengerState.challenger;
+          spawnParticles3D(worldState.portal.x, 1.6, worldState.portal.z, ch ? ch.trophyColor : 0xfde047, 14, 5.5);
           if (challengerState.wordIndex >= challengerState.words.length) {
             winFriendlyChallenger();
           } else {
@@ -1585,6 +1607,7 @@
         playSound('error');
         challengerState.chancesLeft--;
         recordKeyMistake(expected);
+        if (typeof triggerChallengerMistakeReaction === 'function') triggerChallengerMistakeReaction();
         const span = document.getElementById(`chal-char-${challengerState.charIndex}`);
         if (span) { span.classList.remove('char-error'); void span.offsetWidth; span.classList.add('char-error'); }
         document.getElementById('challenger-feedback').textContent = `Oops! Try pressing "${expected}" carefully.`;
@@ -1605,6 +1628,8 @@
       if (isNewTrophy) gameState.worldTrophies.push(ch.missionId);
 
       playSound('fanfare');
+      spawnParticles3D(worldState.portal.x, 1.5, worldState.portal.z, 0xfde047, 28, 7.5);
+      spawnParticles3D(worldState.portal.x, 1.8, worldState.portal.z, ch.trophyColor, 22, 6.5);
       saveProgress();
       updateStatsDisplay();
       syncScoreToTeacher();
@@ -1641,7 +1666,7 @@
     }
 
     function handleChallengerPrimaryAction() {
-      document.getElementById('modal-challenger').classList.add('hidden');
+      document.getElementById('panel-challenger').classList.add('hidden');
       if (challengerState.phase === 'softreset') {
         setMode('explore');
         initLevelWorld(true);
@@ -1652,7 +1677,7 @@
     }
 
     function closeChallengerToHouse() {
-      document.getElementById('modal-challenger').classList.add('hidden');
+      document.getElementById('panel-challenger').classList.add('hidden');
       enterHouse();
       showToastBanner('🏆', 'Check out your new Wall Plaque in the Portal Room!', 'bg-amber-500');
     }
@@ -1830,7 +1855,10 @@
       document.getElementById('house-header-actions').classList.toggle('hidden', !isHouse);
       if (!isHouse) {
         decorateMode = false;
-        document.getElementById('panel-decorate-bar').classList.add('hidden');
+        const pb = document.getElementById('decorate-place-banner');
+        if (pb) pb.classList.add('hidden');
+        const dm = document.getElementById('modal-decorate');
+        if (dm) dm.classList.add('hidden');
       }
       if (isHouse) {
         const hCfg = getHouseConfig(gameState.houseLevel);
@@ -1847,7 +1875,9 @@
       clearInterval(mgInterval); clearInterval(mgSpawnInterval);
       currentZone = 'house';
       decorateMode = false;
-      document.getElementById('panel-decorate-bar').classList.add('hidden');
+      const pb = document.getElementById('decorate-place-banner');
+      if (pb) pb.classList.add('hidden');
+      document.getElementById('modal-decorate').classList.add('hidden');
       document.getElementById('view-minigame').classList.add('hidden');
       document.getElementById('view-adventure').classList.remove('hidden');
       document.getElementById('modal-missions').classList.add('hidden');
@@ -1855,6 +1885,7 @@
       document.getElementById('modal-shop').classList.add('hidden');
       document.getElementById('modal-fishing').classList.add('hidden');
       document.getElementById('modal-farming').classList.add('hidden');
+      document.getElementById('modal-farming-typing').classList.add('hidden');
       exploreCooldownUntil = Date.now() + 600;
       setMode('explore');
       initHouseWorld();
@@ -1866,48 +1897,65 @@
       selectMission(idx);
     }
 
-    function toggleDecorateMode(forceState) {
+    function openDecorateModal() {
       if (currentZone !== 'house') return;
-      decorateMode = typeof forceState === 'boolean' ? forceState : !decorateMode;
-      const bar = document.getElementById('panel-decorate-bar');
-      const btn = document.getElementById('btn-toggle-decorate');
-      bar.classList.toggle('hidden', !decorateMode);
-      btn.textContent = decorateMode ? '✅ Done' : '🔨 Decorate';
-      if (decorateMode) {
-        if (!selectedDecorItem && gameState.ownedFurniture.length > 0) {
-          selectedDecorItem = gameState.ownedFurniture[0];
-        }
-        renderDecorateTray();
-      }
+      clearMovementKeys();
+      decorateMode = false;
+      const pb = document.getElementById('decorate-place-banner');
+      if (pb) pb.classList.add('hidden');
+      activeMode = 'modal';
+      renderDecorateTray();
+      document.getElementById('modal-decorate').classList.remove('hidden');
       playSound('click');
+    }
+
+    function closeDecorateModal() {
+      decorateMode = false;
+      const pb = document.getElementById('decorate-place-banner');
+      if (pb) pb.classList.add('hidden');
+      document.getElementById('modal-decorate').classList.add('hidden');
+      exploreCooldownUntil = Date.now() + 500;
+      activeMode = 'explore';
     }
 
     function selectDecorItem(itemId) {
       selectedDecorItem = itemId;
-      renderDecorateTray();
+      document.getElementById('modal-decorate').classList.add('hidden');
+      decorateMode = true;
+      activeMode = 'explore';
+      const item = itemId ? FURNITURE_CATALOG.find(f => f.id === itemId) : null;
+      const placeText = document.getElementById('decorate-place-text');
+      if (placeText) {
+        placeText.textContent = item
+          ? `${item.icon} Click a glowing green spot on the floor to place ${item.name}!`
+          : '🧹 Click any glowing green spot on the floor to clear it!';
+      }
+      const pb = document.getElementById('decorate-place-banner');
+      if (pb) pb.classList.remove('hidden');
       playSound('click');
     }
 
     function renderDecorateTray() {
       const invRow = document.getElementById('decorate-inventory-row');
-      const slotsRow = document.getElementById('decorate-slots-row');
-      if (!invRow || !slotsRow) return;
+      if (!invRow) return;
       invRow.innerHTML = '';
-      slotsRow.innerHTML = '';
 
       // Owned furniture items
       gameState.ownedFurniture.forEach(itemId => {
         const item = FURNITURE_CATALOG.find(f => f.id === itemId);
         if (!item) return;
-        const isSel = selectedDecorItem === itemId;
         const placedCount = Object.values(gameState.houseLayout || {}).filter(v => v === itemId).length;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.onclick = () => selectDecorItem(itemId);
-        btn.className = `px-3 py-1.5 rounded-xl border-2 text-xs font-bold cursor-pointer transition-all flex items-center gap-1.5 ${
-          isSel ? 'bg-emerald-600 text-white border-emerald-700 shadow-md scale-105' : 'bg-white text-slate-700 border-emerald-200 hover:bg-emerald-100'
-        }`;
-        btn.innerHTML = `<span class="text-base">${item.icon}</span><span>${item.name}</span>${placedCount > 0 ? '<span class="opacity-75 text-[10px]">(Placed)</span>' : ''}`;
+        btn.className = 'p-3 rounded-2xl border-2 border-emerald-200 hover:border-emerald-500 bg-emerald-50/60 hover:bg-emerald-100 text-left cursor-pointer transition-all flex items-center gap-2.5';
+        btn.innerHTML = `
+          <span class="text-2xl bg-white p-1.5 rounded-xl border border-emerald-200 shrink-0">${item.icon}</span>
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-800 truncate">${item.name}</div>
+            <div class="text-[10px] font-bold ${placedCount > 0 ? 'text-emerald-700' : 'text-slate-400'}">${placedCount > 0 ? '✅ Placed (Click to move)' : 'Click to place'}</div>
+          </div>
+        `;
         invRow.appendChild(btn);
       });
 
@@ -1915,10 +1963,14 @@
       const clearBtn = document.createElement('button');
       clearBtn.type = 'button';
       clearBtn.onclick = () => selectDecorItem('');
-      clearBtn.className = `px-3 py-1.5 rounded-xl border-2 text-xs font-bold cursor-pointer transition-all flex items-center gap-1 ${
-        selectedDecorItem === '' ? 'bg-rose-600 text-white border-rose-700 shadow-md' : 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50'
-      }`;
-      clearBtn.innerHTML = '🧹 Clear Spot';
+      clearBtn.className = 'p-3 rounded-2xl border-2 border-rose-200 hover:border-rose-400 bg-rose-50/70 hover:bg-rose-100 text-left cursor-pointer transition-all flex items-center gap-2.5';
+      clearBtn.innerHTML = `
+        <span class="text-2xl bg-white p-1.5 rounded-xl border border-rose-200 shrink-0">🧹</span>
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-rose-800">Clear a Spot</div>
+          <div class="text-[10px] font-bold text-rose-500">Remove placed item</div>
+        </div>
+      `;
       invRow.appendChild(clearBtn);
 
       // Owned carpet color swatches
@@ -1932,27 +1984,16 @@
           const cb = document.createElement('button');
           cb.type = 'button';
           cb.onclick = () => equipCarpet(cId);
-          cb.className = `px-2.5 py-1 rounded-lg border-2 font-bold cursor-pointer flex items-center gap-1.5 transition-all ${
+          cb.className = `px-3 py-1.5 rounded-xl border-2 text-xs font-bold cursor-pointer flex items-center gap-1.5 transition-all ${
             isEq ? 'bg-amber-100 border-amber-500 text-amber-900 shadow-sm' : 'bg-white border-slate-200 text-slate-700 hover:bg-amber-50'
           }`;
-          cb.innerHTML = `<span class="w-3.5 h-3.5 rounded-full border border-slate-300 inline-block" style="background:${cfg.swatch}"></span><span>${cfg.name}</span>`;
+          cb.innerHTML = `<span class="w-4 h-4 rounded-full border border-slate-300 inline-block" style="background:${cfg.swatch}"></span><span>${cfg.name}</span>`;
           carpetsRow.appendChild(cb);
         });
       }
-
-      // Quick slot buttons (only unlocked slots for current house size)
-      const activeSlots = getActiveHouseSlots(gameState.houseLevel);
-      activeSlots.forEach((slot, i) => {
-        const currentItemId = gameState.houseLayout[slot.id];
-        const currentItem = currentItemId ? FURNITURE_CATALOG.find(f => f.id === currentItemId) : null;
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.onclick = () => handleHouseSlotClick(slot.id);
-        b.className = 'bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-900 font-bold px-2.5 py-1 rounded-lg cursor-pointer';
-        b.textContent = `${i + 1}. ${slot.label}${currentItem ? ' ' + currentItem.icon : ''}`;
-        slotsRow.appendChild(b);
-      });
     }
+
+    let decorateReopenTimer = null;
 
     function handleHouseSlotClick(slotId) {
       if (currentZone !== 'house' || !decorateMode) return;
@@ -1961,9 +2002,17 @@
       const slot = activeSlots.find(s => s.id === slotId);
       if (!slot) return;
 
+      const sx = slot.col * TILE_3D;
+      const sz = slot.row * TILE_3D;
+
       if (selectedDecorItem === '') {
+        const hadItem = !!gameState.houseLayout[slotId];
         delete gameState.houseLayout[slotId];
         playSound('click');
+        if (hadItem) {
+          spawnParticles3D(sx, 0.7, sz, 0xd6d3d1, 16, 4.8);
+          spawnParticles3D(sx, 1.0, sz, 0xfb7185, 10, 4.0);
+        }
       } else {
         // Move item if already placed in another slot so each owned piece stays unique
         Object.keys(gameState.houseLayout).forEach(k => {
@@ -1971,18 +2020,33 @@
         });
         gameState.houseLayout[slotId] = selectedDecorItem;
         playSound('pop');
-        if (slot) spawnParticles3D(slot.col * TILE_3D, 0.8, slot.row * TILE_3D, 0x34d399, 14, 4.5);
+        spawnParticles3D(sx, 0.8, sz, 0x34d399, 18, 5.2);
+        spawnParticles3D(sx, 1.1, sz, 0xfde047, 12, 4.4);
       }
 
+      // Hide placement pads & banner immediately so student gets a clear view of the result
+      decorateMode = false;
+      const pb = document.getElementById('decorate-place-banner');
+      if (pb) pb.classList.add('hidden');
+
       rebuildHouseFurniture();
-      renderDecorateTray();
       saveProgress();
       syncScoreToTeacher();
+
+      // Pause briefly so the student can admire the placement/removal particles before reopening inventory
+      if (decorateReopenTimer) clearTimeout(decorateReopenTimer);
+      decorateReopenTimer = setTimeout(() => {
+        decorateReopenTimer = null;
+        if (currentZone === 'house' && activeMode === 'explore') {
+          openDecorateModal();
+        }
+      }, 680);
     }
 
     // MIRROR MODAL (CHARACTER CUSTOMIZER)
     function openMirrorModal() {
       clearMovementKeys();
+      if (typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('mirror');
       activeMode = 'modal';
       renderMirrorModal();
       document.getElementById('modal-mirror').classList.remove('hidden');
@@ -2075,6 +2139,7 @@
     // SHOP MODAL
     function openShopModal() {
       clearMovementKeys();
+      if (typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('shop');
       activeMode = 'modal';
       renderShopModal();
       document.getElementById('modal-shop').classList.remove('hidden');
@@ -2339,11 +2404,13 @@
     }
 
     function getFishingRareOdds() {
-      // Base: 12% Rare, 30% Uncommon, 58% Common. Careful streak boosts Rare up to +28% (40% max)!
-      const streak = Math.min(7, Number(gameState.fishingCleanStreak) || 0);
-      const rarePct = 12 + streak * 4;
-      const uncommonPct = 30 + Math.min(10, streak * 2);
-      return { rarePct, uncommonPct, streak };
+      // Legendary is strictly locked at 2.5% (cannot be boosted!)
+      // Careful streak gently boosts Rare (8% -> 20% max) and Uncommon (26% -> 34% max)
+      const streak = Math.min(6, Number(gameState.fishingCleanStreak) || 0);
+      const legendaryPct = 2.5;
+      const rarePct = 8 + streak * 2;
+      const uncommonPct = 26 + Math.min(8, Math.round(streak * 1.5));
+      return { legendaryPct, rarePct, uncommonPct, streak };
     }
 
     function recordKeyMistake(ch) {
@@ -2391,11 +2458,12 @@
     }
 
     function rollFishingFish() {
-      const { rarePct, uncommonPct } = getFishingRareOdds();
+      const { legendaryPct, rarePct, uncommonPct } = getFishingRareOdds();
       const roll = Math.random() * 100;
       let rarity = 'common';
-      if (roll < rarePct) rarity = 'rare';
-      else if (roll < rarePct + uncommonPct) rarity = 'uncommon';
+      if (roll < legendaryPct) rarity = 'legendary';
+      else if (roll < legendaryPct + rarePct) rarity = 'rare';
+      else if (roll < legendaryPct + rarePct + uncommonPct) rarity = 'uncommon';
 
       const pool = FISH_CATALOG.filter(f => f.rarity === rarity);
       return pool[Math.floor(Math.random() * pool.length)] || FISH_CATALOG[0];
@@ -2403,6 +2471,7 @@
 
     function openFishingModal() {
       clearMovementKeys();
+      if (typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('pond');
       ensureFishingDaily();
       activeMode = 'fishing';
       fishingState.phase = 'idle';
@@ -2461,12 +2530,12 @@
           : '🌊 Calm Practice Cast';
       }
 
-      const { rarePct, streak } = getFishingRareOdds();
+      const { legendaryPct, rarePct, streak } = getFishingRareOdds();
       const bonusEl = document.getElementById('fishing-rare-bonus-badge');
       if (bonusEl) {
         bonusEl.textContent = streak > 0
-          ? `✨ Careful Streak (${streak}) • Rare Chance: ${rarePct}%`
-          : `✨ Rare Chance: ${rarePct}%`;
+          ? `✨ Streak (${streak}) • Rare: ${rarePct}% • 👑 Legendary: ${legendaryPct}%`
+          : `✨ Rare: ${rarePct}% • 👑 Legendary: ${legendaryPct}%`;
       }
 
       const castBtn = document.getElementById('btn-fishing-cast');
@@ -2512,9 +2581,13 @@
       syncScoreToTeacher();
       updateFishingHeaderUI();
 
-      document.getElementById('fishing-scene-icon').textContent = '🫧';
-      document.getElementById('fishing-status-title').textContent = `A ${rCfg.label} fish is nibbling!`;
-      document.getElementById('fishing-status-sub').textContent = 'Type calmly — no timer! Keep mistakes low to reel it in.';
+      document.getElementById('fishing-scene-icon').textContent = fish.rarity === 'legendary' ? '🌟' : '🫧';
+      document.getElementById('fishing-status-title').textContent = fish.rarity === 'legendary'
+        ? '👑 A LEGENDARY creature is on the line!!'
+        : `A ${rCfg.label} fish is nibbling!`;
+      document.getElementById('fishing-status-sub').textContent = fish.rarity === 'legendary'
+        ? 'Stay calm & type super carefully — only 2 mistakes allowed!'
+        : 'Type calmly — no timer! Keep mistakes low to reel it in.';
 
       const pill = document.getElementById('fishing-fish-rarity-pill');
       pill.textContent = `${rCfg.label} Bite • ${rCfg.wordCount} words`;
@@ -2611,7 +2684,7 @@
       gameState.caughtFish[fish.id].count += 1;
       if (isPerfect) gameState.caughtFish[fish.id].bestClean = true;
 
-      playSound(fish.rarity === 'rare' ? 'fanfare' : 'sentence');
+      playSound(fish.rarity === 'legendary' || fish.rarity === 'rare' ? 'fanfare' : 'sentence');
       saveProgress();
       updateStatsDisplay();
       syncScoreToTeacher();
@@ -2619,17 +2692,18 @@
       document.getElementById('fishing-typing-area').classList.add('hidden');
       const sceneIcon = document.getElementById('fishing-scene-icon');
       if (fish.image) {
-        sceneIcon.innerHTML = `<img src="${fish.image}" alt="${fish.name}" onclick="openFishLightbox('${fish.id}')" title="Click to enlarge" class="w-28 h-28 rounded-2xl object-cover border-4 border-white shadow-lg bg-[#fcfaf2] cursor-pointer hover:scale-105 transition-transform" />`;
+        sceneIcon.innerHTML = `<img src="${fish.image}" alt="${fish.name}" onclick="openFishLightbox('${fish.id}')" title="Click to enlarge" class="w-28 h-28 rounded-2xl object-cover border-4 ${fish.rarity === 'legendary' ? 'border-fuchsia-400 ring-4 ring-amber-300' : 'border-white'} shadow-lg bg-[#fcfaf2] cursor-pointer hover:scale-105 transition-transform" />`;
       } else {
         sceneIcon.textContent = fish.icon;
       }
       document.getElementById('fishing-status-title').textContent =
-        `${isNewDiscovery ? '✨ NEW! ' : ''}Caught ${fish.name}! (+${totalReward} ⭐)`;
+        `${fish.rarity === 'legendary' ? '👑 LEGENDARY! ' : (isNewDiscovery ? '✨ NEW! ' : '')}Caught ${fish.name}! (+${totalReward} ⭐)`;
       document.getElementById('fishing-status-sub').textContent =
         `${fish.desc}${isPerfect ? ' 🌟 Perfect 0-mistake catch (+1 bonus ⭐)!' : ''}`;
 
       updateFishingHeaderUI();
-      showToastBanner(fish.icon, `Caught ${fish.name}! +${totalReward} ⭐`, fish.rarity === 'rare' ? 'bg-amber-500' : 'bg-cyan-600');
+      const toastBg = fish.rarity === 'legendary' ? 'bg-fuchsia-600' : (fish.rarity === 'rare' ? 'bg-amber-500' : 'bg-cyan-600');
+      showToastBanner(fish.icon, `${fish.rarity === 'legendary' ? '👑 LEGENDARY! ' : ''}Caught ${fish.name}! +${totalReward} ⭐`, toastBg);
     }
 
     function renderFishBook() {
@@ -2690,14 +2764,13 @@
     }
 
     // ========================================================================
-    // PEACEFUL 3x3 FARMING MINIGAME (5-ACTION GROWTH + PLANT BOOK)
+    // MYSTERY SEED GACHA FARMING (3-STEP GROWTH + RARITY GLOW + PLANT BOOK)
     // ========================================================================
     let farmingState = {
       phase: 'idle', // 'idle' | 'typing'
       plotIdx: -1,
       actionType: '', // 'plant' | 'water' | 'harvest'
       plantId: null,
-      selectedSeed: 'carrot', // plant id or 'random'
       prompt: '',
       charIndex: 0,
       mistakes: 0,
@@ -2717,23 +2790,47 @@
       return Math.max(0, FARMING_MAX_DAILY_ACTIONS - (Number(gameState.farmingDaily.actionsUsed) || 0));
     }
 
+    function getFarmingRareOdds() {
+      const streak = Math.min(6, Number(gameState.farmingCleanStreak) || 0);
+      const legendaryPct = 2.5; // Locked at 2.5% just like Fishing!
+      const rarePct = 8 + streak * 2;
+      const uncommonPct = 26 + Math.min(8, Math.round(streak * 1.5));
+      return { legendaryPct, rarePct, uncommonPct, streak };
+    }
+
+    function rollMysteryPlant() {
+      const { legendaryPct, rarePct, uncommonPct } = getFarmingRareOdds();
+      const roll = Math.random() * 100;
+      let rarity = 'common';
+      if (roll < legendaryPct) rarity = 'legendary';
+      else if (roll < legendaryPct + rarePct) rarity = 'rare';
+      else if (roll < legendaryPct + rarePct + uncommonPct) rarity = 'uncommon';
+
+      const pool = PLANT_CATALOG.filter(p => p.rarity === rarity);
+      return pool[Math.floor(Math.random() * pool.length)] || PLANT_CATALOG[0];
+    }
+
     function openFarmingModal() {
       clearMovementKeys();
+      if (typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('farm');
       ensureFarmingDaily();
+      if (farmingState.reopenTimer) { clearTimeout(farmingState.reopenTimer); farmingState.reopenTimer = null; }
       activeMode = 'farming';
       farmingState.phase = 'idle';
       farmingState.plotIdx = -1;
-      document.getElementById('farming-typing-area').classList.add('hidden');
+      document.getElementById('modal-farming-typing').classList.add('hidden');
+      document.getElementById('farm-reveal-banner').classList.add('hidden');
       setFarmingTab('play');
       updateFarmingHeaderUI();
-      renderFarmSeedPouch();
       renderFarmPlotGrid();
       document.getElementById('modal-farming').classList.remove('hidden');
       playSound('click');
     }
 
     function closeFarmingModal() {
+      if (farmingState.reopenTimer) { clearTimeout(farmingState.reopenTimer); farmingState.reopenTimer = null; }
       document.getElementById('modal-farming').classList.add('hidden');
+      document.getElementById('modal-farming-typing').classList.add('hidden');
       farmingState.phase = 'idle';
       farmingState.plotIdx = -1;
       exploreCooldownUntil = Date.now() + 700;
@@ -2774,44 +2871,14 @@
           ? `🎯 Practicing your tricky keys: ${weakKeys.map(k => k.toUpperCase()).join(', ')}`
           : '🌱 Calm Garden Practice';
       }
-    }
 
-    function selectFarmSeed(seedId) {
-      farmingState.selectedSeed = seedId;
-      renderFarmSeedPouch();
-      playSound('click');
-    }
-
-    function renderFarmSeedPouch() {
-      const pouch = document.getElementById('farm-seed-pouch');
-      if (!pouch) return;
-      pouch.innerHTML = '';
-
-      const randBtn = document.createElement('button');
-      randBtn.type = 'button';
-      randBtn.onclick = () => selectFarmSeed('random');
-      randBtn.className = `px-2.5 py-1 rounded-xl border-2 text-xs font-bold cursor-pointer transition-all ${
-        farmingState.selectedSeed === 'random'
-          ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm'
-          : 'bg-white text-slate-700 border-amber-200 hover:bg-emerald-50'
-      }`;
-      randBtn.textContent = '🎲 Mystery';
-      pouch.appendChild(randBtn);
-
-      PLANT_CATALOG.forEach(p => {
-        const isSel = farmingState.selectedSeed === p.id;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.onclick = () => selectFarmSeed(p.id);
-        btn.className = `px-2 py-1 rounded-xl border-2 text-xs font-bold cursor-pointer transition-all flex items-center gap-1 ${
-          isSel
-            ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm scale-105'
-            : 'bg-white text-slate-700 border-amber-200 hover:bg-emerald-50'
-        }`;
-        btn.innerHTML = `<span>${p.icon}</span><span class="hidden sm:inline">${p.name.split(' ').slice(-1)[0]}</span>`;
-        btn.title = `${p.name} (${p.category} • ⭐ ${p.stars})`;
-        pouch.appendChild(btn);
-      });
+      const { legendaryPct, rarePct, streak } = getFarmingRareOdds();
+      const bonusEl = document.getElementById('farming-rare-bonus-badge');
+      if (bonusEl) {
+        bonusEl.textContent = streak > 0
+          ? `✨ Streak (${streak}) • Rare: ${rarePct}% • 👑 Legendary: ${legendaryPct}%`
+          : `✨ Rare: ${rarePct}% • 👑 Legendary: ${legendaryPct}%`;
+      }
     }
 
     function renderFarmPlotGrid() {
@@ -2832,38 +2899,42 @@
 
         let icon = '🟫';
         let title = 'Empty Soil';
-        let actionLabel = '🌱 Plant Seed';
+        let actionLabel = '❓ Plant Mystery Seed';
         let cardClass = 'bg-amber-950/10 hover:bg-amber-900/20 border-amber-800/30';
 
         if (plant && plot.stage === 1) {
-          icon = '🌱'; title = plant.name; actionLabel = '💧 Water (1/3)';
+          icon = '🌱';
+          title = 'Mystery Sprout';
+          actionLabel = '💧 Water & Grow';
           cardClass = 'bg-emerald-50 hover:bg-emerald-100 border-emerald-300';
-        } else if (plant && plot.stage === 2) {
-          icon = '🌿'; title = plant.name; actionLabel = '💧 Water (2/3)';
-          cardClass = 'bg-emerald-50 hover:bg-emerald-100 border-emerald-400';
-        } else if (plant && plot.stage === 3) {
-          icon = '🌼'; title = plant.name; actionLabel = '💧 Water (3/3)';
-          cardClass = 'bg-lime-50 hover:bg-lime-100 border-lime-400';
-        } else if (plant && plot.stage >= 4) {
-          icon = plant.icon; title = plant.name; actionLabel = `🧺 Harvest (+${plant.stars} ⭐)`;
-          cardClass = 'bg-amber-100 hover:bg-amber-200 border-amber-400 ring-2 ring-amber-300 shadow-md';
+        } else if (plant && plot.stage >= 2) {
+          // Stage 2+: Glowing mystery bud hints its rarity before harvest!
+          const rCfg = FISHING_RARITY_CONFIG[plant.rarity];
+          icon = plant.rarity === 'legendary' ? '🌟' : (plant.rarity === 'rare' ? '✨' : '🎁');
+          title = `${rCfg.label} Mystery!`;
+          actionLabel = '🧺 Harvest Reveal!';
+          cardClass = plant.rarity === 'legendary'
+            ? 'bg-gradient-to-br from-fuchsia-100 via-amber-100 to-violet-100 hover:from-fuchsia-200 border-fuchsia-400 ring-2 ring-amber-300 shadow-lg'
+            : plant.rarity === 'rare'
+              ? 'bg-amber-100 hover:bg-amber-200 border-amber-400 ring-2 ring-amber-300 shadow-md'
+              : 'bg-lime-100 hover:bg-lime-200 border-emerald-400 shadow-sm';
         }
 
         if (isActive) cardClass += ' ring-4 ring-lime-500 scale-105';
         if (actionsLeft <= 0 && !isActive) cardClass += ' opacity-60 cursor-not-allowed';
         else cardClass += ' cursor-pointer';
 
-        // 4 growth dots (Plant + 3 Waters)
-        const dots = [1, 2, 3, 4].map(step =>
-          `<span class="w-2 h-2 rounded-full ${plot.stage >= step ? 'bg-emerald-500' : 'bg-slate-300'}"></span>`
+        // 2 growth dots (Plant -> Water -> Ready to Harvest)
+        const dots = [1, 2].map(step =>
+          `<span class="w-2.5 h-2.5 rounded-full ${plot.stage >= step ? 'bg-emerald-500' : 'bg-slate-300'}"></span>`
         ).join('');
 
-        btn.className = `p-3 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 transition-all min-h-[104px] ${cardClass}`;
+        btn.className = `p-3 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 transition-all min-h-[106px] ${cardClass}`;
         btn.innerHTML = `
           <span class="text-3xl leading-none">${icon}</span>
           <span class="text-xs font-bold text-slate-800 leading-tight text-center">${title}</span>
-          <div class="flex items-center gap-1 my-0.5">${dots}</div>
-          <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${plot.stage >= 4 ? 'bg-amber-500 text-white' : 'bg-white/90 text-emerald-800'}">${actionsLeft <= 0 ? 'Done Today' : actionLabel}</span>
+          <div class="flex items-center gap-1.5 my-0.5">${dots}</div>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${plot.stage >= 2 ? 'bg-amber-500 text-white' : 'bg-white/90 text-emerald-800'}">${actionsLeft <= 0 ? 'Done Today' : actionLabel}</span>
         `;
         grid.appendChild(btn);
       }
@@ -2886,27 +2957,25 @@
 
       if (!plot.plantId || plot.stage === 0) {
         actionType = 'plant';
-        if (farmingState.selectedSeed === 'random') {
-          plantId = PLANT_CATALOG[Math.floor(Math.random() * PLANT_CATALOG.length)].id;
-        } else {
-          plantId = farmingState.selectedSeed;
-        }
-        const pObj = PLANT_CATALOG.find(p => p.id === plantId) || PLANT_CATALOG[0];
+        const rolled = rollMysteryPlant();
+        plantId = rolled.id;
         wordCount = 2;
         maxMistakes = 5;
-        pillText = `🌱 Planting ${pObj.icon} ${pObj.name} (2 words)`;
-      } else if (plot.stage >= 1 && plot.stage <= 3) {
+        pillText = '❓ Planting a Mystery Seed (2 words)';
+      } else if (plot.stage === 1) {
         actionType = 'water';
-        const pObj = PLANT_CATALOG.find(p => p.id === plantId) || PLANT_CATALOG[0];
-        wordCount = plot.stage === 3 ? 3 : 2;
+        wordCount = 2;
         maxMistakes = 4;
-        pillText = `💧 Watering ${pObj.icon} ${pObj.name} (${plot.stage}/3)`;
+        pillText = '💧 Watering Mystery Sprout (2 words)';
       } else {
         actionType = 'harvest';
         const pObj = PLANT_CATALOG.find(p => p.id === plantId) || PLANT_CATALOG[0];
-        wordCount = pObj.rarity === 'common' ? 3 : 4;
-        maxMistakes = pObj.rarity === 'rare' ? 3 : 4;
-        pillText = `🧺 Harvesting ${pObj.icon} ${pObj.name}! (${wordCount} words)`;
+        const rCfg = FISHING_RARITY_CONFIG[pObj.rarity];
+        wordCount = rCfg.wordCount;
+        maxMistakes = rCfg.maxMistakes;
+        pillText = pObj.rarity === 'legendary'
+          ? `👑 LEGENDARY Mystery Harvest! (${wordCount} words • ${maxMistakes} mistakes max)`
+          : `🧺 Harvesting ${rCfg.label} Mystery Crop! (${wordCount} words)`;
       }
 
       farmingState.phase = 'typing';
@@ -2918,11 +2987,13 @@
       farmingState.mistakes = 0;
       farmingState.maxMistakes = maxMistakes;
 
+      document.getElementById('farm-reveal-banner').classList.add('hidden');
       document.getElementById('farming-action-pill').textContent = pillText;
-      document.getElementById('farming-feedback').textContent = 'Type calmly — no timer! Finish the words to complete your garden action.';
-      document.getElementById('farming-typing-area').classList.remove('hidden');
+      document.getElementById('farming-feedback').textContent = 'Type calmly — no timer! Careful typing boosts your Rare crop chance.';
+      // Hide the main farm grid modal and show the compact bottom typing modal so the 3D Farm Plot is visible!
+      document.getElementById('modal-farming').classList.add('hidden');
+      document.getElementById('modal-farming-typing').classList.remove('hidden');
       renderFarmingPrompt();
-      renderFarmPlotGrid();
       playSound('encounter');
       focusTypingInput();
     }
@@ -2930,8 +3001,9 @@
     function cancelFarmingAction() {
       farmingState.phase = 'idle';
       farmingState.plotIdx = -1;
-      document.getElementById('farming-typing-area').classList.add('hidden');
+      document.getElementById('modal-farming-typing').classList.add('hidden');
       renderFarmPlotGrid();
+      document.getElementById('modal-farming').classList.remove('hidden');
       playSound('click');
     }
 
@@ -2987,8 +3059,9 @@
         if (farmingState.mistakes >= farmingState.maxMistakes) {
           farmingState.phase = 'idle';
           farmingState.plotIdx = -1;
-          document.getElementById('farming-typing-area').classList.add('hidden');
+          document.getElementById('modal-farming-typing').classList.add('hidden');
           renderFarmPlotGrid();
+          document.getElementById('modal-farming').classList.remove('hidden');
           saveProgress();
           updateStatsDisplay();
           syncScoreToTeacher();
@@ -3003,24 +3076,28 @@
       const idx = farmingState.plotIdx;
       const actionType = farmingState.actionType;
       const plant = PLANT_CATALOG.find(p => p.id === farmingState.plantId) || PLANT_CATALOG[0];
+      const rCfg = FISHING_RARITY_CONFIG[plant.rarity];
       const isPerfect = farmingState.mistakes === 0;
+      const isCareful = farmingState.mistakes <= 1;
 
       ensureFarmingDaily();
       gameState.farmingDaily.actionsUsed += 1;
+      gameState.farmingCleanStreak = isCareful ? (gameState.farmingCleanStreak || 0) + 1 : 0;
 
       if (actionType === 'plant') {
         gameState.farmPlots[idx] = { plantId: plant.id, stage: 1 };
         playSound('pop');
-        showToastBanner('🌱', `Planted ${plant.icon} ${plant.name}! Water it 3 times to grow.`, 'bg-emerald-600');
+        showToastBanner('🌱', 'Planted a Mystery Seed! Water it next to see what glows!', 'bg-emerald-600');
       } else if (actionType === 'water') {
-        const nextStage = Math.min(4, (gameState.farmPlots[idx]?.stage || 1) + 1);
-        gameState.farmPlots[idx] = { plantId: plant.id, stage: nextStage };
-        playSound('sentence');
-        if (nextStage >= 4) {
-          showToastBanner('✨', `${plant.icon} ${plant.name} is ripe and ready to harvest!`, 'bg-amber-500');
-        } else {
-          showToastBanner('💧', `Watered ${plant.icon} ${plant.name}! (${nextStage - 1}/3 watered)`, 'bg-sky-600');
-        }
+        gameState.farmPlots[idx] = { plantId: plant.id, stage: 2 };
+        playSound(plant.rarity === 'legendary' ? 'fanfare' : 'sentence');
+        showToastBanner(
+          plant.rarity === 'legendary' ? '🌟' : '✨',
+          plant.rarity === 'legendary'
+            ? '👑 WHOA! A LEGENDARY mystery bud is glowing!! Harvest it!'
+            : `It's a ${rCfg.label} mystery bud! Click to Harvest & Reveal!`,
+          plant.rarity === 'legendary' ? 'bg-fuchsia-600' : 'bg-amber-500'
+        );
       } else if (actionType === 'harvest') {
         gameState.farmPlots[idx] = { plantId: null, stage: 0 };
         const bonus = isPerfect ? 1 : 0;
@@ -3034,23 +3111,56 @@
         gameState.harvestedPlants[plant.id].count += 1;
         if (isPerfect) gameState.harvestedPlants[plant.id].bestClean = true;
 
-        playSound('fanfare');
-        showToastBanner(
-          plant.icon,
-          `${isNew ? '✨ NEW! ' : ''}Harvested ${plant.name}! +${reward} ⭐${isPerfect ? ' (Perfect!)' : ''}`,
-          'bg-emerald-600'
-        );
+        playSound(plant.rarity === 'legendary' || plant.rarity === 'rare' ? 'fanfare' : 'sentence');
+
+        // Show dramatic Gacha Harvest Reveal Banner inside the Farm modal!
+        const revBanner = document.getElementById('farm-reveal-banner');
+        if (revBanner) {
+          revBanner.className = plant.rarity === 'legendary'
+            ? 'rounded-2xl bg-gradient-to-r from-fuchsia-100 via-amber-100 to-violet-100 border-4 border-fuchsia-400 p-4 flex items-center gap-4 pop-in shadow-lg'
+            : 'rounded-2xl bg-gradient-to-r from-lime-100 via-amber-50 to-emerald-100 border-4 border-amber-300 p-4 flex items-center gap-4 pop-in shadow-md';
+          document.getElementById('farm-reveal-icon').textContent = plant.icon;
+          document.getElementById('farm-reveal-title').textContent =
+            `${plant.rarity === 'legendary' ? '👑 LEGENDARY! ' : (isNew ? '✨ NEW! ' : '')}Harvested ${plant.name}! (+${reward} ⭐)`;
+          document.getElementById('farm-reveal-sub').textContent =
+            `${rCfg.label} ${plant.category} • ${plant.desc}${isPerfect ? ' 🌟 Perfect 0-mistake (+1 bonus ⭐)!' : ''}`;
+          revBanner.classList.remove('hidden');
+        }
+
+        const toastBg = plant.rarity === 'legendary' ? 'bg-fuchsia-600' : (plant.rarity === 'rare' ? 'bg-amber-500' : 'bg-emerald-600');
+        showToastBanner(plant.icon, `${plant.rarity === 'legendary' ? '👑 LEGENDARY! ' : ''}Harvested ${plant.name}! +${reward} ⭐`, toastBg);
       }
 
       farmingState.phase = 'idle';
       farmingState.plotIdx = -1;
-      document.getElementById('farming-typing-area').classList.add('hidden');
+      document.getElementById('modal-farming-typing').classList.add('hidden');
       if (typeof rebuildGardenFarmCrops === 'function') rebuildGardenFarmCrops();
+      if (typeof spawnFarmPlotBurst === 'function') {
+        const burstCol = actionType === 'plant'
+          ? 0x4ade80
+          : plant.rarity === 'legendary'
+            ? 0xe879f9
+            : plant.rarity === 'rare'
+              ? 0xfacc15
+              : plant.rarity === 'uncommon'
+                ? 0xe2e8f0
+                : 0x86efac;
+        spawnFarmPlotBurst(idx, burstCol, plant.rarity === 'legendary' ? 28 : 18);
+      }
       saveProgress();
       updateStatsDisplay();
       updateFarmingHeaderUI();
       renderFarmPlotGrid();
       syncScoreToTeacher();
+
+      // Pause briefly so the player can watch their sprout / rarity sparkles / harvest happen on the 3D Farm Plot!
+      if (farmingState.reopenTimer) clearTimeout(farmingState.reopenTimer);
+      farmingState.reopenTimer = setTimeout(() => {
+        farmingState.reopenTimer = null;
+        if (activeMode === 'farming') {
+          document.getElementById('modal-farming').classList.remove('hidden');
+        }
+      }, 950);
     }
 
     function renderPlantBook() {
@@ -3159,6 +3269,8 @@
         if (dir) { e.preventDefault(); dismissNavHint(); keysHeld[dir] = true; worldState.moveTarget = null; return; }
       }
       if (activeMode === 'typing' && e.key === 'Escape') { e.preventDefault(); stepBackFromEncounter(); return; }
+      if (e.key === 'Escape' && decorateMode) { e.preventDefault(); openDecorateModal(); return; }
+      if (e.key === 'Escape' && !document.getElementById('modal-decorate').classList.contains('hidden')) { e.preventDefault(); closeDecorateModal(); return; }
       if (e.key === 'Escape' && !document.getElementById('modal-fish-lightbox').classList.contains('hidden')) { e.preventDefault(); closeFishLightbox(); return; }
       if (activeMode === 'fishing' && e.key === 'Escape' && fishingState.phase !== 'reeling') { e.preventDefault(); closeFishingModal(); return; }
       if (activeMode === 'farming' && e.key === 'Escape') { e.preventDefault(); if (farmingState.phase === 'typing') cancelFarmingAction(); else closeFarmingModal(); return; }
