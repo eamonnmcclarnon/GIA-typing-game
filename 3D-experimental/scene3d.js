@@ -1162,6 +1162,26 @@ function initHouseWorld() {
     threeCtx.worldGroup.add(borderMesh, carpetMesh);
     threeCtx.houseCarpetBorderMesh = borderMesh;
     threeCtx.houseCarpetMesh = carpetMesh;
+
+    // GIA Micro Lab crest woven onto the center of the Living Room carpet
+    const logoTex = new THREE.TextureLoader().load('./logo.png');
+    logoTex.encoding = THREE.sRGBEncoding;
+    const logoW = Math.min(5.6, carpetW * 0.62);
+    const logoH = logoW * (641 / 1024); // preserve exact 1024x641 aspect ratio
+    const logoMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(logoW, logoH),
+      new THREE.MeshStandardMaterial({
+        map: logoTex,
+        transparent: true,
+        opacity: 0.9,
+        roughness: 0.92,
+        depthWrite: false
+      })
+    );
+    logoMesh.rotation.x = -Math.PI / 2;
+    logoMesh.position.set(dims.livingCenterCol * TILE_3D, 0.056, 4.5 * TILE_3D);
+    logoMesh.receiveShadow = true;
+    threeCtx.worldGroup.add(logoMesh);
   }
 
   // RIGHT SIDE ROOM: One Grand Master Portal on a Stone Dais framed by 4 Glowing Crystal Pillars
