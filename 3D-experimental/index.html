@@ -2763,6 +2763,25 @@
       document.getElementById('modal-fish-lightbox').classList.add('hidden');
     }
 
+    function openPlantLightbox(plantId) {
+      const plant = PLANT_CATALOG.find(p => p.id === plantId);
+      if (!plant || !plant.image) return;
+      const rec = (gameState.harvestedPlants || {})[plant.id];
+      const rCfg = FISHING_RARITY_CONFIG[plant.rarity];
+      document.getElementById('fish-lightbox-img').src = plant.image;
+      document.getElementById('fish-lightbox-img').alt = plant.name;
+      document.getElementById('fish-lightbox-name').textContent = plant.name;
+      const rarEl = document.getElementById('fish-lightbox-rarity');
+      rarEl.textContent = `${rCfg.label} • ${plant.category}`;
+      rarEl.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${rCfg.badgeClass}`;
+      document.getElementById('fish-lightbox-desc').textContent = plant.desc;
+      const count = rec ? rec.count : 0;
+      document.getElementById('fish-lightbox-meta').textContent =
+        `⭐ ${plant.stars} Stars • Harvested: ${count}${rec && rec.bestClean ? ' • ✨ Perfect Harvest' : ''}`;
+      document.getElementById('modal-fish-lightbox').classList.remove('hidden');
+      playSound('click');
+    }
+
     // ========================================================================
     // MYSTERY SEED GACHA FARMING (3-STEP GROWTH + RARITY GLOW + PLANT BOOK)
     // ========================================================================
@@ -3119,7 +3138,14 @@
           revBanner.className = plant.rarity === 'legendary'
             ? 'rounded-2xl bg-gradient-to-r from-fuchsia-100 via-amber-100 to-violet-100 border-4 border-fuchsia-400 p-4 flex items-center gap-4 pop-in shadow-lg'
             : 'rounded-2xl bg-gradient-to-r from-lime-100 via-amber-50 to-emerald-100 border-4 border-amber-300 p-4 flex items-center gap-4 pop-in shadow-md';
-          document.getElementById('farm-reveal-icon').textContent = plant.icon;
+          const revIcon = document.getElementById('farm-reveal-icon');
+          if (plant.image) {
+            revIcon.className = 'shrink-0';
+            revIcon.innerHTML = `<img src="${plant.image}" alt="${plant.name}" onclick="openPlantLightbox('${plant.id}')" onerror="this.outerHTML='<div class=\\'text-5xl bg-white p-2 rounded-2xl border-2 border-amber-200 shadow-sm\\'>${plant.icon}</div>'" title="Click to enlarge" class="w-24 h-24 rounded-2xl object-cover border-4 ${plant.rarity === 'legendary' ? 'border-fuchsia-400 ring-4 ring-amber-300' : 'border-white'} shadow-lg bg-[#f8f5ec] cursor-pointer hover:scale-105 transition-transform" />`;
+          } else {
+            revIcon.className = 'text-5xl bg-white p-2 rounded-2xl border-2 border-amber-200 shadow-sm shrink-0';
+            revIcon.textContent = plant.icon;
+          }
           document.getElementById('farm-reveal-title').textContent =
             `${plant.rarity === 'legendary' ? '👑 LEGENDARY! ' : (isNew ? '✨ NEW! ' : '')}Harvested ${plant.name}! (+${reward} ⭐)`;
           document.getElementById('farm-reveal-sub').textContent =
@@ -3175,16 +3201,17 @@
         card.className = `p-3 rounded-2xl border-2 flex items-center gap-3 ${
           harvested ? `bg-white ${rCfg.borderClass} shadow-sm` : 'bg-slate-100 border-slate-200 opacity-70'
         }`;
+        const thumbHtml = harvested && plant.image
+          ? `<img src="${plant.image}" alt="${plant.name}" onclick="openPlantLightbox('${plant.id}')" onerror="this.outerHTML='<div class=\\'w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shrink-0 bg-lime-50 border border-lime-300\\'>${plant.icon}</div>'" title="Click to enlarge" class="w-16 h-16 rounded-2xl object-cover border-2 ${plant.rarity === 'legendary' ? 'border-fuchsia-400 ring-2 ring-amber-300' : 'border-lime-200 hover:border-lime-500'} bg-[#f8f5ec] shrink-0 shadow-sm cursor-pointer hover:scale-105 transition-transform" />`
+          : `<div class="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shrink-0 ${harvested ? 'bg-lime-50 border border-lime-300' : 'bg-slate-200 text-slate-400'}">${harvested ? plant.icon : '❓'}</div>`;
         card.innerHTML = `
-          <div class="w-14 h-14 rounded-2xl flex items-center justify-center text-3xl shrink-0 ${harvested ? 'bg-lime-50 border border-lime-300' : 'bg-slate-200 text-slate-400'}">
-            ${harvested ? plant.icon : '❓'}
-          </div>
+          ${thumbHtml}
           <div class="flex-1 min-w-0">
             <div class="flex items-center justify-between gap-1">
               <span class="font-bold text-sm text-slate-800 truncate">${harvested ? plant.name : '???'}</span>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${rCfg.badgeClass}">${plant.category}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${rCfg.badgeClass}">${rCfg.label}</span>
             </div>
-            <div class="text-[11px] text-slate-500 mt-0.5">${harvested ? plant.desc : 'Grow and harvest this seed in your 3×3 garden plot!'}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${harvested ? plant.desc : 'Grow and harvest this mystery seed in your 3×3 garden plot!'}</div>
             <div class="text-[11px] font-bold mt-1 flex items-center gap-2 ${harvested ? 'text-emerald-700' : 'text-slate-400'}">
               <span>⭐ ${plant.stars}</span>
               ${harvested ? `<span>• Harvested: ${rec.count}</span>` : ''}

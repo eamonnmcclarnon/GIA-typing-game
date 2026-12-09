@@ -653,7 +653,7 @@ const FISH_CATALOG = [
   { id: 'sunfish',     name: 'Golden Sunfish',     icon: '🐡', image: './fish/sunfish.jpg',     rarity: 'common',    stars: 2,  desc: 'Shines bright yellow in the shallow water.' },
   { id: 'carp',        name: 'Spotted Carp',       icon: '🐟', image: './fish/carp.jpg',        rarity: 'common',    stars: 2,  desc: 'A calm pond friend with polka-dot scales.' },
   { id: 'tadpole',     name: 'Giant Tadpole',      icon: '🐸', image: './fish/tadpole.jpg',     rarity: 'common',    stars: 2,  desc: 'Wiggles happily among the lily pads.' },
-  { id: 'crayfish',    name: 'Red Crayfish',       icon: '🦞', image: './fish/crayfish.svg',    rarity: 'common',    stars: 2,  desc: 'Scuttles sideways with tiny scarlet pincers.' },
+  { id: 'crayfish',    name: 'Red Crayfish',       icon: '🦞', image: './fish/crayfish.jpg',    rarity: 'common',    stars: 2,  desc: 'Scuttles sideways with tiny scarlet pincers.' },
   // Uncommon (7)
   { id: 'koi',         name: 'Calico Koi',         icon: '🐠', image: './fish/koi.jpg',         rarity: 'uncommon',  stars: 3,  desc: 'Swims in graceful orange and white swirls.' },
   { id: 'turtle',      name: 'Baby Pond Turtle',   icon: '🐢', image: './fish/turtle.jpg',      rarity: 'uncommon',  stars: 3,  desc: 'Peeks out from a tiny emerald shell.' },
@@ -707,27 +707,27 @@ const FARMING_MAX_DAILY_ACTIONS = 15; // 3 actions per mystery crop (Plant -> Wa
 
 const PLANT_CATALOG = [
   // Common (6)
-  { id: 'carrot',      name: 'Crunchy Carrot',      icon: '🥕', category: 'Vegetable', rarity: 'common',    stars: 2,  color: 0xf97316, desc: 'Bright orange and sweet straight from the soil!' },
-  { id: 'radish',      name: 'Ruby Radish',         icon: '🫜', category: 'Vegetable', rarity: 'common',    stars: 2,  color: 0xe11d48, desc: 'A snappy red root with leafy green tops.' },
-  { id: 'lettuce',     name: 'Crisp Lettuce',       icon: '🥬', category: 'Vegetable', rarity: 'common',    stars: 2,  color: 0x4ade80, desc: 'Fresh ruffled garden leaves full of crunch!' },
-  { id: 'corn',        name: 'Sweet Corn',          icon: '🌽', category: 'Vegetable', rarity: 'common',    stars: 3,  color: 0xfacc15, desc: 'Tall golden stalks bursting with sunny kernels.' },
-  { id: 'strawberry',  name: 'Sunberry',            icon: '🍓', category: 'Fruit',     rarity: 'common',    stars: 3,  color: 0xf43f5e, desc: 'Sweet red berries dotted with tiny golden seeds.' },
-  { id: 'blueberry',   name: 'Popping Blueberry',   icon: '🫐', category: 'Fruit',     rarity: 'common',    stars: 3,  color: 0x3b82f6, desc: 'A cluster of cool sapphire garden berries.' },
+  { id: 'carrot',       name: 'Crunchy Carrot',         icon: '🥕', image: './plants/carrot.jpg',       category: 'Vegetable', rarity: 'common',    stars: 2,  color: 0xf97316, desc: 'Bright orange and sweet straight from the soil!' },
+  { id: 'radish',       name: 'Ruby Radish',            icon: '🫜', image: './plants/radish.jpg',       category: 'Vegetable', rarity: 'common',    stars: 2,  color: 0xe11d48, desc: 'A snappy red root with leafy green tops.' },
+  { id: 'lettuce',      name: 'Crisp Lettuce',          icon: '🥬', image: './plants/lettuce.jpg',      category: 'Vegetable', rarity: 'common',    stars: 2,  color: 0x4ade80, desc: 'Fresh ruffled garden leaves full of crunch!' },
+  { id: 'corn',         name: 'Sweet Corn',             icon: '🌽', image: './plants/corn.jpg',         category: 'Vegetable', rarity: 'common',    stars: 3,  color: 0xfacc15, desc: 'Tall golden stalks bursting with sunny kernels.' },
+  { id: 'strawberry',   name: 'Sunberry',               icon: '🍓', image: './plants/strawberry.jpg',   category: 'Fruit',     rarity: 'common',    stars: 3,  color: 0xf43f5e, desc: 'Sweet red berries dotted with tiny golden seeds.' },
+  { id: 'blueberry',    name: 'Popping Blueberry',      icon: '🫐', image: './plants/blueberry.jpg',    category: 'Fruit',     rarity: 'common',    stars: 3,  color: 0x3b82f6, desc: 'A cluster of cool sapphire garden berries.' },
   // Uncommon (5)
-  { id: 'tomato',      name: 'Juicy Tomato',        icon: '🍅', category: 'Vegetable', rarity: 'uncommon',  stars: 4,  color: 0xef4444, desc: 'Plump ruby tomatoes ripened by garden sunshine.' },
-  { id: 'broccoli',    name: 'Mighty Broccoli',     icon: '🥦', category: 'Vegetable', rarity: 'uncommon',  stars: 4,  color: 0x16a34a, desc: 'Looks like a tiny forest of crunchy green trees!' },
-  { id: 'peach',       name: 'Fuzzy Peach',         icon: '🍑', category: 'Fruit',     rarity: 'uncommon',  stars: 5,  color: 0xfb923c, desc: 'Soft, rosy, and smells like summer!' },
-  { id: 'watermelon',  name: 'Crisp Watermelon',    icon: '🍉', category: 'Fruit',     rarity: 'uncommon',  stars: 5,  color: 0x10b981, desc: 'Striped green melon packed with juicy sweetness.' },
-  { id: 'melon',       name: 'Honey Melon',         icon: '🍈', category: 'Fruit',     rarity: 'uncommon',  stars: 5,  color: 0xa3e635, desc: 'Fragrant sweet dewdrop melon from sunny soil.' },
+  { id: 'tomato',       name: 'Juicy Tomato',           icon: '🍅', image: './plants/tomato.jpg',       category: 'Vegetable', rarity: 'uncommon',  stars: 4,  color: 0xef4444, desc: 'Plump ruby tomatoes ripened by garden sunshine.' },
+  { id: 'broccoli',     name: 'Mighty Broccoli',        icon: '🥦', image: './plants/broccoli.jpg',     category: 'Vegetable', rarity: 'uncommon',  stars: 4,  color: 0x16a34a, desc: 'Looks like a tiny forest of crunchy green trees!' },
+  { id: 'peach',        name: 'Fuzzy Peach',            icon: '🍑', image: './plants/peach.jpg',        category: 'Fruit',     rarity: 'uncommon',  stars: 5,  color: 0xfb923c, desc: 'Soft, rosy, and smells like summer!' },
+  { id: 'watermelon',   name: 'Crisp Watermelon',       icon: '🍉', image: './plants/watermelon.jpg',   category: 'Fruit',     rarity: 'uncommon',  stars: 5,  color: 0x10b981, desc: 'Striped green melon packed with juicy sweetness.' },
+  { id: 'melon',        name: 'Honey Melon',            icon: '🍈', image: './plants/melon.jpg',        category: 'Fruit',     rarity: 'uncommon',  stars: 5,  color: 0xa3e635, desc: 'Fragrant sweet dewdrop melon from sunny soil.' },
   // Rare (4)
-  { id: 'pumpkin',     name: 'Giant Pumpkin',       icon: '🎃', category: 'Vegetable', rarity: 'rare',      stars: 7,  color: 0xea580c, desc: 'A prize-winning harvest pumpkin!' },
-  { id: 'pineapple',   name: 'Golden Pineapple',    icon: '🍍', category: 'Fruit',     rarity: 'rare',      stars: 8,  color: 0xeab308, desc: 'Wears a spiky green crown like garden royalty!' },
-  { id: 'dragonfruit', name: 'Starlight Dragonfruit',icon: '🐉', category: 'Fruit',    rarity: 'rare',      stars: 9,  color: 0xd946ef, desc: 'A dazzling magenta fruit with starry speckles!' },
-  { id: 'crystalberry',name: 'Crystal Frostberry',  icon: '💎', category: 'Fruit',     rarity: 'rare',      stars: 9,  color: 0x38bdf8, desc: 'Sparkles like frozen dew in morning sunlight.' },
+  { id: 'pumpkin',      name: 'Giant Pumpkin',          icon: '🎃', image: './plants/pumpkin.jpg',      category: 'Vegetable', rarity: 'rare',      stars: 7,  color: 0xea580c, desc: 'A prize-winning harvest pumpkin!' },
+  { id: 'pineapple',    name: 'Golden Pineapple',       icon: '🍍', image: './plants/pineapple.jpg',    category: 'Fruit',     rarity: 'rare',      stars: 8,  color: 0xeab308, desc: 'Wears a spiky green crown like garden royalty!' },
+  { id: 'dragonfruit',  name: 'Starlight Dragonfruit',  icon: '🐉', image: './plants/dragonfruit.jpg',  category: 'Fruit',     rarity: 'rare',      stars: 9,  color: 0xd946ef, desc: 'A dazzling magenta fruit with starry speckles!' },
+  { id: 'crystalberry', name: 'Crystal Frostberry',     icon: '💎', image: './plants/crystalberry.jpg', category: 'Fruit',     rarity: 'rare',      stars: 9,  color: 0x38bdf8, desc: 'Sparkles like frozen dew in morning sunlight.' },
   // Legendary (3 - Locked at 2.5%!)
-  { id: 'goldenapple', name: 'Golden Sun Apple',    icon: '🍎', category: 'Legendary', rarity: 'legendary', stars: 15, color: 0xfacc15, desc: 'A mythic orchard fruit glowing with pure sunlight!' },
-  { id: 'rainbowrose', name: 'Prismatic Crystal Rose',icon: '🌹',category: 'Legendary',rarity: 'legendary', stars: 18, color: 0xf43f5e, desc: 'Its shimmering petals reflect every color of the rainbow!' },
-  { id: 'moonlotus',   name: 'Celestial Moon Lotus',icon: '🪷', category: 'Legendary', rarity: 'legendary', stars: 20, color: 0xc084fc, desc: 'A legendary glowing blossom that blooms once in a blue moon!' }
+  { id: 'goldenapple',  name: 'Golden Sun Apple',       icon: '🍎', image: './plants/goldenapple.jpg',  category: 'Legendary', rarity: 'legendary', stars: 15, color: 0xfacc15, desc: 'A mythic orchard fruit glowing with pure sunlight!' },
+  { id: 'rainbowrose',  name: 'Prismatic Crystal Rose', icon: '🌹', image: './plants/rainbowrose.jpg',  category: 'Legendary', rarity: 'legendary', stars: 18, color: 0xf43f5e, desc: 'Its shimmering petals reflect every color of the rainbow!' },
+  { id: 'moonlotus',    name: 'Celestial Moon Lotus',   icon: '🪷', image: './plants/moonlotus.jpg',    category: 'Legendary', rarity: 'legendary', stars: 20, color: 0xc084fc, desc: 'A legendary glowing blossom that blooms once in a blue moon!' }
 ];
 
 // ============================================================================
