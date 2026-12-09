@@ -838,7 +838,7 @@
 
       const { error } = await sb
         .from('blocked_usernames')
-        .upsert({ name_lower: nameLower }, { onConflict: 'name_lower' });
+        .upsert({ name_lower: nameLower }, { onConflict: 'name_lower', ignoreDuplicates: true });
       if (error) {
         showDashboardError(`Could not block "${name}": ${error.message}`);
         return;
