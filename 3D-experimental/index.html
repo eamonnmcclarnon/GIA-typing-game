@@ -580,6 +580,7 @@
       charIndex: 0,
       stars: 0,
       starsSpent: 0,
+      debugBonusStars: 0,
       completedMissions: [],
       collectedGems: {},
       totalWordsTyped: 0,
@@ -701,7 +702,7 @@
     }
 
     function getSpendableStars() {
-      return Math.max(0, (Number(gameState.stars) || 0) - (Number(gameState.starsSpent) || 0));
+      return Math.max(0, (Number(gameState.stars) || 0) + (Number(gameState.debugBonusStars) || 0) - (Number(gameState.starsSpent) || 0));
     }
 
     function getCurrentCharacter() {
@@ -741,7 +742,7 @@
 
     function resetLocalProgressKeepUser(newName = '') {
       gameState = {
-        missionIndex: 0, sentenceIndex: 0, charIndex: 0, stars: 0, starsSpent: 0,
+        missionIndex: 0, sentenceIndex: 0, charIndex: 0, stars: 0, starsSpent: 0, debugBonusStars: 0,
         completedMissions: [], collectedGems: {},
         totalWordsTyped: 0, totalTypingSeconds: 0, totalKeystrokes: 0, correctKeystrokes: 0,
         minigameRotation: 0, soundEnabled: gameState.soundEnabled,
@@ -2865,6 +2866,15 @@
     window.addEventListener('keydown', (e) => {
       if (activeMode === 'locked') { e.preventDefault(); return; }
       if (activeMode === 'explore') {
+        if (e.key === '$' || (e.shiftKey && e.code === 'Digit4')) {
+          e.preventDefault();
+          gameState.debugBonusStars = (Number(gameState.debugBonusStars) || 0) + 5000;
+          saveProgress();
+          updateStatsDisplay();
+          playSound('fanfare');
+          showToastBanner('💸', 'Debug: +5,000 Spendable Stars!', 'bg-amber-500');
+          return;
+        }
         const dir = mapExploreKey(e);
         if (dir) { e.preventDefault(); dismissNavHint(); keysHeld[dir] = true; worldState.moveTarget = null; return; }
       }
