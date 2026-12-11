@@ -427,7 +427,8 @@ const CHARACTERS = [
   { id: 'owl',     name: 'Owl',     icon: '🦉', tunic: 0x991b1b, head: 0x92400e, accent: 0xfef08a, style: 'owl',     price: 45 },
   { id: 'dino',    name: 'Dino',    icon: '🦖', tunic: 0xd97706, head: 0x22c55e, accent: 0xfacc15, style: 'dino',    price: 65 },
   { id: 'robot',   name: 'Bot',     icon: '🤖', tunic: 0x0284c7, head: 0x94a3b8, accent: 0x38bdf8, style: 'robot',   price: 80 },
-  { id: 'unicorn', name: 'Unicorn', icon: '🦄', tunic: 0xdb2777, head: 0xfdf2f8, accent: 0xfde047, style: 'unicorn', price: 100 }
+  { id: 'unicorn', name: 'Unicorn', icon: '🦄', tunic: 0xdb2777, head: 0xfdf2f8, accent: 0xfde047, style: 'unicorn', price: 100 },
+  { id: 'snowman', name: 'Snowman', icon: '⛄', tunic: 0xdc2626, head: 0xf8fafc, accent: 0xf97316, style: 'snowman', price: 55 }
 ];
 
 const BODY_COLORS = [
@@ -442,6 +443,16 @@ const BODY_COLORS = [
   { id: 'santa_suit',name: '🎅 Santa Suit',   hex: 0xdc2626, swatch: 'linear-gradient(135deg, #dc2626 52%, #f8fafc 52%, #f8fafc 76%, #facc15 76%)', price: 0, eventOnly: true }
 ];
 
+// Prestige Companion Pets (high star cost — tiny 3D friend that passively follows you everywhere!)
+const PETS_CATALOG = [
+  { id: 'pet_corgi',    name: 'Corgi Pup',       icon: '🐶', price: 300, bodyHex: 0xd97706, accentHex: 0xf8fafc, style: 'corgi',    desc: 'A cheerful tiny corgi that trots happily at your heels!' },
+  { id: 'pet_calico',   name: 'Calico Kitty',    icon: '🐱', price: 350, bodyHex: 0xfef3c7, accentHex: 0xea580c, style: 'calico',   desc: 'A curious little kitten with a swishing tail.' },
+  { id: 'pet_bunny',    name: 'Snow Bunny',      icon: '🐰', price: 400, bodyHex: 0xf8fafc, accentHex: 0xf9a8d4, style: 'bunny',    desc: 'A fluffy white bunny with tall bouncy ears.' },
+  { id: 'pet_duckling', name: 'Golden Duckling', icon: '🐥', price: 450, bodyHex: 0xfacc15, accentHex: 0xf97316, style: 'duckling', desc: 'A sunny little duckling that waddles & flaps after you.' },
+  { id: 'pet_slime',    name: 'Starlight Slime', icon: '✨', price: 550, bodyHex: 0x38bdf8, accentHex: 0xc084fc, style: 'slime',    desc: 'A glowing magical jelly buddy that bounces with stardust!' },
+  { id: 'pet_dragon',   name: 'Baby Dragon',     icon: '🐲', price: 750, bodyHex: 0x16a34a, accentHex: 0xfacc15, style: 'dragon',   desc: 'An ultra-rare miniature dragon that hovers beside you!' }
+];
+
 const CARPET_COLORS = [
   { id: 'cream',    name: 'Cozy Cream',    hex: 0xfde68a, borderHex: 0xf59e0b, swatch: '#fde68a', price: 0 },
   { id: 'sky',      name: 'Sky Blue',      hex: 0x7dd3fc, borderHex: 0x0284c7, swatch: '#38bdf8', price: 15 },
@@ -449,8 +460,9 @@ const CARPET_COLORS = [
   { id: 'rose',     name: 'Blush Pink',    hex: 0xfda4af, borderHex: 0xe11d48, swatch: '#fb7185', price: 20 },
   { id: 'lavender', name: 'Soft Lavender', hex: 0xc4b5fd, borderHex: 0x7c3aed, swatch: '#a78bfa', price: 25 },
   { id: 'crimson',  name: 'Royal Red',     hex: 0xf87171, borderHex: 0xb91c1c, swatch: '#ef4444', price: 30 },
-  { id: 'amber',    name: 'Golden Plush',  hex: 0xfbbf24, borderHex: 0xb45309, swatch: '#f59e0b', price: 35 },
-  { id: 'galaxy',   name: 'Midnight Star', hex: 0x4338ca, borderHex: 0xfde047, swatch: '#4338ca', price: 50 }
+  { id: 'amber',    name: 'Golden Plush',     hex: 0xfbbf24, borderHex: 0xb45309, swatch: '#f59e0b', price: 35 },
+  { id: 'holiday',  name: '🎄 Christmas Red', hex: 0xb91c1c, borderHex: 0x15803d, swatch: 'linear-gradient(135deg, #b91c1c 55%, #15803d 55%, #15803d 82%, #facc15 82%)', price: 40 },
+  { id: 'galaxy',   name: 'Midnight Star',    hex: 0x4338ca, borderHex: 0xfde047, swatch: '#4338ca', price: 50 }
 ];
 
 const FURNITURE_CATALOG = [
@@ -472,9 +484,10 @@ const FURNITURE_CATALOG = [
   { id: 'cocoa_bar',   name: 'Hot Cocoa Bar',  icon: '☕', price: 65,  desc: 'A cozy café counter with steaming cocoa!' },
   { id: 'aquarium',    name: 'Mini Aquarium',  icon: '🐠', price: 75,  desc: 'A glowing blue fish tank with little fish.' },
   { id: 'piano_mini',  name: 'Upright Piano',  icon: '🎹', price: 85,  desc: 'A classic dark-wood piano with bench.' },
-  { id: 'telescope',   name: 'Star Telescope', icon: '🔭', price: 95,  desc: 'A shiny brass telescope for stargazing.' },
-  { id: 'arcade_cab',  name: 'Arcade Machine', icon: '🕹️', price: 110, desc: 'A retro glowing arcade cabinet!' },
-  { id: 'xmas_tree',   name: 'Christmas Tree', icon: '🎄', price: 0,   eventOnly: true, desc: 'Festive glowing pine tree won from Giant Santa!' }
+  { id: 'telescope',   name: 'Star Telescope',   icon: '🔭', price: 95,  desc: 'A shiny brass telescope for stargazing.' },
+  { id: 'arcade_cab',  name: 'Arcade Machine',   icon: '🕹️', price: 110, desc: 'A retro glowing arcade cabinet!' },
+  { id: 'candy_cane',  name: 'Candy Cane Stand', icon: '🍬', price: 45,  desc: 'A giant striped peppermint candy cane with a festive bow!' },
+  { id: 'xmas_tree',   name: 'Christmas Tree',   icon: '🎄', price: 0,   eventOnly: true, desc: 'Festive glowing pine tree won from Giant Santa!' }
 ];
 
 // Animal Crossing-style House Size Progression (cozy, well-proportioned rooms!)
@@ -671,10 +684,11 @@ const FISH_CATALOG = [
   { id: 'moonjelly',   name: 'Moonlight Jelly',    icon: '🪼', image: './fish/moonjelly.jpg',   rarity: 'rare',      stars: 7,  desc: 'Drifts softly with a pale lunar glow.' },
   { id: 'dragonkoi',   name: 'Golden Dragon Koi',  icon: '🐉', image: './fish/dragonkoi.jpg',   rarity: 'rare',      stars: 8,  desc: 'Shimmering metallic scales of pure gold!' },
   { id: 'crystalcrab', name: 'Crystal Shell Crab', icon: '🦀', image: './fish/crystalcrab.jpg', rarity: 'rare',      stars: 8,  desc: 'Carries a sparkling prism crystal on its back.' },
-  // Legendary (3 - Locked at 2.5%!)
-  { id: 'celestialwhale', name: 'Mini Star Whale',      icon: '🐋', image: './fish/celestialwhale.jpg', rarity: 'legendary', stars: 15, desc: 'A tiny mythic whale carrying constellations on its back!' },
-  { id: 'phoenixkoi',     name: 'Sunfire Phoenix Koi',  icon: '🔥', image: './fish/phoenixkoi.jpg',     rarity: 'legendary', stars: 18, desc: 'Blazes through the water with trailing ember fins!' },
-  { id: 'leviathan',      name: 'Ancient Gem Leviathan',icon: '👑', image: './fish/leviathan.jpg',      rarity: 'legendary', stars: 20, desc: 'The crowned mythical guardian of the garden pond!' }
+  // Legendary (4 - Locked at 2.5%!)
+  { id: 'celestialwhale', name: 'Mini Star Whale',       icon: '🐋', image: './fish/celestialwhale.jpg', rarity: 'legendary', stars: 15, desc: 'A tiny mythic whale carrying constellations on its back!' },
+  { id: 'phoenixkoi',     name: 'Sunfire Phoenix Koi',   icon: '🔥', image: './fish/phoenixkoi.jpg',     rarity: 'legendary', stars: 18, desc: 'Blazes through the water with trailing ember fins!' },
+  { id: 'leviathan',      name: 'Ancient Gem Leviathan', icon: '👑', image: './fish/leviathan.jpg',      rarity: 'legendary', stars: 20, desc: 'The crowned mythical guardian of the garden pond!' },
+  { id: 'frostnarwhal',   name: 'Aurora Frost Narwhal',  icon: '❄️', image: './fish/frostnarwhal.jpg',   rarity: 'legendary', stars: 22, desc: 'A festive arctic narwhal with a candy-cane spiral tusk under winter lights!' }
 ];
 
 // Kid-friendly 2nd-grade words covering every letter a-z (including tricky keys q,z,x,j,v,k,w,p,b,d)
@@ -726,10 +740,11 @@ const PLANT_CATALOG = [
   { id: 'pineapple',    name: 'Golden Pineapple',       icon: '🍍', image: './plants/pineapple.jpg',    category: 'Fruit',     rarity: 'rare',      stars: 8,  color: 0xeab308, desc: 'Wears a spiky green crown like garden royalty!' },
   { id: 'dragonfruit',  name: 'Starlight Dragonfruit',  icon: '🐉', image: './plants/dragonfruit.jpg',  category: 'Fruit',     rarity: 'rare',      stars: 9,  color: 0xd946ef, desc: 'A dazzling magenta fruit with starry speckles!' },
   { id: 'crystalberry', name: 'Crystal Frostberry',     icon: '💎', image: './plants/crystalberry.jpg', category: 'Fruit',     rarity: 'rare',      stars: 9,  color: 0x38bdf8, desc: 'Sparkles like frozen dew in morning sunlight.' },
-  // Legendary (3 - Locked at 2.5%!)
-  { id: 'goldenapple',  name: 'Golden Sun Apple',       icon: '🍎', image: './plants/goldenapple.jpg',  category: 'Legendary', rarity: 'legendary', stars: 15, color: 0xfacc15, desc: 'A mythic orchard fruit glowing with pure sunlight!' },
-  { id: 'rainbowrose',  name: 'Prismatic Crystal Rose', icon: '🌹', image: './plants/rainbowrose.jpg',  category: 'Legendary', rarity: 'legendary', stars: 18, color: 0xf43f5e, desc: 'Its shimmering petals reflect every color of the rainbow!' },
-  { id: 'moonlotus',    name: 'Celestial Moon Lotus',   icon: '🪷', image: './plants/moonlotus.jpg',    category: 'Legendary', rarity: 'legendary', stars: 20, color: 0xc084fc, desc: 'A legendary glowing blossom that blooms once in a blue moon!' }
+  // Legendary (4 - Locked at 2.5%!)
+  { id: 'goldenapple',    name: 'Golden Sun Apple',       icon: '🍎', image: './plants/goldenapple.jpg',    category: 'Legendary', rarity: 'legendary', stars: 15, color: 0xfacc15, desc: 'A mythic orchard fruit glowing with pure sunlight!' },
+  { id: 'rainbowrose',    name: 'Prismatic Crystal Rose', icon: '🌹', image: './plants/rainbowrose.jpg',    category: 'Legendary', rarity: 'legendary', stars: 18, color: 0xf43f5e, desc: 'Its shimmering petals reflect every color of the rainbow!' },
+  { id: 'moonlotus',      name: 'Celestial Moon Lotus',   icon: '🪷', image: './plants/moonlotus.jpg',      category: 'Legendary', rarity: 'legendary', stars: 20, color: 0xc084fc, desc: 'A legendary glowing blossom that blooms once in a blue moon!' },
+  { id: 'starpoinsettia', name: 'Starlight Poinsettia',   icon: '🌺', image: './plants/starpoinsettia.jpg', category: 'Legendary', rarity: 'legendary', stars: 22, color: 0xdc2626, desc: 'A dazzling crimson-and-gold Christmas poinsettia radiating winter starlight!' }
 ];
 
 // ============================================================================

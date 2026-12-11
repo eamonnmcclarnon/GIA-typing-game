@@ -20,6 +20,9 @@ let threeCtx = {
   heroGlowLight: null,
   leftFoot: null,
   rightFoot: null,
+  petGroup: null,
+  petInner: null,
+  petParts: null,
   compassGroup: null,
   targetRing: null,
   portalGroup: null,
@@ -59,6 +62,7 @@ let worldState = {
   gates: [],
   gems: [],
   player: { x: 2, z: 2, yaw: 0, targetYaw: 0, walkPhase: 0, moving: false, glowPulse: 0 },
+  pet: { x: 1, z: 3, yaw: 0, hopPhase: 0, style: '' },
   moveTarget: null
 };
 
@@ -147,6 +151,7 @@ function initThreeEngine() {
 
   // Build Hero + Compass
   rebuildHeroMesh();
+  rebuildPetMesh();
 
   // Pointer click/tap-to-walk via 3D raycast (or place furniture in Decorate Mode)
   renderer.domElement.addEventListener('pointerdown', (e) => {
@@ -338,6 +343,24 @@ function rebuildHeroMesh() {
     beak.rotation.x = Math.PI / 2;
     beak.position.set(0, 1.03, 0.38);
     inner.add(lTuft, rTuft, lGlass, rGlass, beak);
+  } else if (heroCfg.style === 'snowman') {
+    const hatMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55 });
+    const bandMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
+    const cheekMat = new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.5 });
+    const carrot = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.34, 6), accentMat);
+    carrot.rotation.x = Math.PI / 2;
+    carrot.position.set(0, 1.08, 0.44);
+    const lCheek = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), cheekMat);
+    lCheek.position.set(-0.22, 1.04, 0.32);
+    const rCheek = new THREE.Mesh(new THREE.SphereGeometry(0.055, 6, 6), cheekMat);
+    rCheek.position.set(0.22, 1.04, 0.32);
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 14), hatMat);
+    brim.position.y = 1.46;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.08, 14), bandMat);
+    band.position.y = 1.53;
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.28, 0.34, 14), hatMat);
+    top.position.y = 1.72; top.castShadow = true;
+    inner.add(carrot, lCheek, rCheek, brim, band, top);
   }
 
   // Quest Compass Arrow orbiting near ground pointing to objective
@@ -393,6 +416,173 @@ function rebuildHeroMesh() {
   threeCtx.leftFoot = leftFoot;
   threeCtx.rightFoot = rightFoot;
   threeCtx.compassGroup = compassGroup;
+}
+
+function buildPetMesh3D(petCfg) {
+  const root = new THREE.Group();
+  const inner = new THREE.Group();
+  root.add(inner);
+
+  const mainMat = new THREE.MeshStandardMaterial({ color: petCfg.bodyHex, roughness: 0.5 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: petCfg.accentHex, roughness: 0.45 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15 });
+  const parts = { tail: null, leftWing: null, rightWing: null, body: null };
+
+  if (petCfg.style === 'slime') {
+    const slimeMat = new THREE.MeshStandardMaterial({
+      color: petCfg.bodyHex,
+      emissive: petCfg.accentHex,
+      emissiveIntensity: 0.45,
+      transparent: true,
+      opacity: 0.88,
+      roughness: 0.12
+    });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), slimeMat);
+    body.scale.set(1.12, 0.84, 1.08);
+    body.position.y = 0.24;
+    body.castShadow = true;
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.042, 6, 6), eyeMat);
+    eyeL.position.set(-0.1, 0.28, 0.25);
+    const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.042, 6, 6), eyeMat);
+    eyeR.position.set(0.1, 0.28, 0.25);
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+    star.position.set(0, 0.56, 0);
+    inner.add(body, eyeL, eyeR, star);
+    parts.body = body;
+  } else if (petCfg.style === 'dragon') {
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), mainMat);
+    body.scale.set(0.95, 0.85, 1.25);
+    body.position.set(0, 0.56, 0); body.castShadow = true;
+    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.15, 8, 8), accentMat);
+    belly.position.set(0, 0.5, 0.12);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.28), mainMat);
+    head.position.set(0, 0.72, 0.22); head.castShadow = true;
+    const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.14, 5), accentMat);
+    hornL.position.set(-0.08, 0.88, 0.18); hornL.rotation.z = 0.25;
+    const hornR = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.14, 5), accentMat);
+    hornR.position.set(0.08, 0.88, 0.18); hornR.rotation.z = -0.25;
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.036, 6, 6), eyeMat);
+    eyeL.position.set(-0.09, 0.75, 0.36);
+    const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.036, 6, 6), eyeMat);
+    eyeR.position.set(0.09, 0.75, 0.36);
+    const wingGeo = new THREE.BoxGeometry(0.32, 0.04, 0.2);
+    const wingMat = new THREE.MeshStandardMaterial({ color: petCfg.accentHex, emissive: 0xca8a04, emissiveIntensity: 0.2, roughness: 0.35 });
+    const lWing = new THREE.Mesh(wingGeo, wingMat);
+    lWing.position.set(-0.26, 0.66, -0.02);
+    const rWing = new THREE.Mesh(wingGeo, wingMat);
+    rWing.position.set(0.26, 0.66, -0.02);
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.36, 6), mainMat);
+    tail.rotation.x = -Math.PI / 2.2;
+    tail.position.set(0, 0.52, -0.34);
+    inner.add(body, belly, head, hornL, hornR, eyeL, eyeR, lWing, rWing, tail);
+    parts.leftWing = lWing;
+    parts.rightWing = rWing;
+    parts.tail = tail;
+  } else if (petCfg.style === 'duckling') {
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), mainMat);
+    body.scale.set(0.95, 0.88, 1.12);
+    body.position.y = 0.22; body.castShadow = true;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), mainMat);
+    head.position.set(0, 0.42, 0.12); head.castShadow = true;
+    const bill = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 0.14), accentMat);
+    bill.position.set(0, 0.4, 0.29);
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), eyeMat);
+    eyeL.position.set(-0.08, 0.46, 0.24);
+    const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.032, 6, 6), eyeMat);
+    eyeR.position.set(0.08, 0.46, 0.24);
+    const wingGeo = new THREE.BoxGeometry(0.06, 0.12, 0.18);
+    const lWing = new THREE.Mesh(wingGeo, mainMat);
+    lWing.position.set(-0.22, 0.24, 0);
+    const rWing = new THREE.Mesh(wingGeo, mainMat);
+    rWing.position.set(0.22, 0.24, 0);
+    const footGeo = new THREE.BoxGeometry(0.08, 0.04, 0.12);
+    const fL = new THREE.Mesh(footGeo, accentMat); fL.position.set(-0.08, 0.02, 0.04);
+    const fR = new THREE.Mesh(footGeo, accentMat); fR.position.set(0.08, 0.02, 0.04);
+    inner.add(body, head, bill, eyeL, eyeR, lWing, rWing, fL, fR);
+    parts.leftWing = lWing;
+    parts.rightWing = rWing;
+  } else {
+    // Tiny quadrupeds: Corgi Pup, Calico Kitty, Snow Bunny
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.44), mainMat);
+    body.position.set(0, 0.2, 0); body.castShadow = true;
+    const chest = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.18, 0.12), accentMat);
+    chest.position.set(0, 0.18, 0.21);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.26, 0.28), mainMat);
+    head.position.set(0, 0.36, 0.22); head.castShadow = true;
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.034, 6, 6), eyeMat);
+    eyeL.position.set(-0.08, 0.4, 0.36);
+    const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.034, 6, 6), eyeMat);
+    eyeR.position.set(0.08, 0.4, 0.36);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), petCfg.style === 'bunny' ? accentMat : eyeMat);
+    nose.position.set(0, 0.34, 0.37);
+
+    // 4 tiny paws
+    const pawGeo = new THREE.BoxGeometry(0.09, 0.12, 0.09);
+    [[-0.1, 0.14], [0.1, 0.14], [-0.1, -0.14], [0.1, -0.14]].forEach(([px, pz]) => {
+      const paw = new THREE.Mesh(pawGeo, petCfg.style === 'corgi' ? accentMat : mainMat);
+      paw.position.set(px, 0.06, pz);
+      inner.add(paw);
+    });
+
+    if (petCfg.style === 'bunny') {
+      const earGeo = new THREE.BoxGeometry(0.07, 0.28, 0.06);
+      const eL = new THREE.Mesh(earGeo, mainMat); eL.position.set(-0.08, 0.6, 0.2); eL.rotation.z = 0.12;
+      const eR = new THREE.Mesh(earGeo, mainMat); eR.position.set(0.08, 0.6, 0.2); eR.rotation.z = -0.12;
+      const tail = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 6), mainMat);
+      tail.position.set(0, 0.22, -0.25);
+      inner.add(eL, eR, tail);
+      parts.tail = tail;
+    } else {
+      const earGeo = new THREE.ConeGeometry(0.075, 0.16, 4);
+      const eL = new THREE.Mesh(earGeo, petCfg.style === 'calico' ? accentMat : mainMat);
+      eL.position.set(-0.1, 0.55, 0.22);
+      const eR = new THREE.Mesh(earGeo, mainMat);
+      eR.position.set(0.1, 0.55, 0.22);
+      const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.24, 6), accentMat);
+      tail.position.set(0, 0.28, -0.26); tail.rotation.x = -0.7;
+      inner.add(eL, eR, tail);
+      parts.tail = tail;
+    }
+    inner.add(body, chest, head, eyeL, eyeR, nose);
+  }
+
+  return { root, inner, parts };
+}
+
+function snapPetToPlayer() {
+  if (!worldState.player) return;
+  const yaw = worldState.player.yaw || 0;
+  worldState.pet.x = worldState.player.x - Math.sin(yaw) * 1.15 - Math.cos(yaw) * 0.55;
+  worldState.pet.z = worldState.player.z - Math.cos(yaw) * 1.15 + Math.sin(yaw) * 0.55;
+  worldState.pet.yaw = yaw;
+  if (threeCtx.petGroup) {
+    threeCtx.petGroup.position.set(worldState.pet.x, 0, worldState.pet.z);
+  }
+  if (threeCtx.petInner) {
+    threeCtx.petInner.rotation.y = yaw;
+  }
+}
+
+function rebuildPetMesh() {
+  if (!threeCtx.scene) return;
+  if (threeCtx.petGroup) {
+    threeCtx.scene.remove(threeCtx.petGroup);
+    threeCtx.petGroup = null;
+    threeCtx.petInner = null;
+    threeCtx.petParts = null;
+  }
+  const petId = (typeof gameState !== 'undefined') ? gameState.equippedPet : null;
+  if (!petId || typeof PETS_CATALOG === 'undefined') return;
+  const petCfg = PETS_CATALOG.find(p => p.id === petId);
+  if (!petCfg) return;
+
+  const built = buildPetMesh3D(petCfg);
+  threeCtx.petGroup = built.root;
+  threeCtx.petInner = built.inner;
+  threeCtx.petParts = built.parts;
+  worldState.pet.style = petCfg.style;
+  threeCtx.scene.add(built.root);
+  snapPetToPlayer();
 }
 
 function buildWallProp(propType, propColor) {
@@ -780,6 +970,30 @@ function buildFurnitureMesh(itemId) {
     const gift2 = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.28), redMat);
     gift2.position.set(-0.36, 0.14, 0.36); gift2.rotation.y = -0.25;
     g.add(star, gift, gift2);
+  } else if (itemId === 'candy_cane') {
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 });
+    const greenMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.45 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.35 });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.14, 16), whiteMat);
+    base.position.y = 0.07; base.castShadow = true;
+    g.add(base);
+    for (let i = 0; i < 7; i++) {
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.2, 10), i % 2 === 0 ? whiteMat : redMat);
+      seg.position.set(-0.1, 0.22 + i * 0.2, 0);
+      seg.castShadow = true;
+      g.add(seg);
+    }
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.11, 10, 14, Math.PI), redMat);
+    hook.position.set(0.16, 1.52, 0);
+    const hookTip = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.2, 10), whiteMat);
+    hookTip.position.set(0.42, 1.42, 0);
+    const bowL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.1), greenMat);
+    bowL.position.set(-0.22, 1.12, 0.12); bowL.rotation.z = 0.3;
+    const bowR = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.1), greenMat);
+    bowR.position.set(0.02, 1.12, 0.12); bowR.rotation.z = -0.3;
+    const bowKnot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), goldMat);
+    bowKnot.position.set(-0.1, 1.12, 0.14);
+    g.add(hook, hookTip, bowL, bowR, bowKnot);
   } else if (itemId === 'cactus_pot') {
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.28, 0.48, 12), new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.75 }));
     pot.position.y = 0.24; pot.castShadow = true;
@@ -1127,6 +1341,7 @@ function teleportPlayerToHouseStation(stationKey) {
   if (threeCtx.heroInner) {
     threeCtx.heroInner.rotation.y = facingYaw;
   }
+  snapPetToPlayer();
   if (threeCtx.camera) {
     threeCtx.camera.position.set(p.x, 10.8, p.z + 9.6);
     threeCtx.camera.lookAt(p.x, 0.6, p.z - 0.2);
@@ -2157,6 +2372,7 @@ function initHouseWorld() {
   if (threeCtx.heroGroup) {
     threeCtx.heroGroup.position.set(worldState.player.x, 0, worldState.player.z);
   }
+  rebuildPetMesh();
   if (threeCtx.camera) {
     threeCtx.camera.position.set(worldState.player.x, 10.8, worldState.player.z + 9.6);
     threeCtx.camera.lookAt(worldState.player.x, 0.6, worldState.player.z - 0.2);
@@ -2695,6 +2911,7 @@ function initLevelWorld(resetPlayerToSpawn = true) {
   if (threeCtx.heroGroup) {
     threeCtx.heroGroup.position.set(worldState.player.x, 0, worldState.player.z);
   }
+  snapPetToPlayer();
   if (threeCtx.camera) {
     threeCtx.camera.position.set(worldState.player.x, 12.5, worldState.player.z + 11.5);
     threeCtx.camera.lookAt(worldState.player.x, 0.4, worldState.player.z);
@@ -3131,6 +3348,61 @@ function updateWorld3D(dt, now) {
       const stride = p.moving ? Math.sin(p.walkPhase) * 0.22 : 0;
       threeCtx.leftFoot.position.z = stride;
       threeCtx.rightFoot.position.z = -stride;
+    }
+
+    // Passive Companion Pet Follow & Cute Idle/Move Animation
+    if (threeCtx.petGroup && threeCtx.petInner) {
+      const pet = worldState.pet;
+      const dxP = p.x - pet.x;
+      const dzP = p.z - pet.z;
+      const distP = Math.hypot(dxP, dzP);
+      let petMoving = false;
+
+      if (distP > 9.5) {
+        snapPetToPlayer();
+      } else if (distP > 1.35) {
+        petMoving = true;
+        const speed = Math.min(PLAYER_SPEED_3D * 0.96, Math.max(3.6, (distP - 1.1) * 4.4));
+        const step = Math.min(distP - 1.15, speed * dt);
+        pet.x += (dxP / distP) * step;
+        pet.z += (dzP / distP) * step;
+        const desiredYaw = Math.atan2(dxP, dzP);
+        let yDiff = desiredYaw - pet.yaw;
+        while (yDiff > Math.PI) yDiff -= Math.PI * 2;
+        while (yDiff < -Math.PI) yDiff += Math.PI * 2;
+        pet.yaw += yDiff * Math.min(1, dt * 11);
+        pet.hopPhase += dt * (pet.style === 'bunny' ? 14 : 11);
+      }
+
+      const isHover = pet.style === 'dragon';
+      const isSlime = pet.style === 'slime';
+      let petY = 0.06;
+      if (isHover) {
+        petY = 0.14 + Math.sin(tSec * 4.2) * 0.12;
+      } else if (petMoving) {
+        petY = 0.06 + Math.abs(Math.sin(pet.hopPhase)) * (pet.style === 'bunny' || isSlime ? 0.28 : 0.14);
+      } else if (isSlime) {
+        petY = 0.06 + Math.abs(Math.sin(tSec * 3.5)) * 0.08;
+      }
+
+      threeCtx.petGroup.position.set(pet.x, 0, pet.z);
+      threeCtx.petInner.position.y = petY;
+      threeCtx.petInner.rotation.y = pet.yaw;
+
+      if (threeCtx.petParts) {
+        if (threeCtx.petParts.tail) {
+          threeCtx.petParts.tail.rotation.z = Math.sin(tSec * (petMoving ? 14 : 6)) * 0.35;
+        }
+        if (threeCtx.petParts.leftWing && threeCtx.petParts.rightWing) {
+          const flap = Math.sin(tSec * (isHover ? 14 : (petMoving ? 15 : 4))) * (isHover ? 0.55 : 0.35);
+          threeCtx.petParts.leftWing.rotation.z = flap;
+          threeCtx.petParts.rightWing.rotation.z = -flap;
+        }
+        if (threeCtx.petParts.body && isSlime) {
+          const sq = Math.sin(petMoving ? pet.hopPhase : tSec * 3.5) * 0.1;
+          threeCtx.petParts.body.scale.set(1.12 - sq, 0.84 + sq * 1.4, 1.08 - sq);
+        }
+      }
     }
 
     // Update 3D Quest Compass Arrow (world mode only)

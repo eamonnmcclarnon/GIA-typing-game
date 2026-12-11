@@ -373,6 +373,11 @@
           <div id="mirror-colors-grid" class="grid grid-cols-4 gap-2"></div>
         </div>
 
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">🐾 Companion Pet</div>
+          <div id="mirror-pets-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+        </div>
+
         <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-slate-100">
           <button onclick="closeMirrorModal(); openShopModal();" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-xs px-4 py-2 rounded-xl cursor-pointer">🛍️ Unlock More in Shop</button>
           <button onclick="closeMirrorModal()" class="btn-3d bg-sky-500 text-white font-bold px-5 py-2 rounded-2xl cursor-pointer">Done ✨</button>
@@ -396,12 +401,13 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+        <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 bg-slate-100 p-1 rounded-2xl">
           <button id="shop-tab-furniture" onclick="setShopTab('furniture')" class="bg-white text-rose-600 shadow-sm font-bold text-xs sm:text-sm py-2 rounded-xl cursor-pointer">🛋️ Furniture</button>
           <button id="shop-tab-carpets" onclick="setShopTab('carpets')" class="text-slate-600 hover:text-slate-800 font-bold text-xs sm:text-sm py-2 rounded-xl cursor-pointer">🧶 Carpets</button>
           <button id="shop-tab-house" onclick="setShopTab('house')" class="text-slate-600 hover:text-slate-800 font-bold text-xs sm:text-sm py-2 rounded-xl cursor-pointer">🏗️ Expand</button>
-          <button id="shop-tab-heads" onclick="setShopTab('heads')" class="text-slate-600 hover:text-slate-800 font-bold text-xs sm:text-sm py-2 rounded-xl cursor-pointer">🐾 Heads</button>
+          <button id="shop-tab-heads" onclick="setShopTab('heads')" class="text-slate-600 hover:text-slate-800 font-bold text-xs sm:text-sm py-2 rounded-xl cursor-pointer">🦊 Heads</button>
           <button id="shop-tab-colors" onclick="setShopTab('colors')" class="text-slate-600 hover:text-slate-800 font-bold text-xs sm:text-sm py-2 rounded-xl cursor-pointer">👕 Colors</button>
+          <button id="shop-tab-pets" onclick="setShopTab('pets')" class="text-slate-600 hover:text-slate-800 font-bold text-xs sm:text-sm py-2 rounded-xl cursor-pointer">🐾 Pets</button>
         </div>
 
         <div id="shop-items-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
@@ -668,6 +674,8 @@
       ownedBodyColors: ['emerald'],
       ownedCarpets: ['cream'],
       ownedFurniture: ['bed_basic', 'table_basic'],
+      ownedPets: [],
+      equippedPet: null,
       houseLayout: { slot_0: 'bed_basic', slot_1: 'table_basic' },
       houseLevel: 0,
       keyMistakes: {},
@@ -742,6 +750,8 @@
       if (!gameState.ownedHeads.includes(gameState.equippedHead)) gameState.equippedHead = 'fox';
       if (!gameState.ownedBodyColors.includes(gameState.equippedBodyColor)) gameState.equippedBodyColor = 'emerald';
       if (!gameState.ownedCarpets.includes(gameState.equippedCarpet)) gameState.equippedCarpet = 'cream';
+      if (!Array.isArray(gameState.ownedPets)) gameState.ownedPets = [];
+      if (gameState.equippedPet && !gameState.ownedPets.includes(gameState.equippedPet)) gameState.equippedPet = null;
       gameState.characterId = gameState.equippedHead;
       if (typeof gameState.starsSpent !== 'number' || gameState.starsSpent < 0) gameState.starsSpent = 0;
       if (typeof gameState.houseLevel !== 'number' || gameState.houseLevel < 0) gameState.houseLevel = 0;
@@ -826,6 +836,8 @@
         equippedHead: 'fox', equippedBodyColor: 'emerald', equippedCarpet: 'cream',
         ownedHeads: ['fox'], ownedBodyColors: ['emerald'], ownedCarpets: ['cream'],
         ownedFurniture: ['bed_basic', 'table_basic'],
+        ownedPets: [],
+        equippedPet: null,
         houseLayout: { slot_0: 'bed_basic', slot_1: 'table_basic' },
         houseLevel: 0,
         keyMistakes: {},
@@ -862,6 +874,8 @@
       if (Array.isArray(p.ownedBodyColors)) gameState.ownedBodyColors = p.ownedBodyColors;
       if (Array.isArray(p.ownedCarpets)) gameState.ownedCarpets = p.ownedCarpets;
       if (Array.isArray(p.ownedFurniture)) gameState.ownedFurniture = p.ownedFurniture;
+      if (Array.isArray(p.ownedPets)) gameState.ownedPets = p.ownedPets;
+      if (typeof p.equippedPet === 'string' || p.equippedPet === null) gameState.equippedPet = p.equippedPet;
       if (p.houseLayout && typeof p.houseLayout === 'object') gameState.houseLayout = p.houseLayout;
       if (typeof p.houseLevel === 'number') gameState.houseLevel = p.houseLevel;
       if (p.keyMistakes && typeof p.keyMistakes === 'object') gameState.keyMistakes = p.keyMistakes;
@@ -1053,7 +1067,7 @@
         minigameRotation: gameState.minigameRotation,
         equippedHead: gameState.equippedHead, equippedBodyColor: gameState.equippedBodyColor, equippedCarpet: gameState.equippedCarpet,
         ownedHeads: gameState.ownedHeads, ownedBodyColors: gameState.ownedBodyColors, ownedCarpets: gameState.ownedCarpets,
-        ownedFurniture: gameState.ownedFurniture, houseLayout: gameState.houseLayout, houseLevel: gameState.houseLevel,
+        ownedFurniture: gameState.ownedFurniture, ownedPets: gameState.ownedPets, equippedPet: gameState.equippedPet, houseLayout: gameState.houseLayout, houseLevel: gameState.houseLevel,
         keyMistakes: gameState.keyMistakes, caughtFish: gameState.caughtFish,
         fishingDaily: gameState.fishingDaily, fishingCleanStreak: gameState.fishingCleanStreak,
         farmPlots: gameState.farmPlots, harvestedPlants: gameState.harvestedPlants,
@@ -2211,6 +2225,50 @@
         btn.innerHTML = `<span class="w-7 h-7 rounded-full border-2 border-white shadow-sm flex items-center justify-center text-xs" style="background:${col.swatch}">${owned ? '' : '🔒'}</span><span class="text-[11px] font-bold text-slate-700">${col.name}</span><span class="text-[10px] font-bold ${equipped ? 'text-amber-700' : 'text-slate-400'}">${equipped ? 'Equipped' : (owned ? 'Owned' : (col.eventOnly ? '🎄 Event' : col.price + ' ⭐'))}</span>`;
         colorsGrid.appendChild(btn);
       });
+
+      const petsGrid = document.getElementById('mirror-pets-grid');
+      if (petsGrid && typeof PETS_CATALOG !== 'undefined') {
+        petsGrid.innerHTML = '';
+        const noneBtn = document.createElement('button');
+        noneBtn.type = 'button';
+        noneBtn.onclick = () => equipPet(null);
+        const isNone = !gameState.equippedPet;
+        noneBtn.className = `p-2.5 rounded-2xl border-2 flex flex-col items-center gap-1 transition-all cursor-pointer ${
+          isNone
+            ? 'bg-emerald-100 border-emerald-500 ring-2 ring-emerald-300 shadow-md scale-105'
+            : 'bg-slate-50 hover:bg-emerald-50 border-slate-200'
+        }`;
+        noneBtn.innerHTML = `<span class="text-2xl">🚫</span><span class="text-[11px] font-bold text-slate-700">No Pet</span><span class="text-[10px] font-bold ${isNone ? 'text-emerald-700' : 'text-slate-400'}">${isNone ? 'Active' : 'Rest'}</span>`;
+        petsGrid.appendChild(noneBtn);
+
+        PETS_CATALOG.forEach(pet => {
+          const owned = (gameState.ownedPets || []).includes(pet.id);
+          const equipped = gameState.equippedPet === pet.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = !owned;
+          btn.onclick = () => equipPet(pet.id);
+          btn.className = `p-2.5 rounded-2xl border-2 flex flex-col items-center gap-1 transition-all ${
+            equipped
+              ? 'bg-emerald-100 border-emerald-500 ring-2 ring-emerald-300 shadow-md scale-105 cursor-pointer'
+              : owned
+                ? 'bg-slate-50 hover:bg-emerald-50 border-slate-200 cursor-pointer'
+                : 'bg-slate-100 border-slate-200 opacity-55 cursor-not-allowed'
+          }`;
+          btn.innerHTML = `<span class="text-2xl">${owned ? pet.icon : '🔒'}</span><span class="text-[11px] font-bold text-slate-700 text-center leading-tight">${pet.name}</span><span class="text-[10px] font-bold ${equipped ? 'text-emerald-700' : 'text-slate-400'}">${equipped ? 'Following' : (owned ? 'Owned' : pet.price + ' ⭐')}</span>`;
+          petsGrid.appendChild(btn);
+        });
+      }
+    }
+
+    function equipPet(petId) {
+      if (petId && !(gameState.ownedPets || []).includes(petId)) return;
+      gameState.equippedPet = petId;
+      saveProgress();
+      if (typeof rebuildPetMesh === 'function') rebuildPetMesh();
+      renderMirrorModal();
+      syncScoreToTeacher();
+      playSound('pop');
     }
 
     function equipHead(headId) {
@@ -2264,7 +2322,7 @@
 
     function setShopTab(tab) {
       activeShopTab = tab;
-      ['furniture', 'carpets', 'house', 'heads', 'colors'].forEach(t => {
+      ['furniture', 'carpets', 'house', 'heads', 'colors', 'pets'].forEach(t => {
         const el = document.getElementById(`shop-tab-${t}`);
         if (!el) return;
         el.className = t === tab
@@ -2381,6 +2439,27 @@
           `;
           grid.appendChild(card);
         });
+      } else if (activeShopTab === 'pets') {
+        (typeof PETS_CATALOG !== 'undefined' ? PETS_CATALOG : []).forEach(pet => {
+          const owned = (gameState.ownedPets || []).includes(pet.id);
+          const canAfford = balance >= pet.price;
+          const card = document.createElement('div');
+          card.className = 'p-3.5 rounded-2xl border-2 border-amber-200 bg-gradient-to-br from-amber-50/60 to-white flex items-center justify-between gap-3';
+          card.innerHTML = `
+            <div class="flex items-center gap-3">
+              <span class="text-3xl bg-white p-2 rounded-2xl border-2 border-amber-200 shadow-sm">${pet.icon}</span>
+              <div>
+                <div class="font-bold text-slate-800 text-sm">${pet.name}</div>
+                <div class="text-[11px] text-slate-500">${pet.desc}</div>
+              </div>
+            </div>
+            ${owned
+              ? '<span class="bg-emerald-100 text-emerald-700 font-bold text-xs px-3 py-1.5 rounded-xl shrink-0">✅ Owned</span>'
+              : `<button onclick="buyShopItem('pets','${pet.id}')" ${canAfford ? '' : 'disabled'} class="btn-3d shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold ${canAfford ? 'bg-amber-400 hover:bg-amber-500 text-slate-900 cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}">⭐ ${pet.price}</button>`
+            }
+          `;
+          grid.appendChild(card);
+        });
       } else {
         BODY_COLORS.filter(col => !col.eventOnly).forEach(col => {
           const owned = gameState.ownedBodyColors.includes(col.id);
@@ -2447,6 +2526,15 @@
         gameState.equippedBodyColor = id;
         rebuildHeroMesh();
         showToastBanner('👕', `Unlocked & equipped ${item.name}!`, 'bg-indigo-600');
+      } else if (category === 'pets') {
+        item = (typeof PETS_CATALOG !== 'undefined') ? PETS_CATALOG.find(p => p.id === id) : null;
+        if (!item || (gameState.ownedPets || []).includes(id) || balance < item.price) return;
+        gameState.starsSpent += item.price;
+        if (!Array.isArray(gameState.ownedPets)) gameState.ownedPets = [];
+        gameState.ownedPets.push(id);
+        gameState.equippedPet = id;
+        if (typeof rebuildPetMesh === 'function') rebuildPetMesh();
+        showToastBanner(item.icon, `${item.name} is now following you!`, 'bg-emerald-600');
       }
 
       playSound('fanfare');
@@ -2802,7 +2890,7 @@
       document.getElementById('fishing-typing-area').classList.add('hidden');
       const sceneIcon = document.getElementById('fishing-scene-icon');
       if (fish.image) {
-        sceneIcon.innerHTML = `<img src="${fish.image}" alt="${fish.name}" onclick="openFishLightbox('${fish.id}')" title="Click to enlarge" class="w-28 h-28 rounded-2xl object-cover border-4 ${fish.rarity === 'legendary' ? 'border-fuchsia-400 ring-4 ring-amber-300' : 'border-white'} shadow-lg bg-[#fcfaf2] cursor-pointer hover:scale-105 transition-transform" />`;
+        sceneIcon.innerHTML = `<img src="${fish.image}" alt="${fish.name}" onclick="openFishLightbox('${fish.id}')" onerror="this.outerHTML='<div class=\\'text-6xl\\'>${fish.icon}</div>'" title="Click to enlarge" class="w-28 h-28 rounded-2xl object-cover border-4 ${fish.rarity === 'legendary' ? 'border-fuchsia-400 ring-4 ring-amber-300' : 'border-white'} shadow-lg bg-[#fcfaf2] cursor-pointer hover:scale-105 transition-transform" />`;
       } else {
         sceneIcon.textContent = fish.icon;
       }
@@ -2829,7 +2917,7 @@
           caught ? `bg-white ${rCfg.borderClass} shadow-sm` : 'bg-slate-100 border-slate-200 opacity-70'
         }`;
         const thumbHtml = caught && fish.image
-          ? `<img src="${fish.image}" alt="${fish.name}" onclick="openFishLightbox('${fish.id}')" title="Click to enlarge" class="w-16 h-16 rounded-2xl object-cover border-2 border-cyan-200 hover:border-cyan-500 bg-[#fcfaf2] shrink-0 shadow-sm cursor-pointer hover:scale-105 transition-transform" />`
+          ? `<img src="${fish.image}" alt="${fish.name}" onclick="openFishLightbox('${fish.id}')" onerror="this.outerHTML='<div class=\\'w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shrink-0 bg-cyan-50 border border-cyan-200\\'>${fish.icon}</div>'" title="Click to enlarge" class="w-16 h-16 rounded-2xl object-cover border-2 border-cyan-200 hover:border-cyan-500 bg-[#fcfaf2] shrink-0 shadow-sm cursor-pointer hover:scale-105 transition-transform" />`
           : `<div class="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shrink-0 ${caught ? 'bg-cyan-50 border border-cyan-200' : 'bg-slate-200 text-slate-400'}">${caught ? fish.icon : '❓'}</div>`;
         card.innerHTML = `
           ${thumbHtml}
