@@ -1038,7 +1038,7 @@
           restoredMsg = { icon: '🔄', text: 'Your teacher reset your score and progress to 0!', bg: 'bg-amber-500' };
         } else if (resumeData.found) {
           if (isDifferentUser || isDifferentRoom || (Number(resumeData.stars) || 0) >= gameState.stars) applyCloudProgress(resumeData);
-          if (gameState.stars > 0) restoredMsg = { icon: '🌟', text: `Welcome back, ${gameState.studentName}! Continuing with ${gameState.stars} ⭐!`, bg: 'bg-emerald-600' };
+          if (gameState.stars > 0) restoredMsg = { icon: '🏆', text: `Welcome back ${gameState.studentName}. Continuing at lvl. ${getLevelInfo(gameState.stars).level}`, bg: 'bg-emerald-600' };
         }
       }
 
