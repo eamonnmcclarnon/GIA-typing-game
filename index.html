@@ -1,11 +1,3368 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta http-equiv="refresh" content="0; url=https://eamonnmcclarnon.github.io/GIA-typing-game/3D-experimental/index.html">
-  <title>Redirecting...</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GIA Micro Lab — Super Typer Adventure 🚀</title>
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.148.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
+  <script src="./worlds.js"></script>
+  <script src="./logo-data.js"></script>
+  <script src="./scene3d.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      font-family: 'Fredoka', sans-serif;
+      background: linear-gradient(135deg, #bae6fd 0%, #fef08a 50%, #fbcfe8 100%);
+      background-attachment: fixed;
+      color: #1e293b;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .typing-font { font-family: 'Andika', 'Comic Sans MS', sans-serif; letter-spacing: 0.04em; }
+    .btn-3d { transition: transform 0.1s ease, box-shadow 0.1s ease; box-shadow: 0 4px 0 rgba(0,0,0,0.2); }
+    .btn-3d:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgba(0,0,0,0.2); }
+    .btn-3d:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.2); }
+
+    .char-span { display: inline-block; padding: 2px 3px; margin: 2px 1px; border-radius: 8px; transition: all 0.12s ease; position: relative; }
+    .char-correct { color: #15803d; background-color: #dcfce7; font-weight: 700; }
+    .char-current { background-color: #fde047; color: #1e293b; font-weight: 700; box-shadow: 0 0 0 3px #f59e0b; transform: scale(1.12); z-index: 2; animation: pulseCursor 1.1s infinite ease-in-out; }
+    .char-pending { color: #64748b; }
+    .char-space { min-width: 14px; }
+    .char-space.char-current::after { content: '␣'; font-size: 0.7em; color: #b45309; }
+    .char-error { background-color: #fee2e2 !important; color: #dc2626 !important; box-shadow: 0 0 0 3px #ef4444 !important; animation: gentleShake 0.35s ease; }
+
+    @keyframes pulseCursor { 0%, 100% { transform: scale(1.08); } 50% { transform: scale(1.16); } }
+    @keyframes gentleShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-4px); } }
+    .arena-shake { animation: gentleShake 0.35s ease; }
+    @keyframes floatMascot { 0%, 100% { transform: translateY(0px) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+    .mascot-float { animation: floatMascot 3s ease-in-out infinite; }
+    @keyframes popIn { 0% { transform: scale(0.7); opacity: 0; } 80% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+    .pop-in { animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+    .kb-key { border-radius: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 rgba(0,0,0,0.18); transition: all 0.08s ease; border: 2px solid rgba(255,255,255,0.6); position: relative; }
+    .zone-pinky  { background-color: #fbcfe8; color: #831843; }
+    .zone-ring   { background-color: #fed7aa; color: #7c2d12; }
+    .zone-middle { background-color: #fef08a; color: #713f12; }
+    .zone-indexL { background-color: #bbf7d0; color: #14532d; }
+    .zone-indexR { background-color: #bae6fd; color: #0c4a6e; }
+    .zone-thumb  { background-color: #ddd6fe; color: #4c1d95; }
+    .kb-target { background: linear-gradient(135deg, #f59e0b, #fbbf24) !important; color: #ffffff !important; transform: translateY(-3px) scale(1.08); box-shadow: 0 5px 0 #b45309, 0 0 14px rgba(245,158,11,0.85) !important; border-color: #ffffff !important; z-index: 10; }
+    .kb-pressed { transform: translateY(3px) scale(0.96); box-shadow: 0 1px 0 rgba(0,0,0,0.2); filter: brightness(0.92); }
+
+    #minigame-canvas-area { position: relative; overflow: hidden; border-radius: 1.5rem; }
+    .balloon-entity { position: absolute; width: 68px; height: 82px; border-radius: 50% 50% 50% 50% / 45% 45% 55% 55%; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; font-weight: 700; color: white; text-shadow: 0 2px 4px rgba(0,0,0,0.3); box-shadow: inset -8px -8px 16px rgba(0,0,0,0.15), inset 6px 6px 12px rgba(255,255,255,0.45); transition: transform 0.1s linear; }
+    .balloon-entity::after { content: ''; position: absolute; bottom: -16px; left: 50%; width: 2px; height: 16px; background: rgba(100,116,139,0.6); }
+    .falling-snack { position: absolute; padding: 8px 14px; border-radius: 18px; background: #ffffff; border: 3px solid #f59e0b; box-shadow: 0 6px 12px rgba(0,0,0,0.15); display: flex; flex-direction: column; align-items: center; font-weight: 700; }
+    .shooting-star { position: absolute; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; font-weight: 700; color: #1e293b; background: radial-gradient(circle, #fef08a 35%, #f59e0b 100%); border-radius: 50%; border: 4px solid #ffffff; box-shadow: 0 0 24px #fde047; animation: popIn 0.25s ease; }
+  </style>
 </head>
-<body>
-  <p>If you are not redirected automatically, <a href="https://eamonnmcclarnon.github.io/GIA-typing-game/3D-experimental/index.html">go to the new page</a>.</p>
+<body class="flex flex-col items-center p-2 sm:p-4">
+
+  <!-- Hidden input for mobile/tablet soft keyboard support -->
+  <input type="text" id="mobile-capture-input" class="opacity-0 fixed -top-20 left-0 pointer-events-none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+
+  <!-- TOP STATS & NAVIGATION BAR -->
+  <header class="w-full max-w-5xl bg-white/95 backdrop-blur rounded-3xl shadow-lg border-4 border-sky-300 p-2.5 sm:p-3.5 mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5">
+      <div class="bg-white border-2 border-red-200 rounded-2xl px-2.5 py-1.5 shadow-sm flex items-center justify-center">
+        <img src="./logo.png" alt="GIA Micro Lab Logo" class="h-8 sm:h-9 w-auto object-contain" />
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-lg sm:text-2xl font-bold text-sky-700 leading-tight">Super Typer Adventure</h1>
+        </div>
+        <p class="text-[11px] sm:text-xs text-slate-500 font-medium">GIA Micro Lab • Typing Quest</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="btn-student-user" onclick="openStudentSwitchModal()" class="hidden bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-200 px-2.5 py-1.5 rounded-2xl flex items-center gap-1.5 shadow-sm text-xs sm:text-sm font-bold text-indigo-800 cursor-pointer transition-colors" title="Click to switch student, room, or character">
+        <span id="header-student-avatar" class="text-base">🦊</span>
+        <span id="header-student-name">Student</span>
+      </button>
+
+      <div class="bg-violet-100 border-2 border-violet-300 px-2.5 py-1 rounded-2xl flex items-center gap-2 shadow-sm min-w-[118px]" title="Earn XP from every star to level up!">
+        <span class="text-lg">🏆</span>
+        <div class="flex-1">
+          <div class="flex items-center justify-between gap-1.5 leading-none">
+            <span id="stat-level" class="text-xs sm:text-sm font-bold text-violet-900">Lv. 1</span>
+            <span id="stat-xp-text" class="text-[9px] font-bold text-violet-700">0/100 XP</span>
+          </div>
+          <div class="w-full h-2 bg-violet-200 rounded-full overflow-hidden mt-1">
+            <div id="stat-xp-bar" class="h-full bg-gradient-to-r from-violet-500 to-fuchsia-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-emerald-100 border-2 border-emerald-300 px-2.5 py-1 rounded-2xl flex items-center gap-1.5 shadow-sm">
+        <span class="text-lg">⚡</span>
+        <div>
+          <div class="text-[9px] uppercase font-bold text-emerald-700 leading-none">Avg WPM</div>
+          <div id="stat-wpm" class="text-sm sm:text-base font-bold text-emerald-900 leading-tight">0</div>
+        </div>
+      </div>
+
+      <div class="bg-sky-100 border-2 border-sky-300 px-2.5 py-1 rounded-2xl flex items-center gap-1.5 shadow-sm">
+        <span class="text-lg">🎯</span>
+        <div>
+          <div class="text-[9px] uppercase font-bold text-sky-700 leading-none">Accuracy</div>
+          <div id="stat-accuracy" class="text-sm sm:text-base font-bold text-sky-900 leading-tight">100%</div>
+        </div>
+      </div>
+
+      <button id="btn-sound" onclick="toggleSound()" class="btn-3d bg-indigo-500 hover:bg-indigo-600 text-white p-2 rounded-2xl text-lg cursor-pointer" title="Toggle Sound Effects">🔊</button>
+      <button id="btn-go-home" onclick="enterHouse()" class="hidden btn-3d bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-2xl text-xs sm:text-sm font-bold cursor-pointer">🏠 My House</button>
+      <button onclick="openMissionSelect()" class="btn-3d bg-pink-500 hover:bg-pink-600 text-white px-3 py-2 rounded-2xl text-xs sm:text-sm font-bold cursor-pointer">🗺️ Worlds</button>
+      <button id="btn-student-signout" onclick="signOutStudent()" class="hidden btn-3d bg-slate-200 hover:bg-rose-100 text-slate-700 hover:text-rose-700 px-3 py-2 rounded-2xl text-xs sm:text-sm font-bold cursor-pointer transition-colors">🚪 Sign Out</button>
+    </div>
+  </header>
+
+  <!-- MAIN GAME CONTAINER -->
+  <main class="w-full max-w-5xl flex-1 flex flex-col gap-3">
+
+    <!-- VIEW 1: 3D ADVENTURE + TYPING ENCOUNTER SCREEN -->
+    <section id="view-adventure" class="bg-white/95 rounded-3xl shadow-xl border-4 border-indigo-300 p-3 sm:p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-100 pb-2">
+        <div class="flex items-center gap-2.5">
+          <span id="mission-icon" class="text-3xl bg-indigo-100 p-1.5 rounded-2xl">🚀</span>
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="mission-badge" class="bg-indigo-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">World 1 of 9</span>
+              <h2 id="mission-title" class="text-lg sm:text-xl font-bold text-slate-800">Space Adventure</h2>
+            </div>
+            <p id="mission-subtitle" class="text-xs text-slate-500">Explore the world &amp; unlock gates by typing!</p>
+          </div>
+        </div>
+
+        <div id="world-progress-stats" class="flex items-center gap-3">
+          <div class="bg-cyan-50 border-2 border-cyan-200 px-2.5 py-1 rounded-xl flex items-center gap-1 text-xs font-bold text-cyan-800">
+            <span>💎</span>
+            <span id="gem-counter">0 / 3</span>
+          </div>
+          <div class="w-36 sm:w-48">
+            <div class="flex justify-between text-[11px] font-bold text-slate-600 mb-0.5">
+              <span>Gates Cleared</span>
+              <span id="sentence-counter">0 / 6</span>
+            </div>
+            <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden p-0.5">
+              <div id="mission-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="house-header-actions" class="hidden flex flex-wrap items-center gap-2">
+          <div class="bg-amber-50 border-2 border-amber-300 px-3 py-1 rounded-xl flex items-center gap-1.5 text-xs font-bold text-amber-900">
+            <span>⭐</span>
+            <span>Spendable: <span id="house-spendable-stars">0</span></span>
+          </div>
+          <button type="button" onclick="openMirrorModal()" class="btn-3d bg-sky-500 hover:bg-sky-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🪞 Mirror</button>
+          <button type="button" onclick="openShopModal()" class="btn-3d bg-rose-500 hover:bg-rose-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🛒 Shop</button>
+          <button type="button" onclick="openFishingModal()" class="btn-3d bg-cyan-600 hover:bg-cyan-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🎣 Fish</button>
+          <button type="button" onclick="openFarmingModal()" class="btn-3d bg-lime-600 hover:bg-lime-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🌱 Farm</button>
+          <button type="button" id="btn-toggle-decorate" onclick="if (typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('decorate'); openDecorateModal();" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🔨 Decorate</button>
+        </div>
+      </div>
+
+      <!-- THREE.JS 3D VIEWPORT -->
+      <div class="relative w-full rounded-2xl overflow-hidden border-4 border-slate-800 bg-slate-900 shadow-inner">
+        <div id="adventure-3d-container" class="w-full h-[420px] sm:h-[520px] transition-all duration-200"></div>
+        <!-- Floating Navigation Hint (shown only until first movement key or click) -->
+        <div id="floating-nav-hint" class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-20 bg-slate-900/85 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-full border-2 border-amber-300/80 shadow-xl whitespace-nowrap flex items-center gap-2 animate-bounce">
+          <span>🧭</span>
+          <span>Move with <strong>Arrow Keys</strong>, <strong>WASD</strong>, or <strong>click the floor</strong>!</span>
+        </div>
+        <!-- Dramatic Challenger Drop-In Cutscene Banner -->
+        <div id="cutscene-banner" class="hidden pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 z-30 bg-gradient-to-r from-indigo-950/95 via-slate-900/95 to-indigo-950/95 text-white px-6 py-3 rounded-2xl border-4 border-amber-400 shadow-2xl flex items-center gap-3.5 pop-in max-w-[92%]">
+          <span id="cutscene-icon" class="text-4xl sm:text-5xl mascot-float">👽</span>
+          <div class="text-left">
+            <div id="cutscene-title" class="text-base sm:text-xl font-bold text-amber-300 tracking-wide leading-tight">CAPTAIN ZORP HAS ARRIVED!</div>
+            <div id="cutscene-sub" class="text-xs sm:text-sm text-sky-100 font-medium mt-0.5">Get ready for a Friendly Typing Challenge!</div>
+          </div>
+        </div>
+        <!-- Floating Furniture Placement Banner (shown while clicking a spot on the floor) -->
+        <div id="decorate-place-banner" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 z-30 bg-emerald-900/92 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-full border-2 border-emerald-300 shadow-xl flex items-center gap-3 whitespace-nowrap">
+          <span id="decorate-place-text">🔨 Click any glowing green spot on the floor!</span>
+          <button type="button" onclick="openDecorateModal()" class="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-2.5 py-0.5 rounded-full cursor-pointer">↩ Inventory</button>
+        </div>
+      </div>
+
+      <!-- PANEL B: TYPING ENCOUNTER PANEL -->
+      <div id="panel-typing" class="hidden flex flex-col gap-2.5 pop-in">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50 border-2 border-amber-200 rounded-2xl px-3.5 py-1.5">
+          <div class="flex items-center gap-2">
+            <span id="helper-emoji" class="text-xl">🌟</span>
+            <span id="encouragement-text" class="text-xs sm:text-sm font-bold text-amber-900">Type the magic spell to unlock the gate!</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="hidden sm:flex items-center gap-1.5 text-xs font-bold text-slate-500">
+              <span>Speed:</span>
+              <span id="live-sentence-wpm" class="bg-white px-2 py-0.5 rounded-lg border border-slate-200 text-emerald-600">0 WPM</span>
+            </div>
+            <button type="button" onclick="stepBackFromEncounter()" class="bg-white hover:bg-slate-100 text-slate-600 text-xs font-bold px-2.5 py-1 rounded-xl border border-slate-300 cursor-pointer">🚶 Explore (Esc)</button>
+          </div>
+        </div>
+
+        <div id="sentence-box" onclick="focusTypingInput()" class="typing-font bg-slate-50 border-4 border-sky-200 hover:border-sky-400 rounded-2xl p-3 sm:p-4 text-xl sm:text-2xl md:text-3xl text-center leading-relaxed tracking-wide shadow-inner cursor-text min-h-[76px] flex flex-wrap items-center justify-center transition-colors"></div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2.5 text-xs sm:text-sm font-bold">
+          <div class="bg-slate-100 px-3 py-1 rounded-full flex items-center gap-2 text-slate-700">
+            <span>Next Key:</span>
+            <span id="next-key-badge" class="bg-amber-400 text-slate-900 px-2.5 py-0.5 rounded-lg text-sm shadow-sm">A</span>
+          </div>
+          <div id="shift-hint-badge" class="hidden bg-rose-100 border-2 border-rose-300 text-rose-700 px-3 py-1 rounded-full animate-bounce">
+            ⬆️ Hold <strong>SHIFT</strong> + key!
+          </div>
+          <div class="bg-purple-100 text-purple-800 px-3 py-1 rounded-full flex items-center gap-1.5">
+            <span>✋ Finger:</span>
+            <span id="finger-hint-text">Left Pinky</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-200/80 p-2 sm:p-2.5 rounded-2xl border-2 border-slate-300 shadow-inner">
+          <div id="visual-keyboard" class="flex flex-col gap-1 max-w-3xl mx-auto"></div>
+          <div class="flex flex-wrap justify-center gap-2 sm:gap-4 mt-1.5 text-[10px] sm:text-xs font-bold text-slate-600">
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block zone-pinky"></i> Pinky</span>
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block zone-ring"></i> Ring</span>
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block zone-middle"></i> Middle</span>
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block zone-indexL"></i> Left Index</span>
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block zone-indexR"></i> Right Index</span>
+            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block zone-thumb"></i> Thumbs</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL C: FRIENDLY WORLD CHALLENGER PANEL (Docked directly below 3D viewport) -->
+      <div id="panel-challenger" class="hidden flex flex-col gap-2.5 bg-gradient-to-b from-amber-50/90 to-white border-4 border-amber-400 rounded-2xl p-3.5 sm:p-4 pop-in">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span id="challenger-avatar" class="text-3xl bg-white p-1.5 rounded-2xl border-2 border-amber-200 shadow-sm">👽</span>
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-amber-600 leading-none">Friendly Challenger</div>
+              <div id="challenger-name" class="text-base sm:text-lg font-bold text-slate-800 leading-tight">Captain Zorp</div>
+            </div>
+          </div>
+          <div class="flex-1 max-w-xs mx-2 hidden sm:block">
+            <div class="flex justify-between text-[11px] font-bold text-slate-600 mb-0.5">
+              <span>Challenge Progress</span>
+              <span id="challenger-progress-text">0 / 6 words</span>
+            </div>
+            <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden p-0.5">
+              <div id="challenger-progress-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+          <div id="challenger-chances" class="text-sm font-bold text-rose-600 bg-white border-2 border-rose-200 px-3 py-1 rounded-2xl shadow-sm">
+            ❤️❤️❤️❤️❤️❤️
+          </div>
+        </div>
+
+        <div id="challenger-speech" class="bg-indigo-50 border border-indigo-200 rounded-xl px-3.5 py-1.5 text-xs sm:text-sm font-bold text-indigo-900 text-center">
+          "Let's type these themed words together!"
+        </div>
+
+        <div id="challenger-word-box" onclick="focusTypingInput()" class="typing-font bg-white border-4 border-amber-300 rounded-2xl p-3 sm:p-4 text-2xl sm:text-3xl md:text-4xl text-center tracking-wider shadow-inner cursor-text min-h-[76px] flex flex-wrap items-center justify-center"></div>
+
+        <div id="challenger-feedback" class="text-center text-xs font-bold text-slate-500">
+          No timer — type carefully! Every completed word fills the bar.
+        </div>
+
+        <!-- Soft Reset / Victory Actions (hidden during active typing) -->
+        <div id="challenger-result-actions" class="hidden flex flex-wrap gap-2 pt-1">
+          <button id="btn-challenger-primary" onclick="handleChallengerPrimaryAction()" class="btn-3d flex-1 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold py-2.5 px-5 rounded-2xl text-base cursor-pointer">
+            Continue!
+          </button>
+          <button id="btn-challenger-home" onclick="closeChallengerToHouse()" class="hidden btn-3d bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 px-4 rounded-2xl text-sm cursor-pointer">
+            🏠 Admire Trophy at Home
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: BONUS MINIGAME SCREEN -->
+    <section id="view-minigame" class="hidden bg-white/95 rounded-3xl shadow-xl border-4 border-amber-400 p-4 sm:p-6 flex flex-col gap-4 pop-in">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-amber-100 pb-3">
+        <div class="flex items-center gap-3">
+          <span id="mg-icon" class="text-4xl bg-amber-100 p-2 rounded-2xl">🎈</span>
+          <div>
+            <span class="bg-amber-500 text-white text-xs font-bold px-2.5 py-0.5 rounded-full uppercase">End-of-World Reward!</span>
+            <h2 id="mg-title" class="text-xl sm:text-2xl font-bold text-slate-800">Balloon Pop Party</h2>
+            <p id="mg-instructions" class="text-sm text-slate-600">Type the matching letters carefully — no keyboard mashing!</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="bg-purple-100 border-2 border-purple-300 px-3 py-1.5 rounded-2xl text-center">
+            <div class="text-[10px] font-bold uppercase text-purple-700">Combo</div>
+            <div id="mg-combo" class="text-lg font-bold text-purple-800">0 🔥</div>
+          </div>
+          <div class="bg-rose-100 border-2 border-rose-300 px-3 py-1.5 rounded-2xl text-center">
+            <div class="text-[10px] font-bold uppercase text-rose-700">Time Left</div>
+            <div id="mg-timer" class="text-lg font-bold text-rose-800">20s</div>
+          </div>
+          <div class="bg-amber-100 border-2 border-amber-300 px-3 py-1.5 rounded-2xl text-center">
+            <div class="text-[10px] font-bold uppercase text-amber-700">Bonus Stars</div>
+            <div id="mg-score" class="text-lg font-bold text-amber-800">0 ⭐</div>
+          </div>
+          <button onclick="endMinigameEarly()" class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-2 rounded-2xl text-xs sm:text-sm font-bold cursor-pointer">Skip ⏭️</button>
+        </div>
+      </div>
+      <div id="mg-status-bar" class="text-center bg-sky-50 border-2 border-sky-200 py-1.5 px-4 rounded-2xl font-bold text-sm text-sky-800 transition-colors">Aim carefully! 5 accurate hits in a row = +1 Bonus Combo Star! 🌟</div>
+      <div id="minigame-canvas-area" onclick="focusTypingInput()" class="w-full h-[340px] bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-100 border-4 border-sky-300 shadow-inner relative"></div>
+      <div id="mg-word-bar" class="hidden text-center bg-slate-100 py-2 px-4 rounded-2xl font-bold text-base text-slate-700">Type the glowing word on any snack to feed the Dino! 🦖</div>
+    </section>
+
+    <!-- VIEW 3: REWARD MODAL -->
+    <div id="modal-reward" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl border-4 border-amber-400 max-w-md w-full p-6 text-center shadow-2xl pop-in flex flex-col items-center gap-4">
+        <div id="reward-emoji" class="text-6xl mascot-float">🏆</div>
+        <h2 id="reward-title" class="text-2xl sm:text-3xl font-bold text-indigo-700">World Complete!</h2>
+        <p id="reward-message" class="text-slate-600 font-medium">You cleared every gate and reached the Portal!</p>
+        <div class="grid grid-cols-3 gap-2 w-full bg-slate-50 p-3 rounded-2xl border-2 border-slate-100">
+          <div><div class="text-xs font-bold text-slate-400 uppercase">Avg WPM</div><div id="reward-wpm" class="text-xl font-bold text-emerald-600">0</div></div>
+          <div><div class="text-xs font-bold text-slate-400 uppercase">Accuracy</div><div id="reward-acc" class="text-xl font-bold text-sky-600">100%</div></div>
+          <div><div class="text-xs font-bold text-slate-400 uppercase">Stars</div><div id="reward-stars" class="text-xl font-bold text-amber-500">+3 ⭐</div></div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3 w-full mt-2">
+          <button id="btn-reward-primary" onclick="handleRewardPrimaryAction()" class="btn-3d flex-1 bg-gradient-to-r from-emerald-500 to-green-600 text-white font-bold py-3 px-5 rounded-2xl text-lg cursor-pointer">Play Bonus Minigame! 🎮</button>
+          <button id="btn-reward-secondary" onclick="skipToNextMission()" class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-4 rounded-2xl text-sm cursor-pointer">Next World ➡️</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 4: WORLD SELECTOR MODAL -->
+    <div id="modal-missions" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl border-4 border-sky-400 max-w-2xl w-full p-6 shadow-2xl pop-in flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b-2 border-slate-100 pb-3">
+          <h2 class="text-2xl font-bold text-sky-700">🗺️ Choose Your World</h2>
+          <button onclick="closeMissionSelect()" class="bg-slate-100 hover:bg-slate-200 w-9 h-9 rounded-full font-bold text-slate-600 cursor-pointer">✕</button>
+        </div>
+        <div id="mission-list-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-slate-100">
+          <button onclick="confirmResetStats()" id="btn-reset-stats" class="text-xs font-bold text-rose-600 hover:bg-rose-50 px-3 py-2 rounded-xl border border-rose-200 cursor-pointer">🔄 Reset All Progress &amp; WPM</button>
+          <button onclick="closeMissionSelect()" class="btn-3d bg-sky-500 text-white font-bold px-5 py-2 rounded-2xl cursor-pointer">Back to Game</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 4B: HOUSE MIRROR (CHARACTER CUSTOMIZER) MODAL -->
+    <div id="modal-mirror" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl border-4 border-sky-400 max-w-xl w-full p-6 shadow-2xl pop-in flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b-2 border-slate-100 pb-3">
+          <div>
+            <h2 class="text-2xl font-bold text-sky-700">🪞 Magic Mirror</h2>
+            <p class="text-xs text-slate-500">Mix &amp; match your unlocked character head and outfit color!</p>
+          </div>
+          <button onclick="closeMirrorModal()" class="bg-slate-100 hover:bg-slate-200 w-9 h-9 rounded-full font-bold text-slate-600 cursor-pointer">✕</button>
+        </div>
+
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">🐾 Character Head</div>
+          <div id="mirror-heads-grid" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">👕 Body Color</div>
+          <div id="mirror-colors-grid" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-slate-100">
+          <button onclick="closeMirrorModal(); openShopModal();" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-xs px-4 py-2 rounded-xl cursor-pointer">🛍️ Unlock More in Shop</button>
+          <button onclick="closeMirrorModal()" class="btn-3d bg-sky-500 text-white font-bold px-5 py-2 rounded-2xl cursor-pointer">Done ✨</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 4C: HOUSE SHOP MODAL -->
+    <div id="modal-shop" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl border-4 border-rose-400 max-w-2xl w-full p-6 shadow-2xl pop-in flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-100 pb-3">
+          <div>
+            <h2 class="text-2xl font-bold text-rose-600">🛍️ House &amp; Style Shop</h2>
+            <p class="text-xs text-slate-500">Spend your ⭐ Stars on furniture, carpets, house expansions, and character styles!</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="bg-amber-100 border-2 border-amber-300 px-3 py-1 rounded-2xl text-sm font-bold text-amber-900">
+              ⭐ <span id="shop-stars-balance">0</span> Stars
+            </div>
+            <button onclick="closeShopModal()" class="bg-slate-100 hover:bg-slate-200 w-9 h-9 rounded-full font-bold text-slate-600 cursor-pointer">✕</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+          <button id="shop-tab-furniture" onclick="setShopTab('furniture')" class="bg-white text-rose-600 shadow-sm font-bold text-xs sm:text-sm py-2 rounded-xl cursor-pointer">🛋️ Furniture</button>
+          <button id="shop-tab-carpets" onclick="setShopTab('carpets')" class="text-slate-600 hover:text-slate-800 font-bold text-xs sm:text-sm py-2 rounded-xl cursor-pointer">🧶 Carpets</button>
+          <button id="shop-tab-house" onclick="setShopTab('house')" class="text-slate-600 hover:text-slate-800 font-bold text-xs sm:text-sm py-2 rounded-xl cursor-pointer">🏗️ Expand</button>
+          <button id="shop-tab-heads" onclick="setShopTab('heads')" class="text-slate-600 hover:text-slate-800 font-bold text-xs sm:text-sm py-2 rounded-xl cursor-pointer">🐾 Heads</button>
+          <button id="shop-tab-colors" onclick="setShopTab('colors')" class="text-slate-600 hover:text-slate-800 font-bold text-xs sm:text-sm py-2 rounded-xl cursor-pointer">👕 Colors</button>
+        </div>
+
+        <div id="shop-items-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+        <div class="flex justify-end pt-2 border-t-2 border-slate-100">
+          <button onclick="closeShopModal()" class="btn-3d bg-rose-500 text-white font-bold px-5 py-2 rounded-2xl cursor-pointer">Back to House 🏠</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 4D: CALM ADAPTIVE FISHING MINIGAME & FISH BOOK MODAL -->
+    <div id="modal-fishing" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl border-4 border-cyan-400 max-w-2xl w-full p-5 sm:p-6 shadow-2xl pop-in flex flex-col gap-4 max-h-[92vh] overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-100 pb-3">
+          <div>
+            <h2 class="text-2xl font-bold text-cyan-700">🎣 Peaceful Pond Fishing</h2>
+            <p class="text-xs text-slate-500">No timer! Type calmly &amp; accurately to boost your Rare Fish chance.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="bg-cyan-50 border-2 border-cyan-300 px-3 py-1 rounded-2xl text-xs sm:text-sm font-bold text-cyan-900">
+              🎣 <span id="fishing-casts-left">10 / 10</span> Left Today
+            </div>
+            <button onclick="closeFishingModal()" class="bg-slate-100 hover:bg-slate-200 w-9 h-9 rounded-full font-bold text-slate-600 cursor-pointer">✕</button>
+          </div>
+        </div>
+
+        <!-- Tabs: Go Fishing / Fish Book -->
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+          <button id="fish-tab-play" onclick="setFishingTab('play')" class="bg-white text-cyan-700 shadow-sm font-bold text-sm py-2 rounded-xl cursor-pointer">🎣 Go Fishing</button>
+          <button id="fish-tab-book" onclick="setFishingTab('book')" class="text-slate-600 hover:text-slate-800 font-bold text-sm py-2 rounded-xl cursor-pointer">📖 Fish Book (<span id="fish-book-count">0 / 24</span>)</button>
+        </div>
+
+        <!-- TAB 1: GO FISHING -->
+        <div id="fish-panel-play" class="flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-sky-50 border-2 border-sky-200 rounded-2xl px-3.5 py-2 text-xs font-bold">
+            <span id="fishing-weak-keys-badge" class="text-sky-800">🌊 Calm Practice Cast</span>
+            <span id="fishing-rare-bonus-badge" class="text-amber-700">✨ Rare Chance: 12%</span>
+          </div>
+
+          <!-- Calm Pond Scene -->
+          <div class="relative rounded-2xl bg-gradient-to-b from-sky-200 via-cyan-200 to-teal-400 border-4 border-cyan-300 p-5 text-center shadow-inner min-h-[168px] flex flex-col items-center justify-center gap-2 overflow-hidden">
+            <div id="fishing-scene-icon" class="text-6xl mascot-float">🎣</div>
+            <div id="fishing-status-title" class="text-lg sm:text-xl font-bold text-slate-800">Ready to cast your line?</div>
+            <div id="fishing-status-sub" class="text-xs sm:text-sm font-medium text-slate-700">Take your time — no rush! Careful typing attracts rarer fish.</div>
+          </div>
+
+          <!-- Active Reeling Typing Area (shown when a fish bites) -->
+          <div id="fishing-typing-area" class="hidden flex flex-col gap-2.5 pop-in">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold px-1">
+              <span id="fishing-fish-rarity-pill" class="px-2.5 py-1 rounded-full bg-slate-200 text-slate-700">Common Bite</span>
+              <span id="fishing-mistakes-left" class="text-rose-600">❤️❤️❤️❤️❤️ 5 mistakes left</span>
+            </div>
+            <div id="fishing-prompt-box" onclick="focusTypingInput()" class="typing-font bg-slate-50 border-4 border-cyan-300 rounded-2xl p-4 text-2xl sm:text-3xl text-center leading-relaxed tracking-wide shadow-inner cursor-text min-h-[76px] flex flex-wrap items-center justify-center"></div>
+            <div id="fishing-feedback" class="text-center text-xs font-bold text-slate-500">Type the letters calmly to reel it in!</div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button id="btn-fishing-cast" onclick="startFishingCast()" class="btn-3d flex-1 bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-600 hover:to-sky-700 text-white font-bold py-3 px-5 rounded-2xl text-base cursor-pointer">
+              🎣 Cast Line!
+            </button>
+            <button onclick="closeFishingModal()" class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-4 rounded-2xl text-sm cursor-pointer">
+              Back to Garden
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB 2: FISH BOOK (CAUGHT LIST) -->
+        <div id="fish-panel-book" class="hidden flex flex-col gap-3">
+          <div id="fish-book-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          <div class="flex justify-end pt-1">
+            <button onclick="setFishingTab('play')" class="btn-3d bg-cyan-500 text-white font-bold px-5 py-2 rounded-2xl text-sm cursor-pointer">🎣 Back to Pond</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 4E: ENLARGED FISH FIELD-GUIDE LIGHTBOX -->
+    <div id="modal-fish-lightbox" onclick="closeFishLightbox()" class="hidden fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-[70] flex items-center justify-center p-4 cursor-pointer">
+      <div onclick="event.stopPropagation()" class="bg-[#fcfaf2] rounded-3xl border-4 border-amber-300 max-w-sm w-full p-5 shadow-2xl pop-in flex flex-col items-center text-center gap-3 cursor-default relative">
+        <button onclick="closeFishLightbox()" class="absolute top-3 right-3 bg-white/90 hover:bg-slate-200 w-9 h-9 rounded-full font-bold text-slate-600 shadow cursor-pointer">✕</button>
+        <img id="fish-lightbox-img" src="" alt="" class="w-64 h-64 sm:w-72 sm:h-72 rounded-2xl object-cover border-4 border-white shadow-md bg-[#fcfaf2]" />
+        <div class="space-y-1">
+          <div class="flex items-center justify-center gap-2">
+            <h3 id="fish-lightbox-name" class="text-xl font-bold text-slate-800">Fish Name</h3>
+            <span id="fish-lightbox-rarity" class="text-xs font-bold px-2.5 py-0.5 rounded-full">Common</span>
+          </div>
+          <p id="fish-lightbox-desc" class="text-sm text-slate-600"></p>
+          <div id="fish-lightbox-meta" class="text-xs font-bold text-cyan-700 pt-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 4F: PEACEFUL 3x3 FARMING MINIGAME & PLANT BOOK MODAL -->
+    <div id="modal-farming" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl border-4 border-lime-500 max-w-2xl w-full p-5 sm:p-6 shadow-2xl pop-in flex flex-col gap-4 max-h-[92vh] overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-100 pb-3">
+          <div>
+            <h2 class="text-2xl font-bold text-emerald-700">🌱 Mystery Seed Garden</h2>
+            <p class="text-xs text-slate-500">Plant free Mystery Seeds! 3 calm steps (Plant → Water → Harvest) to reveal Common, Rare, or 👑 Legendary crops!</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="bg-lime-50 border-2 border-lime-300 px-3 py-1 rounded-2xl text-xs sm:text-sm font-bold text-emerald-900">
+              🌱 <span id="farming-actions-left">15 / 15</span> Actions Today
+            </div>
+            <button onclick="closeFarmingModal()" class="bg-slate-100 hover:bg-slate-200 w-9 h-9 rounded-full font-bold text-slate-600 cursor-pointer">✕</button>
+          </div>
+        </div>
+
+        <!-- Tabs: My 3x3 Farm / Plant Book -->
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl">
+          <button id="farm-tab-play" onclick="setFarmingTab('play')" class="bg-white text-emerald-700 shadow-sm font-bold text-sm py-2 rounded-xl cursor-pointer">🌱 Mystery Garden</button>
+          <button id="farm-tab-book" onclick="setFarmingTab('book')" class="text-slate-600 hover:text-slate-800 font-bold text-sm py-2 rounded-xl cursor-pointer">📖 Plant Book (<span id="plant-book-count">0 / 18</span>)</button>
+        </div>
+
+        <!-- TAB 1: 3x3 FARM PLOT -->
+        <div id="farm-panel-play" class="flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border-2 border-emerald-200 rounded-2xl px-3.5 py-2 text-xs font-bold">
+            <span id="farming-weak-keys-badge" class="text-emerald-800">🌱 Calm Garden Practice</span>
+            <span id="farming-rare-bonus-badge" class="text-amber-700">✨ Rare: 8% • 👑 Legendary: 2.5%</span>
+          </div>
+
+          <!-- Celebratory Harvest Reveal Banner (shown after harvesting a mystery crop!) -->
+          <div id="farm-reveal-banner" class="hidden rounded-2xl bg-gradient-to-r from-lime-100 via-amber-50 to-emerald-100 border-4 border-amber-300 p-4 flex items-center gap-4 pop-in shadow-md">
+            <div id="farm-reveal-icon" class="text-5xl bg-white p-2 rounded-2xl border-2 border-amber-200 shadow-sm shrink-0">🍎</div>
+            <div class="flex-1 min-w-0">
+              <div id="farm-reveal-title" class="text-base sm:text-lg font-bold text-slate-800">Harvested!</div>
+              <div id="farm-reveal-sub" class="text-xs sm:text-sm text-slate-600 mt-0.5">Added to your Plant Book!</div>
+            </div>
+          </div>
+
+          <!-- 3x3 Soil Plot Grid -->
+          <div id="farm-plot-grid" class="grid grid-cols-3 gap-2.5 bg-amber-900/15 p-3 rounded-2xl border-2 border-amber-800/20"></div>
+
+          <div class="flex justify-end pt-1">
+            <button onclick="closeFarmingModal()" class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2.5 px-5 rounded-2xl text-sm cursor-pointer">Back to Garden</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: PLANT BOOK -->
+        <div id="farm-panel-book" class="hidden flex flex-col gap-3">
+          <div id="plant-book-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+          <div class="flex justify-end pt-1">
+            <button onclick="setFarmingTab('play')" class="btn-3d bg-emerald-500 text-white font-bold px-5 py-2 rounded-2xl text-sm cursor-pointer">🌱 Back to Farm</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPACT BOTTOM FARMING TYPING MODAL (keeps the 3D Farm Plot clearly visible above!) -->
+    <div id="modal-farming-typing" class="hidden fixed inset-x-0 bottom-3 sm:bottom-5 z-50 flex justify-center px-4 pointer-events-none">
+      <div id="farming-typing-area" class="pointer-events-auto flex flex-col gap-2 bg-lime-50/95 backdrop-blur-sm border-4 border-lime-500 rounded-3xl max-w-2xl w-full p-4 shadow-2xl pop-in">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+          <span id="farming-action-pill" class="px-3 py-1 rounded-full bg-emerald-600 text-white">🌱 Planting...</span>
+          <div class="flex items-center gap-2">
+            <span id="farming-mistakes-left" class="text-rose-600">❤️❤️❤️❤️❤️ 5 mistakes left</span>
+            <button type="button" onclick="cancelFarmingAction()" class="bg-white hover:bg-slate-100 text-slate-600 px-2.5 py-1 rounded-lg border border-slate-300 cursor-pointer">Cancel</button>
+          </div>
+        </div>
+        <div id="farming-prompt-box" onclick="focusTypingInput()" class="typing-font bg-white border-2 border-lime-300 rounded-2xl p-3 text-2xl sm:text-3xl text-center leading-relaxed tracking-wide shadow-inner cursor-text min-h-[64px] flex flex-wrap items-center justify-center"></div>
+        <div id="farming-feedback" class="text-center text-xs font-bold text-emerald-800">Type the words calmly to finish!</div>
+      </div>
+    </div>
+
+    <!-- VIEW 4H: HOUSE DECORATE / FURNITURE INVENTORY MODAL -->
+    <div id="modal-decorate" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl border-4 border-emerald-400 max-w-2xl w-full p-5 sm:p-6 shadow-2xl pop-in flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between border-b-2 border-slate-100 pb-3">
+          <div>
+            <h2 class="text-2xl font-bold text-emerald-700">🔨 Decorate Your House</h2>
+            <p class="text-xs text-slate-500">Pick a furniture piece below, then click any glowing green spot on your floor to place it!</p>
+          </div>
+          <button onclick="closeDecorateModal()" class="bg-slate-100 hover:bg-slate-200 w-9 h-9 rounded-full font-bold text-slate-600 cursor-pointer">✕</button>
+        </div>
+
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">🛋️ Your Furniture Inventory</div>
+          <div id="decorate-inventory-row" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100">
+          <div class="text-xs font-bold uppercase tracking-wide text-slate-500 mb-2">🧶 Living Room Carpet Color</div>
+          <div id="decorate-carpets-row" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-slate-100">
+          <button onclick="closeDecorateModal(); openShopModal();" class="bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-xs px-4 py-2 rounded-xl cursor-pointer">🛒 Buy More at Market</button>
+          <button onclick="closeDecorateModal()" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-5 py-2 rounded-2xl cursor-pointer">✅ Done Decorating</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 5: STUDENT LOGIN / ROOM MODAL -->
+    <div id="modal-student-name" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <form onsubmit="submitStudentName(event)" class="bg-white rounded-3xl border-4 border-indigo-400 max-w-md w-full p-6 text-center shadow-2xl pop-in flex flex-col items-center gap-3.5">
+        <img src="./logo.png" alt="GIA Micro Lab Logo" class="h-14 w-auto object-contain mascot-float" />
+        <div class="bg-red-50 border border-red-200 text-red-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">GIA Micro Lab</div>
+        <h2 class="text-2xl font-bold text-indigo-700">Welcome, Adventurer!</h2>
+        <div class="w-full flex items-center gap-2 bg-sky-50 border-2 border-sky-200 rounded-2xl px-3 py-2">
+          <label for="student-room-select" class="text-xs font-bold uppercase tracking-wide text-sky-800 shrink-0">🏫 Classroom:</label>
+          <select id="student-room-select" class="flex-1 bg-white border-2 border-sky-300 focus:border-indigo-500 focus:outline-none rounded-xl px-2.5 py-1.5 text-sm font-bold text-slate-800 cursor-pointer">
+            <option value="class1">class1</option>
+          </select>
+        </div>
+        <input type="text" id="student-name-input" required maxlength="24" placeholder="Your First Name..." oninput="document.getElementById('student-name-error').classList.add('hidden')" class="w-full text-center text-xl font-bold border-4 border-sky-300 focus:border-indigo-500 focus:outline-none rounded-2xl py-2.5 px-4 text-slate-800" />
+        <div id="student-name-error" class="hidden w-full bg-rose-50 border-2 border-rose-300 text-rose-700 text-xs sm:text-sm font-bold px-3 py-2 rounded-xl">
+          That name is unavailable. Please choose another name.
+        </div>
+        <div class="w-full bg-amber-50 border-2 border-amber-200 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-amber-900 flex items-center gap-2 text-left">
+          <span class="text-2xl">🦊</span>
+          <span>You start in your House as a Fox! Visit the <strong>Mirror</strong> &amp; <strong>Market</strong> to unlock new heads, colors, and furniture!</span>
+        </div>
+        <div class="flex gap-2 w-full">
+          <button type="button" id="btn-cancel-switch" onclick="cancelStudentSwitch()" class="hidden btn-3d bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-4 rounded-2xl text-sm cursor-pointer">Cancel</button>
+          <button type="submit" id="btn-student-submit" class="btn-3d flex-1 bg-gradient-to-r from-indigo-500 to-blue-600 text-white font-bold py-3 px-5 rounded-2xl text-lg cursor-pointer">Enter My House! 🏠</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- VIEW 6: CLASS LOCKOUT MODAL -->
+    <div id="modal-server-lock" class="hidden fixed inset-0 bg-slate-900/85 backdrop-blur-md z-[100] flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl border-4 border-rose-400 max-w-md w-full p-8 text-center shadow-2xl pop-in flex flex-col items-center gap-4">
+        <div class="text-6xl animate-bounce">🛑</div>
+        <h2 id="server-lock-title" class="text-2xl sm:text-3xl font-bold text-rose-600">Class Has Ended!</h2>
+        <p id="server-lock-msg" class="text-slate-600 font-medium text-base">Your teacher has paused the game. Awesome job practicing today! 🌟</p>
+        <div class="inline-flex items-center gap-2 bg-rose-50 text-rose-700 text-xs font-bold px-3 py-1.5 rounded-full mt-2">
+          <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+          Waiting for teacher to unlock...
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 7: TOAST NOTIFICATION -->
+    <div id="toast-teacher-reset" class="hidden fixed top-6 left-1/2 -translate-x-1/2 bg-amber-500 text-white font-bold px-6 py-3 rounded-2xl shadow-2xl z-[120] flex items-center gap-3 animate-bounce border-2 border-white text-base">
+      <span id="toast-icon" class="text-2xl">🔄</span>
+      <span id="toast-text">Notification</span>
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'super_typer_3d_experimental_v1';
+
+    let gameState = {
+      missionIndex: 0,
+      sentenceIndex: 0,
+      charIndex: 0,
+      stars: 0,
+      starsSpent: 0,
+      debugBonusStars: 0,
+      completedMissions: [],
+      collectedGems: {},
+      totalWordsTyped: 0,
+      totalTypingSeconds: 0,
+      totalKeystrokes: 0,
+      correctKeystrokes: 0,
+      minigameRotation: 0,
+      soundEnabled: true,
+      studentName: '',
+      characterId: 'fox',
+      equippedHead: 'fox',
+      equippedBodyColor: 'emerald',
+      equippedCarpet: 'cream',
+      ownedHeads: ['fox'],
+      ownedBodyColors: ['emerald'],
+      ownedCarpets: ['cream'],
+      ownedFurniture: ['bed_basic', 'table_basic'],
+      houseLayout: { slot_0: 'bed_basic', slot_1: 'table_basic' },
+      houseLevel: 0,
+      keyMistakes: {},
+      caughtFish: {},
+      fishingDaily: { date: '', castsUsed: 0 },
+      fishingCleanStreak: 0,
+      farmPlots: Array.from({ length: 9 }, () => ({ plantId: null, stage: 0 })),
+      harvestedPlants: {},
+      farmingDaily: { date: '', actionsUsed: 0 },
+      farmingCleanStreak: 0,
+      worldTrophies: [],
+      roomCode: ''
+    };
+
+    let currentZone = 'house'; // 'house' | 'world'
+    let decorateMode = false;
+    let selectedDecorItem = 'bed_basic'; // item id or '' to clear slot
+    let activeShopTab = 'furniture';
+    let hasMovedOnce = false;
+
+    function dismissNavHint() {
+      if (hasMovedOnce) return;
+      hasMovedOnce = true;
+      const hint = document.getElementById('floating-nav-hint');
+      if (hint) hint.classList.add('hidden');
+    }
+
+    let currentSentenceStartTime = null;
+    let sentenceMistakes = 0;
+    let activeMode = 'explore';
+    let pendingRewardAction = null;
+    let resetConfirmPending = false;
+    let encounterGraceUntil = 0;
+    let exploreCooldownUntil = 0;
+
+    let mgInterval = null;
+    let mgSpawnInterval = null;
+    let mgTimeLeft = 20;
+    let mgStarsEarned = 0;
+    let mgCombo = 0;
+    let mgCooldownUntil = 0;
+    let mgEntities = [];
+    let currentMinigameType = 0;
+
+    let sbClient = null;
+    let currentRoomCode = 'class1';
+    let roomRealtimeChannel = null;
+    let isServerLocked = false;
+    let previousActiveMode = 'explore';
+    let resetToastTimeout = null;
+
+    function ensureInventoryDefaults() {
+      if (!Array.isArray(gameState.ownedHeads) || !gameState.ownedHeads.includes('fox')) {
+        gameState.ownedHeads = ['fox'];
+      }
+      if (!Array.isArray(gameState.ownedBodyColors) || !gameState.ownedBodyColors.includes('emerald')) {
+        gameState.ownedBodyColors = ['emerald'];
+      }
+      if (!Array.isArray(gameState.ownedCarpets) || !gameState.ownedCarpets.includes('cream')) {
+        gameState.ownedCarpets = ['cream'];
+      }
+      if (!Array.isArray(gameState.ownedFurniture) || gameState.ownedFurniture.length === 0) {
+        gameState.ownedFurniture = ['bed_basic', 'table_basic'];
+      } else {
+        if (!gameState.ownedFurniture.includes('bed_basic')) gameState.ownedFurniture.push('bed_basic');
+        if (!gameState.ownedFurniture.includes('table_basic')) gameState.ownedFurniture.push('table_basic');
+      }
+      if (!gameState.houseLayout || typeof gameState.houseLayout !== 'object') {
+        gameState.houseLayout = { slot_0: 'bed_basic', slot_1: 'table_basic' };
+      }
+      if (!gameState.ownedHeads.includes(gameState.equippedHead)) gameState.equippedHead = 'fox';
+      if (!gameState.ownedBodyColors.includes(gameState.equippedBodyColor)) gameState.equippedBodyColor = 'emerald';
+      if (!gameState.ownedCarpets.includes(gameState.equippedCarpet)) gameState.equippedCarpet = 'cream';
+      gameState.characterId = gameState.equippedHead;
+      if (typeof gameState.starsSpent !== 'number' || gameState.starsSpent < 0) gameState.starsSpent = 0;
+      if (typeof gameState.houseLevel !== 'number' || gameState.houseLevel < 0) gameState.houseLevel = 0;
+      if (gameState.houseLevel >= HOUSE_UPGRADES.length) gameState.houseLevel = HOUSE_UPGRADES.length - 1;
+      if (!gameState.keyMistakes || typeof gameState.keyMistakes !== 'object') gameState.keyMistakes = {};
+      if (!gameState.caughtFish || typeof gameState.caughtFish !== 'object') gameState.caughtFish = {};
+      if (!gameState.fishingDaily || typeof gameState.fishingDaily !== 'object') gameState.fishingDaily = { date: '', castsUsed: 0 };
+      if (typeof gameState.fishingCleanStreak !== 'number' || gameState.fishingCleanStreak < 0) gameState.fishingCleanStreak = 0;
+      if (!Array.isArray(gameState.farmPlots) || gameState.farmPlots.length !== 9) {
+        gameState.farmPlots = Array.from({ length: 9 }, () => ({ plantId: null, stage: 0 }));
+      }
+      if (!gameState.harvestedPlants || typeof gameState.harvestedPlants !== 'object') gameState.harvestedPlants = {};
+      if (!gameState.farmingDaily || typeof gameState.farmingDaily !== 'object') gameState.farmingDaily = { date: '', actionsUsed: 0 };
+      if (typeof gameState.farmingCleanStreak !== 'number' || gameState.farmingCleanStreak < 0) gameState.farmingCleanStreak = 0;
+      if (!Array.isArray(gameState.worldTrophies)) gameState.worldTrophies = [];
+    }
+
+    const XP_PER_STAR = 10;
+    let lastKnownLevel = null;
+
+    function getLevelInfo(totalStars) {
+      const totalXp = Math.max(0, Math.floor((Number(totalStars) || 0) * XP_PER_STAR));
+      let level = 1;
+      let remainingXp = totalXp;
+      let needed = 100; // Level 1 -> 2: 100 XP (10 stars), then +50 XP per level (150, 200, 250...)
+      while (remainingXp >= needed) {
+        remainingXp -= needed;
+        level++;
+        needed = 100 + (level - 1) * 50;
+      }
+      const pct = Math.min(100, Math.round((remainingXp / needed) * 100));
+      return { level, currentXp: remainingXp, neededXp: needed, totalXp, pct };
+    }
+
+    function getSpendableStars() {
+      return Math.max(0, (Number(gameState.stars) || 0) + (Number(gameState.debugBonusStars) || 0) - (Number(gameState.starsSpent) || 0));
+    }
+
+    function getCurrentCharacter() {
+      const id = gameState.equippedHead || gameState.characterId || 'fox';
+      return CHARACTERS.find(c => c.id === id) || CHARACTERS[0];
+    }
+
+    function getCurrentBodyColor() {
+      const id = gameState.equippedBodyColor || 'emerald';
+      return BODY_COLORS.find(c => c.id === id) || BODY_COLORS[0];
+    }
+
+    function getCurrentCarpetColor() {
+      const id = gameState.equippedCarpet || 'cream';
+      return CARPET_COLORS.find(c => c.id === id) || CARPET_COLORS[0];
+    }
+
+    function renderCharacterPicker() {
+      // Character customization now happens at the House Mirror
+    }
+
+    function loadProgress() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          gameState = { ...gameState, ...parsed };
+          if (!gameState.collectedGems || typeof gameState.collectedGems !== 'object') gameState.collectedGems = {};
+        }
+      } catch (e) {}
+      ensureInventoryDefaults();
+    }
+
+    function saveProgress() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(gameState)); } catch (e) {}
+    }
+
+    function resetLocalProgressKeepUser(newName = '') {
+      gameState = {
+        missionIndex: 0, sentenceIndex: 0, charIndex: 0, stars: 0, starsSpent: 0, debugBonusStars: 0,
+        completedMissions: [], collectedGems: {},
+        totalWordsTyped: 0, totalTypingSeconds: 0, totalKeystrokes: 0, correctKeystrokes: 0,
+        minigameRotation: 0, soundEnabled: gameState.soundEnabled,
+        studentName: newName, characterId: 'fox',
+        equippedHead: 'fox', equippedBodyColor: 'emerald', equippedCarpet: 'cream',
+        ownedHeads: ['fox'], ownedBodyColors: ['emerald'], ownedCarpets: ['cream'],
+        ownedFurniture: ['bed_basic', 'table_basic'],
+        houseLayout: { slot_0: 'bed_basic', slot_1: 'table_basic' },
+        houseLevel: 0,
+        keyMistakes: {},
+        caughtFish: {},
+        fishingDaily: { date: '', castsUsed: 0 },
+        fishingCleanStreak: 0,
+        farmPlots: Array.from({ length: 9 }, () => ({ plantId: null, stage: 0 })),
+        harvestedPlants: {},
+        farmingDaily: { date: '', actionsUsed: 0 },
+        farmingCleanStreak: 0,
+        worldTrophies: [],
+        roomCode: currentRoomCode
+      };
+      lastKnownLevel = 1;
+      currentSentenceStartTime = null;
+    }
+
+    function applyCloudProgress(data) {
+      if (!data) return;
+      const p = (data.progress && typeof data.progress === 'object') ? data.progress : {};
+      if (typeof p.missionIndex === 'number') gameState.missionIndex = p.missionIndex;
+      if (typeof p.sentenceIndex === 'number') gameState.sentenceIndex = p.sentenceIndex;
+      gameState.charIndex = 0;
+      if (Array.isArray(p.completedMissions)) gameState.completedMissions = p.completedMissions;
+      if (p.collectedGems && typeof p.collectedGems === 'object') gameState.collectedGems = p.collectedGems;
+      if (typeof p.totalWordsTyped === 'number') gameState.totalWordsTyped = p.totalWordsTyped;
+      if (typeof p.totalTypingSeconds === 'number') gameState.totalTypingSeconds = p.totalTypingSeconds;
+      if (typeof p.totalKeystrokes === 'number') gameState.totalKeystrokes = p.totalKeystrokes;
+      if (typeof p.correctKeystrokes === 'number') gameState.correctKeystrokes = p.correctKeystrokes;
+      if (typeof p.minigameRotation === 'number') gameState.minigameRotation = p.minigameRotation;
+      if (typeof p.starsSpent === 'number') gameState.starsSpent = p.starsSpent;
+      if (Array.isArray(p.ownedHeads)) gameState.ownedHeads = p.ownedHeads;
+      if (Array.isArray(p.ownedBodyColors)) gameState.ownedBodyColors = p.ownedBodyColors;
+      if (Array.isArray(p.ownedCarpets)) gameState.ownedCarpets = p.ownedCarpets;
+      if (Array.isArray(p.ownedFurniture)) gameState.ownedFurniture = p.ownedFurniture;
+      if (p.houseLayout && typeof p.houseLayout === 'object') gameState.houseLayout = p.houseLayout;
+      if (typeof p.houseLevel === 'number') gameState.houseLevel = p.houseLevel;
+      if (p.keyMistakes && typeof p.keyMistakes === 'object') gameState.keyMistakes = p.keyMistakes;
+      if (p.caughtFish && typeof p.caughtFish === 'object') gameState.caughtFish = p.caughtFish;
+      if (p.fishingDaily && typeof p.fishingDaily === 'object') gameState.fishingDaily = p.fishingDaily;
+      if (typeof p.fishingCleanStreak === 'number') gameState.fishingCleanStreak = p.fishingCleanStreak;
+      if (Array.isArray(p.farmPlots) && p.farmPlots.length === 9) gameState.farmPlots = p.farmPlots;
+      if (p.harvestedPlants && typeof p.harvestedPlants === 'object') gameState.harvestedPlants = p.harvestedPlants;
+      if (p.farmingDaily && typeof p.farmingDaily === 'object') gameState.farmingDaily = p.farmingDaily;
+      if (typeof p.farmingCleanStreak === 'number') gameState.farmingCleanStreak = p.farmingCleanStreak;
+      if (Array.isArray(p.worldTrophies)) gameState.worldTrophies = p.worldTrophies;
+      if (typeof p.equippedHead === 'string') gameState.equippedHead = p.equippedHead;
+      if (typeof p.equippedBodyColor === 'string') gameState.equippedBodyColor = p.equippedBodyColor;
+      if (typeof p.equippedCarpet === 'string') gameState.equippedCarpet = p.equippedCarpet;
+      gameState.stars = Math.max(Number(data.stars) || 0, Number(p.stars) || 0);
+      if (data.name) gameState.studentName = data.name;
+      ensureInventoryDefaults();
+      lastKnownLevel = getLevelInfo(gameState.stars).level;
+    }
+
+    function getRoomCodeFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const fromUrl = (params.get('room') || '').trim();
+      if (fromUrl) return fromUrl;
+      if (gameState.roomCode && String(gameState.roomCode).trim()) return String(gameState.roomCode).trim();
+      return (window.SUPA_CONFIG && window.SUPA_CONFIG.defaultRoom) || 'class1';
+    }
+
+    function isSupabaseConfigured() {
+      return window.supabase && window.SUPA_CONFIG && window.SUPA_CONFIG.url
+        && !window.SUPA_CONFIG.url.includes('YOUR-PROJECT-ID')
+        && window.SUPA_CONFIG.anonKey && !window.SUPA_CONFIG.anonKey.includes('YOUR-SUPABASE-ANON-KEY');
+    }
+
+    async function loadAvailableRooms() {
+      const select = document.getElementById('student-room-select');
+      if (!select) return;
+      const rooms = new Set([currentRoomCode, (window.SUPA_CONFIG && window.SUPA_CONFIG.defaultRoom) || 'class1']);
+      if (sbClient) {
+        try {
+          const { data, error } = await sbClient.from('classroom_state').select('room_code').order('room_code', { ascending: true });
+          if (!error && Array.isArray(data)) {
+            data.forEach(row => { if (row && row.room_code) rooms.add(String(row.room_code).trim()); });
+          }
+        } catch (e) {}
+      }
+      const sorted = [...rooms].filter(Boolean).sort((a, b) => a.localeCompare(b));
+      select.innerHTML = sorted.map(r => `<option value="${r.replace(/"/g, '&quot;')}">${r.replace(/[<>&]/g, '')}</option>`).join('');
+      select.value = currentRoomCode;
+    }
+
+    function openStudentSwitchModal() {
+      clearMovementKeys();
+      previousActiveMode = activeMode === 'modal' ? 'explore' : activeMode;
+      activeMode = 'modal';
+      const input = document.getElementById('student-name-input');
+      if (input) input.value = gameState.studentName || '';
+      renderCharacterPicker();
+      loadAvailableRooms();
+      const cancelBtn = document.getElementById('btn-cancel-switch');
+      if (cancelBtn) cancelBtn.classList.toggle('hidden', !gameState.studentName);
+      document.getElementById('modal-student-name').classList.remove('hidden');
+      if (input) input.focus();
+    }
+
+    function cancelStudentSwitch() {
+      document.getElementById('modal-student-name').classList.add('hidden');
+      activeMode = previousActiveMode || 'explore';
+      if (activeMode === 'typing') focusTypingInput();
+    }
+
+    async function signOutStudent() {
+      clearMovementKeys();
+      const prevName = gameState.studentName;
+      if (prevName && sbClient) { try { await syncScoreToTeacher(); } catch (e) {} }
+      clearInterval(mgInterval); clearInterval(mgSpawnInterval);
+      document.getElementById('view-minigame').classList.add('hidden');
+      document.getElementById('view-adventure').classList.remove('hidden');
+      document.getElementById('modal-missions').classList.add('hidden');
+      document.getElementById('modal-mirror').classList.add('hidden');
+      document.getElementById('modal-shop').classList.add('hidden');
+      document.getElementById('modal-fishing').classList.add('hidden');
+      document.getElementById('modal-fish-lightbox').classList.add('hidden');
+      document.getElementById('modal-farming').classList.add('hidden');
+      document.getElementById('modal-farming-typing').classList.add('hidden');
+      document.getElementById('panel-challenger').classList.add('hidden');
+      document.getElementById('modal-reward').classList.add('hidden');
+      const keepSound = gameState.soundEnabled;
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      resetLocalProgressKeepUser('');
+      gameState.soundEnabled = keepSound;
+      rebuildHeroMesh();
+      enterHouse();
+      updateStatsDisplay();
+      activeMode = 'modal';
+      const input = document.getElementById('student-name-input');
+      if (input) input.value = '';
+      document.getElementById('btn-cancel-switch').classList.add('hidden');
+      renderCharacterPicker();
+      loadAvailableRooms();
+      document.getElementById('modal-student-name').classList.remove('hidden');
+      if (input) input.focus();
+      if (prevName) showToastBanner('👋', `Signed out ${prevName}! Your stars are saved.`, 'bg-sky-600');
+    }
+
+    async function submitStudentName(e) {
+      e.preventDefault();
+      const input = document.getElementById('student-name-input');
+      const roomSelect = document.getElementById('student-room-select');
+      const errEl = document.getElementById('student-name-error');
+      const btn = document.getElementById('btn-student-submit');
+      if (errEl) errEl.classList.add('hidden');
+      const name = input.value.trim();
+      if (!name) return;
+
+      const selectedRoom = (roomSelect && roomSelect.value ? roomSelect.value.trim() : '') || currentRoomCode || 'class1';
+      const isDifferentRoom = selectedRoom !== currentRoomCode;
+      const isDifferentUser = name.toLowerCase() !== (gameState.studentName || '').toLowerCase();
+
+      if (btn) { btn.disabled = true; btn.textContent = 'Checking Name...'; }
+
+      let resumeData = null;
+      if (sbClient) {
+        try {
+          const { data, error } = await sbClient.rpc('resume_student_session', { p_room_code: selectedRoom, p_name: name });
+          if (!error && data) {
+            if (data.blocked) {
+              if (btn) { btn.disabled = false; btn.textContent = 'Enter My House! 🏠'; }
+              if (errEl) {
+                errEl.textContent = 'That name is unavailable. Please choose another name.';
+                errEl.classList.remove('hidden');
+              }
+              playSound('error');
+              if (input) input.select();
+              return;
+            }
+            resumeData = data;
+          }
+        } catch (err) {}
+      }
+
+      if (isDifferentRoom) {
+        currentRoomCode = selectedRoom;
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set('room', currentRoomCode);
+          window.history.replaceState({}, '', url.toString());
+        } catch (err) {}
+        subscribeToRoomRealtime();
+      }
+      if (isDifferentUser || isDifferentRoom) resetLocalProgressKeepUser(name);
+      else gameState.studentName = name;
+      gameState.roomCode = currentRoomCode;
+
+      let restoredMsg = null;
+      if (resumeData) {
+        if (resumeData.reset) {
+          resetLocalProgressKeepUser(name);
+          restoredMsg = { icon: '🔄', text: 'Your teacher reset your score and progress to 0!', bg: 'bg-amber-500' };
+        } else if (resumeData.found) {
+          if (isDifferentUser || isDifferentRoom || (Number(resumeData.stars) || 0) >= gameState.stars) applyCloudProgress(resumeData);
+          if (gameState.stars > 0) restoredMsg = { icon: '🌟', text: `Welcome back, ${gameState.studentName}! Continuing with ${gameState.stars} ⭐!`, bg: 'bg-emerald-600' };
+        }
+      }
+
+      if (btn) { btn.disabled = false; btn.textContent = 'Enter My House! 🏠'; }
+      saveProgress();
+      document.getElementById('modal-student-name').classList.add('hidden');
+      clearInterval(mgInterval); clearInterval(mgSpawnInterval);
+      document.getElementById('view-minigame').classList.add('hidden');
+      document.getElementById('view-adventure').classList.remove('hidden');
+
+      rebuildHeroMesh();
+      enterHouse();
+      updateStatsDisplay();
+      syncScoreToTeacher();
+      if (isDifferentRoom) checkServerStatus();
+      if (restoredMsg) showToastBanner(restoredMsg.icon, restoredMsg.text, restoredMsg.bg);
+    }
+
+    function buildProgressPayload() {
+      return {
+        missionIndex: gameState.missionIndex, sentenceIndex: gameState.sentenceIndex, stars: gameState.stars,
+        starsSpent: gameState.starsSpent,
+        completedMissions: gameState.completedMissions, collectedGems: gameState.collectedGems,
+        totalWordsTyped: gameState.totalWordsTyped, totalTypingSeconds: gameState.totalTypingSeconds,
+        totalKeystrokes: gameState.totalKeystrokes, correctKeystrokes: gameState.correctKeystrokes,
+        minigameRotation: gameState.minigameRotation,
+        equippedHead: gameState.equippedHead, equippedBodyColor: gameState.equippedBodyColor, equippedCarpet: gameState.equippedCarpet,
+        ownedHeads: gameState.ownedHeads, ownedBodyColors: gameState.ownedBodyColors, ownedCarpets: gameState.ownedCarpets,
+        ownedFurniture: gameState.ownedFurniture, houseLayout: gameState.houseLayout, houseLevel: gameState.houseLevel,
+        keyMistakes: gameState.keyMistakes, caughtFish: gameState.caughtFish,
+        fishingDaily: gameState.fishingDaily, fishingCleanStreak: gameState.fishingCleanStreak,
+        farmPlots: gameState.farmPlots, harvestedPlants: gameState.harvestedPlants,
+        farmingDaily: gameState.farmingDaily, farmingCleanStreak: gameState.farmingCleanStreak,
+        worldTrophies: gameState.worldTrophies
+      };
+    }
+
+    function syncScoreToTeacher() {
+      if (!gameState.studentName || !sbClient) return Promise.resolve();
+      const wpm = parseInt(document.getElementById('stat-wpm').textContent, 10) || 0;
+      const accuracy = parseInt(document.getElementById('stat-accuracy').textContent, 10) || 100;
+      const mission = getCurrentMission();
+      return sbClient.rpc('submit_student_score', {
+        p_room_code: currentRoomCode, p_name: gameState.studentName,
+        p_wpm: wpm, p_accuracy: accuracy, p_stars: gameState.stars,
+        p_mission: `${mission.icon} ${mission.title}`, p_progress: buildProgressPayload()
+      }).then(({ data, error }) => {
+        if (!error && data) {
+          if (data.blocked) handleBlockedUsername();
+          else if (data.reset) executeTeacherReset();
+        }
+      }).catch(() => {});
+    }
+
+    function handleBlockedUsername() {
+      clearMovementKeys();
+      clearInterval(mgInterval); clearInterval(mgSpawnInterval);
+      ['view-minigame', 'modal-missions', 'modal-mirror', 'modal-shop', 'modal-fishing', 'modal-fish-lightbox', 'modal-farming', 'modal-farming-typing', 'panel-challenger', 'modal-reward'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+      document.getElementById('view-adventure').classList.remove('hidden');
+      const keepSound = gameState.soundEnabled;
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      resetLocalProgressKeepUser('');
+      gameState.soundEnabled = keepSound;
+      rebuildHeroMesh();
+      enterHouse();
+      updateStatsDisplay();
+      activeMode = 'modal';
+      const input = document.getElementById('student-name-input');
+      if (input) input.value = '';
+      document.getElementById('btn-cancel-switch').classList.add('hidden');
+      const errEl = document.getElementById('student-name-error');
+      if (errEl) {
+        errEl.textContent = 'That name is unavailable. Please choose another name.';
+        errEl.classList.remove('hidden');
+      }
+      document.getElementById('modal-student-name').classList.remove('hidden');
+      if (input) input.focus();
+      playSound('error');
+    }
+
+    function showToastBanner(icon, message, bgClass = 'bg-amber-500') {
+      const toast = document.getElementById('toast-teacher-reset');
+      if (!toast) return;
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-text').textContent = message;
+      toast.className = `fixed top-6 left-1/2 -translate-x-1/2 ${bgClass} text-white font-bold px-6 py-3 rounded-2xl shadow-2xl z-[120] flex items-center gap-3 animate-bounce border-2 border-white text-base`;
+      if (resetToastTimeout) clearTimeout(resetToastTimeout);
+      resetToastTimeout = setTimeout(() => toast.classList.add('hidden'), 4200);
+    }
+
+    function executeTeacherReset() {
+      resetLocalProgressKeepUser(gameState.studentName);
+      clearInterval(mgInterval); clearInterval(mgSpawnInterval);
+      document.getElementById('view-minigame').classList.add('hidden');
+      document.getElementById('view-adventure').classList.remove('hidden');
+      document.getElementById('modal-missions').classList.add('hidden');
+      document.getElementById('modal-mirror').classList.add('hidden');
+      document.getElementById('modal-shop').classList.add('hidden');
+      document.getElementById('modal-reward').classList.add('hidden');
+      saveProgress(); rebuildHeroMesh(); updateStatsDisplay(); enterHouse();
+      playSound('error');
+      showToastBanner('🔄', 'Your teacher reset your score and progress to 0!', 'bg-amber-500');
+    }
+
+    async function subscribeToRoomRealtime() {
+      if (!sbClient) return;
+      if (roomRealtimeChannel) { try { await sbClient.removeChannel(roomRealtimeChannel); } catch (e) {} }
+      roomRealtimeChannel = sbClient
+        .channel(`student-3d-${currentRoomCode}-${Date.now()}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'classroom_state', filter: `room_code=eq.${currentRoomCode}` }, (payload) => {
+          if (payload.new && typeof payload.new.class_active === 'boolean') applyClassLockState(payload.new.class_active);
+        }).subscribe();
+    }
+
+    function initServerHeartbeat() {
+      currentRoomCode = getRoomCodeFromUrl();
+      if (!isSupabaseConfigured()) { loadAvailableRooms(); return; }
+      sbClient = window.supabase.createClient(window.SUPA_CONFIG.url, window.SUPA_CONFIG.anonKey);
+      loadAvailableRooms();
+      subscribeToRoomRealtime();
+      setInterval(checkServerStatus, 3000);
+      checkServerStatus();
+    }
+
+    function applyClassLockState(classActive) {
+      if (classActive === false) lockGameClient("Class Has Paused!", "Your teacher has paused the game. Eyes on the teacher! 👀");
+      else if (isServerLocked) unlockGameClient();
+    }
+
+    async function checkServerStatus() {
+      if (!sbClient) return;
+      try {
+        const { data, error } = await sbClient.rpc('check_student_status', { p_room_code: currentRoomCode, p_name: gameState.studentName || '' });
+        if (error || !data) return;
+        if (data.blocked && gameState.studentName) { handleBlockedUsername(); return; }
+        if (data.reset) executeTeacherReset();
+        applyClassLockState(data.classActive);
+      } catch (e) {}
+    }
+
+    function lockGameClient(title, message) {
+      if (!isServerLocked) previousActiveMode = activeMode === 'locked' ? 'explore' : activeMode;
+      isServerLocked = true; activeMode = 'locked'; clearMovementKeys();
+      document.getElementById('server-lock-title').textContent = title;
+      document.getElementById('server-lock-msg').textContent = message;
+      document.getElementById('modal-server-lock').classList.remove('hidden');
+      if (document.activeElement && typeof document.activeElement.blur === 'function') document.activeElement.blur();
+    }
+
+    function unlockGameClient() {
+      isServerLocked = false;
+      document.getElementById('modal-server-lock').classList.add('hidden');
+      activeMode = previousActiveMode || 'explore';
+      if (activeMode === 'typing') focusTypingInput();
+    }
+
+    // WEB AUDIO SYNTHESIZER
+    let audioCtx = null;
+    function playSound(type) {
+      if (!gameState.soundEnabled) return;
+      try {
+        if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+        if (!audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        if (type === 'click') {
+          osc.type = 'sine'; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(780, now + 0.06);
+          gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.start(now); osc.stop(now + 0.07);
+        } else if (type === 'error') {
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(190, now); osc.frequency.linearRampToValueAtTime(140, now + 0.14);
+          gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.start(now); osc.stop(now + 0.15);
+        } else if (type === 'pop') {
+          osc.type = 'sine'; osc.frequency.setValueAtTime(420, now); osc.frequency.exponentialRampToValueAtTime(1120, now + 0.09);
+          gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.start(now); osc.stop(now + 0.1);
+        } else if (type === 'rumble') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(92, now);
+          osc.frequency.exponentialRampToValueAtTime(48, now + 0.95);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.98);
+          osc.start(now); osc.stop(now + 1.0);
+        } else {
+          const seq = type === 'gem' ? [659.25, 987.77] : type === 'encounter' ? [440, 554.37] : type === 'sentence' ? [523.25, 659.25, 783.99] : [523.25, 659.25, 783.99, 1046.5];
+          seq.forEach((f, i) => {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = type === 'gem' ? 'sine' : 'triangle';
+            o.frequency.setValueAtTime(f, now + i * 0.08);
+            g.gain.setValueAtTime(0.16, now + i * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.25);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.25);
+          });
+        }
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      gameState.soundEnabled = !gameState.soundEnabled;
+      const btn = document.getElementById('btn-sound');
+      btn.textContent = gameState.soundEnabled ? '🔊' : '🔇';
+      btn.blur(); saveProgress();
+      if (gameState.soundEnabled) playSound('click');
+    }
+
+    // MODE & TYPING UI
+    function setMode(mode) {
+      activeMode = mode;
+      const isTyping = mode === 'typing';
+      const isChallenger = mode === 'challenger';
+      document.getElementById('panel-typing').classList.toggle('hidden', !isTyping);
+      document.getElementById('panel-challenger').classList.toggle('hidden', !isChallenger);
+      const viewport = document.getElementById('adventure-3d-container');
+      if (viewport) {
+        viewport.className = (isTyping || isChallenger)
+          ? 'w-full h-[240px] sm:h-[280px] transition-all duration-200'
+          : 'w-full h-[420px] sm:h-[520px] transition-all duration-200';
+      }
+      const navHint = document.getElementById('floating-nav-hint');
+      if (navHint) navHint.classList.toggle('hidden', hasMovedOnce || isTyping || isChallenger);
+      updateExploreBanner();
+      setTimeout(resizeThreeViewport, 50);
+    }
+
+    function enterTypingEncounter() {
+      clearMovementKeys();
+      encounterGraceUntil = Date.now() + 350;
+      playSound('encounter');
+      setMode('typing');
+      renderSentenceCharacters();
+      focusTypingInput();
+    }
+
+    function stepBackFromEncounter() {
+      exploreCooldownUntil = Date.now() + 800;
+      clearMovementKeys();
+      const obj = getActiveObjectiveCenter();
+      const p = worldState.player;
+      const dx = p.x - obj.x, dz = p.z - obj.z;
+      const dist = Math.hypot(dx, dz) || 1;
+      movePlayerWithCornerNudge((dx / dist) * 0.9, (dz / dist) * 0.9);
+      setMode('explore');
+    }
+
+    function getCurrentMission() { return MISSIONS[gameState.missionIndex % MISSIONS.length]; }
+    function normalizeChar(str) { return str.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\u00A0/g, ' '); }
+    function getCurrentSentence() { const m = getCurrentMission(); return normalizeChar(m.sentences[gameState.sentenceIndex % m.sentences.length]); }
+
+    function updateGemCounter() {
+      const collected = gameState.collectedGems[String(getCurrentMission().id)] || [];
+      document.getElementById('gem-counter').textContent = `${collected.length} / ${worldState.gems.length}`;
+    }
+
+    function updateExploreBanner() {
+      // Bottom explore hint panel removed to maximize 3D viewport
+    }
+
+    function renderMissionUI() {
+      const m = getCurrentMission();
+      document.getElementById('mission-icon').textContent = m.icon;
+      document.getElementById('mission-badge').textContent = `World ${m.id + 1} of ${MISSIONS.length}`;
+      document.getElementById('mission-title').textContent = m.title;
+      document.getElementById('mission-subtitle').textContent = m.subtitle;
+      const total = m.sentences.length;
+      const cleared = Math.min(gameState.sentenceIndex, total);
+      document.getElementById('sentence-counter').textContent = `${cleared} / ${total}`;
+      document.getElementById('mission-progress-bar').style.width = `${(cleared / total) * 100}%`;
+      updateGemCounter();
+      updateExploreBanner();
+      if (gameState.sentenceIndex < total) renderSentenceCharacters();
+      updateStatsDisplay();
+    }
+
+    function buildVisualKeyboard() {
+      const kb = document.getElementById('visual-keyboard');
+      kb.innerHTML = '';
+      KEYBOARD_ROWS.forEach(row => {
+        const rDiv = document.createElement('div');
+        rDiv.className = 'flex justify-center gap-1 sm:gap-1.5';
+        row.forEach(item => {
+          const el = document.createElement('div');
+          el.className = `kb-key h-8 sm:h-10 ${item.wide || 'w-7 sm:w-10 md:w-11 text-xs sm:text-base'} ${item.zone}`;
+          el.dataset.key = item.key;
+          el.textContent = item.label || item.key;
+          rDiv.appendChild(el);
+        });
+        kb.appendChild(rDiv);
+      });
+    }
+
+    function renderSentenceCharacters() {
+      const sentence = getCurrentSentence();
+      const box = document.getElementById('sentence-box');
+      box.innerHTML = '';
+      for (let i = 0; i < sentence.length; i++) {
+        const ch = sentence[i];
+        const span = document.createElement('span');
+        span.id = `char-${i}`;
+        span.className = 'char-span' + (ch === ' ' ? ' char-space' : '');
+        span.classList.add(i < gameState.charIndex ? 'char-correct' : i === gameState.charIndex ? 'char-current' : 'char-pending');
+        span.textContent = ch === ' ' ? '\u00A0' : ch;
+        box.appendChild(span);
+      }
+      updateKeyboardHighlight();
+    }
+
+    function updateKeyboardHighlight() {
+      document.querySelectorAll('.kb-key').forEach(k => k.classList.remove('kb-target'));
+      if (gameState.sentenceIndex >= getCurrentMission().sentences.length) return;
+      const sentence = getCurrentSentence();
+      if (gameState.charIndex >= sentence.length) return;
+      const targetChar = sentence[gameState.charIndex];
+      const needsShift = /[A-Z!?]/.test(targetChar);
+      document.getElementById('next-key-badge').textContent = targetChar === ' ' ? 'SPACEBAR' : targetChar;
+      document.getElementById('shift-hint-badge').classList.toggle('hidden', !needsShift);
+      let lookupKey = targetChar === '!' ? '1' : targetChar.toUpperCase();
+      let fingerDesc = 'Index Finger';
+      document.querySelectorAll('.kb-key').forEach(el => {
+        if (el.dataset.key === lookupKey) {
+          el.classList.add('kb-target');
+          KEYBOARD_ROWS.forEach(r => r.forEach(item => { if (item.key === lookupKey) fingerDesc = item.finger; }));
+        }
+        if (needsShift && (el.dataset.key === 'SHIFT_L' || el.dataset.key === 'SHIFT_R')) el.classList.add('kb-target');
+      });
+      document.getElementById('finger-hint-text').textContent = needsShift ? `Shift + ${fingerDesc}` : fingerDesc;
+    }
+
+    function updateStatsDisplay() {
+      const spendable = getSpendableStars();
+      const statStarsEl = document.getElementById('stat-stars');
+      if (statStarsEl) statStarsEl.textContent = spendable;
+      const houseStarsEl = document.getElementById('house-spendable-stars');
+      if (houseStarsEl) houseStarsEl.textContent = spendable;
+      const shopStarsEl = document.getElementById('shop-stars-balance');
+      if (shopStarsEl) shopStarsEl.textContent = spendable;
+
+      // Update Level & Scaling XP Bar (derived from overall earned stars)
+      const lvlInfo = getLevelInfo(gameState.stars);
+      const lvlEl = document.getElementById('stat-level');
+      const xpTextEl = document.getElementById('stat-xp-text');
+      const xpBarEl = document.getElementById('stat-xp-bar');
+      if (lvlEl) lvlEl.textContent = `Lv. ${lvlInfo.level}`;
+      if (xpTextEl) xpTextEl.textContent = `${lvlInfo.currentXp}/${lvlInfo.neededXp} XP`;
+      if (xpBarEl) xpBarEl.style.width = `${lvlInfo.pct}%`;
+
+      if (lastKnownLevel !== null && lvlInfo.level > lastKnownLevel) {
+        playSound('fanfare');
+        if (typeof spawnParticles3D === 'function' && worldState && worldState.player) {
+          spawnParticles3D(worldState.player.x, 1.5, worldState.player.z, 0xc084fc, 24, 7.0);
+          spawnParticles3D(worldState.player.x, 1.8, worldState.player.z, 0xfde047, 18, 6.0);
+        }
+        showToastBanner('🏆', `LEVEL UP! You reached Level ${lvlInfo.level}!`, 'bg-violet-600');
+      }
+      lastKnownLevel = lvlInfo.level;
+      const avgWpm = gameState.totalTypingSeconds > 1 ? Math.round(gameState.totalWordsTyped / (gameState.totalTypingSeconds / 60)) : 0;
+      document.getElementById('stat-wpm').textContent = avgWpm;
+      const acc = gameState.totalKeystrokes > 0 ? Math.round((gameState.correctKeystrokes / gameState.totalKeystrokes) * 100) : 100;
+      document.getElementById('stat-accuracy').textContent = `${acc}%`;
+      document.getElementById('btn-sound').textContent = gameState.soundEnabled ? '🔊' : '🔇';
+      const userBtn = document.getElementById('btn-student-user');
+      const signOutBtn = document.getElementById('btn-student-signout');
+      if (gameState.studentName) {
+        document.getElementById('header-student-name').textContent = gameState.studentName;
+        document.getElementById('header-student-avatar').textContent = getCurrentCharacter().icon;
+        userBtn.classList.remove('hidden'); signOutBtn.classList.remove('hidden');
+      } else {
+        userBtn.classList.add('hidden'); signOutBtn.classList.add('hidden');
+      }
+    }
+
+    function focusTypingInput() {
+      if (('ontouchstart' in window) || (navigator.maxTouchPoints > 0)) {
+        const el = document.getElementById('mobile-capture-input');
+        if (el) el.focus();
+      }
+    }
+
+    function flashKeyPress(key) {
+      const lookup = key === '!' ? '1' : key.toUpperCase();
+      document.querySelectorAll('.kb-key').forEach(el => {
+        if (el.dataset.key === lookup) {
+          el.classList.add('kb-pressed');
+          setTimeout(() => el.classList.remove('kb-pressed'), 120);
+        }
+      });
+    }
+
+    function handleTypingKeypress(rawKey) {
+      if (activeMode !== 'typing' || Date.now() < encounterGraceUntil) return;
+      const sentence = getCurrentSentence();
+      if (gameState.charIndex >= sentence.length) return;
+      if (currentSentenceStartTime === null) currentSentenceStartTime = Date.now();
+      const key = normalizeChar(rawKey);
+      const expected = sentence[gameState.charIndex];
+      gameState.totalKeystrokes++;
+      flashKeyPress(key);
+
+      if (key === expected) {
+        playSound('click');
+        gameState.correctKeystrokes++;
+        gameState.charIndex++;
+        spawnKeySparkToObjective();
+        const cheer = ENCOURAGEMENTS[gameState.charIndex % ENCOURAGEMENTS.length];
+        document.getElementById('helper-emoji').textContent = cheer.emoji;
+        document.getElementById('encouragement-text').textContent = cheer.text;
+        const elapsed = Math.max(1, (Date.now() - currentSentenceStartTime) / 1000);
+        document.getElementById('live-sentence-wpm').textContent = `${Math.round((gameState.charIndex / 5) / (elapsed / 60))} WPM`;
+        if (gameState.charIndex >= sentence.length) completeCurrentSentence(elapsed, sentence.length);
+        else { renderSentenceCharacters(); updateStatsDisplay(); }
+      } else {
+        playSound('error');
+        sentenceMistakes++;
+        recordKeyMistake(expected);
+        const span = document.getElementById(`char-${gameState.charIndex}`);
+        if (span) { span.classList.remove('char-error'); void span.offsetWidth; span.classList.add('char-error'); }
+        document.getElementById('helper-emoji').textContent = "💡";
+        document.getElementById('encouragement-text').textContent = expected === ' ' ? "Oops! Press the big SPACEBAR!" : `Almost! Try pressing "${expected}" next.`;
+        updateStatsDisplay();
+      }
+    }
+
+    function completeCurrentSentence(elapsedSec, charCount) {
+      gameState.totalWordsTyped += (charCount / 5);
+      gameState.totalTypingSeconds += Math.min(elapsedSec, 120);
+      gameState.stars += 2;
+
+      const clearedGateIdx = gameState.sentenceIndex;
+      const clearedTiles = worldState.gates[clearedGateIdx] || [];
+      clearedTiles.forEach(t => {
+        spawnParticles3D(t.x, 1.0, t.z, 0x4ade80, 18, 6.5);
+        spawnParticles3D(t.x, 1.4, t.z, 0xfde047, 10, 5.0);
+      });
+
+      gameState.sentenceIndex++;
+      gameState.charIndex = 0;
+      currentSentenceStartTime = null;
+      sentenceMistakes = 0;
+
+      const m = getCurrentMission();
+      playSound('rumble');
+      if (gameState.sentenceIndex >= m.sentences.length) {
+        playSound('fanfare');
+        spawnParticles3D(worldState.portal.x, 1.4, worldState.portal.z, 0x38bdf8, 24, 7.0);
+        showToastBanner('🌀', 'All Gates Open! Walk into the spinning Portal!', 'bg-sky-600');
+      } else {
+        playSound('sentence');
+        showToastBanner('⭐', '+2 Stars! Gate Unlocked!', 'bg-emerald-600');
+      }
+
+      triggerGateRumble(clearedGateIdx);
+      syncWorldVisualStates();
+      saveProgress(); updateStatsDisplay(); syncScoreToTeacher(); renderMissionUI();
+      exploreCooldownUntil = Date.now() + 450;
+      setMode('explore');
+    }
+
+    function triggerPortalVictory() {
+      if (activeMode !== 'explore') return;
+      clearMovementKeys();
+      const m = getCurrentMission();
+      const ch = WORLD_CHALLENGERS.find(c => c.missionId === m.id) || WORLD_CHALLENGERS[0];
+      if (!gameState.completedMissions.includes(m.id)) gameState.completedMissions.push(m.id);
+      gameState.stars += 5;
+      saveProgress(); updateStatsDisplay(); syncScoreToTeacher();
+      showToastBanner('🌀', `+5 ⭐ Portal Reached! ${ch.name} is dropping in!`, 'bg-indigo-600');
+
+      // Pause player movement and play the dramatic 3D drop-in cutscene!
+      activeMode = 'cutscene';
+      startChallengerCutscene(m.id, () => {
+        startFriendlyChallenger();
+      });
+    }
+
+    function handleRewardPrimaryAction() {
+      document.getElementById('modal-reward').classList.add('hidden');
+      if (pendingRewardAction === 'startChallenger') startFriendlyChallenger();
+      else if (pendingRewardAction === 'startMinigame') launchBonusMinigame();
+      else advanceToNextMission();
+    }
+
+    // ========================================================================
+    // FRIENDLY WORLD CHALLENGER (Replaces End-of-World Minigame; Minigames Kept Below)
+    // ========================================================================
+    let challengerState = {
+      phase: 'idle', // 'idle' | 'active' | 'won' | 'softreset'
+      challenger: null,
+      words: [],
+      wordIndex: 0,
+      charIndex: 0,
+      chancesLeft: 6,
+      maxChances: 6
+    };
+
+    function startFriendlyChallenger() {
+      const m = getCurrentMission();
+      const ch = WORLD_CHALLENGERS.find(c => c.missionId === m.id) || WORLD_CHALLENGERS[0];
+      const shuffled = [...ch.words].sort(() => Math.random() - 0.5).slice(0, 6);
+
+      challengerState = {
+        phase: 'active',
+        challenger: ch,
+        words: shuffled,
+        wordIndex: 0,
+        charIndex: 0,
+        chancesLeft: ch.chances,
+        maxChances: ch.chances
+      };
+
+      document.getElementById('challenger-avatar').textContent = ch.icon;
+      document.getElementById('challenger-name').textContent = ch.name;
+      document.getElementById('challenger-speech').textContent = `"${ch.greeting}"`;
+      document.getElementById('challenger-feedback').textContent = 'No timer — type carefully! Every completed word fills the bar.';
+      document.getElementById('challenger-result-actions').classList.add('hidden');
+      document.getElementById('btn-challenger-home').classList.add('hidden');
+      document.getElementById('challenger-word-box').classList.remove('hidden');
+      setMode('challenger');
+      renderChallengerUI();
+      playSound('encounter');
+      focusTypingInput();
+    }
+
+    function renderChallengerUI() {
+      const total = challengerState.words.length;
+      const done = challengerState.wordIndex;
+      const pct = Math.round((done / total) * 100);
+      document.getElementById('challenger-progress-text').textContent = `${done} / ${total} words`;
+      document.getElementById('challenger-progress-bar').style.width = `${pct}%`;
+
+      const left = Math.max(0, challengerState.chancesLeft);
+      const lost = challengerState.maxChances - left;
+      document.getElementById('challenger-chances').textContent = '❤️'.repeat(left) + '🤍'.repeat(lost);
+
+      const box = document.getElementById('challenger-word-box');
+      box.innerHTML = '';
+      const word = challengerState.words[challengerState.wordIndex] || '';
+      for (let i = 0; i < word.length; i++) {
+        const span = document.createElement('span');
+        span.id = `chal-char-${i}`;
+        span.className = 'char-span';
+        span.classList.add(i < challengerState.charIndex ? 'char-correct' : i === challengerState.charIndex ? 'char-current' : 'char-pending');
+        span.textContent = word[i];
+        box.appendChild(span);
+      }
+    }
+
+    function handleChallengerKeypress(rawKey) {
+      if (activeMode !== 'challenger' || challengerState.phase !== 'active') return;
+      const word = challengerState.words[challengerState.wordIndex] || '';
+      if (challengerState.charIndex >= word.length) return;
+
+      const key = normalizeChar(rawKey).toLowerCase();
+      const expected = word[challengerState.charIndex].toLowerCase();
+      gameState.totalKeystrokes++;
+
+      if (key === expected) {
+        playSound('click');
+        gameState.correctKeystrokes++;
+        challengerState.charIndex++;
+        spawnKeySparkToObjective();
+        if (challengerState.charIndex >= word.length) {
+          challengerState.wordIndex++;
+          challengerState.charIndex = 0;
+          playSound('pop');
+          const ch = challengerState.challenger;
+          spawnParticles3D(worldState.portal.x, 1.6, worldState.portal.z, ch ? ch.trophyColor : 0xfde047, 14, 5.5);
+          if (challengerState.wordIndex >= challengerState.words.length) {
+            winFriendlyChallenger();
+          } else {
+            document.getElementById('challenger-feedback').textContent = `Awesome! Word ${challengerState.wordIndex} complete — keep going!`;
+            renderChallengerUI();
+          }
+        } else {
+          renderChallengerUI();
+        }
+      } else {
+        playSound('error');
+        challengerState.chancesLeft--;
+        recordKeyMistake(expected);
+        if (typeof triggerChallengerMistakeReaction === 'function') triggerChallengerMistakeReaction();
+        const span = document.getElementById(`chal-char-${challengerState.charIndex}`);
+        if (span) { span.classList.remove('char-error'); void span.offsetWidth; span.classList.add('char-error'); }
+        document.getElementById('challenger-feedback').textContent = `Oops! Try pressing "${expected}" carefully.`;
+
+        if (challengerState.chancesLeft <= 0) {
+          softResetFromChallenger();
+        } else {
+          renderChallengerUI();
+        }
+      }
+    }
+
+    function winFriendlyChallenger() {
+      const ch = challengerState.challenger;
+      challengerState.phase = 'won';
+      gameState.stars += ch.rewardStars;
+      const isNewTrophy = !gameState.worldTrophies.includes(ch.missionId);
+      if (isNewTrophy) gameState.worldTrophies.push(ch.missionId);
+
+      playSound('fanfare');
+      spawnParticles3D(worldState.portal.x, 1.5, worldState.portal.z, 0xfde047, 28, 7.5);
+      spawnParticles3D(worldState.portal.x, 1.8, worldState.portal.z, ch.trophyColor, 22, 6.5);
+      saveProgress();
+      updateStatsDisplay();
+      syncScoreToTeacher();
+      renderChallengerUI();
+
+      document.getElementById('challenger-word-box').classList.add('hidden');
+      document.getElementById('challenger-speech').textContent = `"${ch.winLine}"`;
+      document.getElementById('challenger-feedback').innerHTML =
+        `<span class="text-emerald-700 text-sm">🎉 +${ch.rewardStars} ⭐ Spendable Stars${isNewTrophy ? ` • 🏆 New Wall Plaque Unlocked: ${ch.trophyIcon} ${ch.trophyName}!` : ` • ${ch.trophyIcon} ${ch.trophyName} Shines Brighter!`}</span>`;
+      document.getElementById('btn-challenger-primary').textContent = 'Explore Next World! 🗺️';
+      document.getElementById('btn-challenger-home').classList.remove('hidden');
+      document.getElementById('challenger-result-actions').classList.remove('hidden');
+    }
+
+    function softResetFromChallenger() {
+      const ch = challengerState.challenger;
+      challengerState.phase = 'softreset';
+      // Gentle soft reset: step back 2 gates for quick warm-up practice, keeping all stars & XP!
+      gameState.sentenceIndex = Math.max(0, getCurrentMission().sentences.length - 2);
+      gameState.charIndex = 0;
+      currentSentenceStartTime = null;
+      saveProgress();
+      updateStatsDisplay();
+      syncScoreToTeacher();
+      renderChallengerUI();
+
+      document.getElementById('challenger-word-box').classList.add('hidden');
+      document.getElementById('challenger-speech').textContent =
+        `"Great effort! Let's warm up on the last 2 gates and try again — you've got this!"`;
+      document.getElementById('challenger-feedback').textContent = 'Soft Reset: You kept all your stars & XP! Just 2 quick gates to reach the Portal again.';
+      document.getElementById('btn-challenger-primary').textContent = 'Warm Up on Last 2 Gates 💪';
+      document.getElementById('btn-challenger-home').classList.add('hidden');
+      document.getElementById('challenger-result-actions').classList.remove('hidden');
+    }
+
+    function handleChallengerPrimaryAction() {
+      document.getElementById('panel-challenger').classList.add('hidden');
+      if (challengerState.phase === 'softreset') {
+        setMode('explore');
+        initLevelWorld(true);
+        renderMissionUI();
+      } else {
+        advanceToNextMission();
+      }
+    }
+
+    function closeChallengerToHouse() {
+      document.getElementById('panel-challenger').classList.add('hidden');
+      enterHouse();
+      showToastBanner('🏆', 'Check out your new Wall Plaque in the Portal Room!', 'bg-amber-500');
+    }
+
+    function skipToNextMission() {
+      document.getElementById('modal-reward').classList.add('hidden');
+      advanceToNextMission();
+    }
+
+    function advanceToNextMission() {
+      currentZone = 'world';
+      decorateMode = false;
+      gameState.missionIndex = (gameState.missionIndex + 1) % MISSIONS.length;
+      gameState.sentenceIndex = 0; gameState.charIndex = 0; currentSentenceStartTime = null;
+      saveProgress();
+      document.getElementById('view-minigame').classList.add('hidden');
+      document.getElementById('view-adventure').classList.remove('hidden');
+      updateZoneChrome();
+      setMode('explore'); initLevelWorld(true); renderMissionUI(); syncScoreToTeacher();
+    }
+
+    // BONUS MINIGAMES (ANTI-SPAM)
+    function launchBonusMinigame() {
+      activeMode = 'minigame';
+      currentMinigameType = gameState.minigameRotation % MINIGAME_CONFIGS.length;
+      gameState.minigameRotation++; saveProgress();
+      const cfg = MINIGAME_CONFIGS[currentMinigameType];
+      document.getElementById('view-adventure').classList.add('hidden');
+      document.getElementById('view-minigame').classList.remove('hidden');
+      document.getElementById('mg-icon').textContent = cfg.icon;
+      document.getElementById('mg-title').textContent = cfg.title;
+      document.getElementById('mg-instructions').textContent = cfg.instructions;
+      const arena = document.getElementById('minigame-canvas-area');
+      arena.className = `w-full h-[340px] bg-gradient-to-b ${cfg.bgClass} border-4 border-sky-300 shadow-inner relative`;
+      arena.innerHTML = '';
+      const wordBar = document.getElementById('mg-word-bar');
+      if (currentMinigameType === 1) {
+        wordBar.classList.remove('hidden');
+        const dino = document.createElement('div');
+        dino.id = 'mg-dino-mascot';
+        dino.className = 'absolute bottom-2 left-1/2 -translate-x-1/2 text-6xl transition-transform duration-150';
+        dino.textContent = '🦖'; arena.appendChild(dino);
+      } else wordBar.classList.add('hidden');
+
+      mgTimeLeft = 20; mgStarsEarned = 0; mgCombo = 0; mgCooldownUntil = 0; mgEntities = [];
+      updateMinigameHUD(); focusTypingInput(); spawnMinigameEntity();
+
+      mgInterval = setInterval(() => {
+        if (activeMode === 'locked') return;
+        mgTimeLeft--; updateMinigameHUD();
+        if (mgTimeLeft <= 0) finishBonusMinigame();
+      }, 1000);
+
+      let cd = 0;
+      mgSpawnInterval = setInterval(() => {
+        if (activeMode === 'locked') return;
+        cd += 50;
+        if (cd >= (currentMinigameType === 1 ? 2100 : 1150) && mgEntities.length < 5) { spawnMinigameEntity(); cd = 0; }
+        updateMinigameEntities();
+      }, 50);
+    }
+
+    function updateMinigameHUD() {
+      document.getElementById('mg-timer').textContent = `${mgTimeLeft}s`;
+      document.getElementById('mg-score').textContent = `${mgStarsEarned} ⭐`;
+      document.getElementById('mg-combo').textContent = `${mgCombo} 🔥`;
+    }
+
+    function spawnMinigameEntity() {
+      const arena = document.getElementById('minigame-canvas-area');
+      const w = arena.clientWidth || 600;
+      const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      const existing = new Set(mgEntities.map(e => e.text));
+      let char = letters[Math.floor(Math.random() * letters.length)];
+      for (let t = 0; t < 10 && existing.has(char); t++) char = letters[Math.floor(Math.random() * letters.length)];
+
+      if (currentMinigameType === 0) {
+        const colors = ['#ef4444','#3b82f6','#10b981','#f59e0b','#ec4899','#8b5cf6'];
+        const x = 30 + Math.random() * Math.max(100, w - 110);
+        const el = document.createElement('div');
+        el.className = 'balloon-entity'; el.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        el.style.left = `${x}px`; el.style.top = '320px'; el.textContent = char; arena.appendChild(el);
+        mgEntities.push({ type: 'balloon', text: char, typed: '', x, y: 320, speed: 1.5 + Math.random(), el });
+      } else if (currentMinigameType === 1) {
+        const snacks = ['🍎','🍉','🍌','🍓','🥕','🍇','🍪'];
+        const word = DINO_WORDS[Math.floor(Math.random() * DINO_WORDS.length)];
+        const snack = snacks[Math.floor(Math.random() * snacks.length)];
+        const x = 40 + Math.random() * Math.max(120, w - 150);
+        const el = document.createElement('div');
+        el.className = 'falling-snack'; el.style.left = `${x}px`; el.style.top = '-50px';
+        el.innerHTML = `<span class="text-2xl">${snack}</span><span class="tracking-widest text-lg text-slate-800">${word}</span>`;
+        arena.appendChild(el);
+        mgEntities.push({ type: 'snack', text: word, typed: '', snack, x, y: -50, speed: 1.0 + Math.random() * 0.4, el });
+      } else {
+        const x = 40 + Math.random() * Math.max(120, w - 140), y = 30 + Math.random() * 210;
+        const el = document.createElement('div');
+        el.className = 'shooting-star'; el.style.left = `${x}px`; el.style.top = `${y}px`; el.textContent = char; arena.appendChild(el);
+        mgEntities.push({ type: 'star', text: char, typed: '', life: 3400, el });
+      }
+    }
+
+    function updateMinigameEntities() {
+      for (let i = mgEntities.length - 1; i >= 0; i--) {
+        const e = mgEntities[i];
+        if (e.type === 'balloon') { e.y -= e.speed; e.el.style.top = `${e.y}px`; if (e.y < -95) { e.el.remove(); mgEntities.splice(i, 1); } }
+        else if (e.type === 'snack') { e.y += e.speed; e.el.style.top = `${e.y}px`; if (e.y > 265) { e.el.remove(); mgEntities.splice(i, 1); } }
+        else { e.life -= 50; if (e.life <= 0) { e.el.remove(); mgEntities.splice(i, 1); } }
+      }
+    }
+
+    function triggerMinigameSpamPenalty(k) {
+      playSound('error'); mgCombo = 0; mgCooldownUntil = Date.now() + 650; updateMinigameHUD();
+      const arena = document.getElementById('minigame-canvas-area');
+      arena.classList.remove('arena-shake'); void arena.offsetWidth; arena.classList.add('arena-shake');
+      const sb = document.getElementById('mg-status-bar');
+      sb.className = 'text-center bg-rose-100 border-2 border-rose-300 py-1.5 px-4 rounded-2xl font-bold text-sm text-rose-700';
+      sb.textContent = `⏳ "${k}" wasn't on screen! No mashing — wait a moment!`;
+      setTimeout(() => {
+        if (activeMode === 'minigame' && Date.now() >= mgCooldownUntil - 20) {
+          sb.className = 'text-center bg-sky-50 border-2 border-sky-200 py-1.5 px-4 rounded-2xl font-bold text-sm text-sky-800';
+          sb.textContent = 'Aim carefully! 5 accurate hits in a row = +1 Bonus Combo Star! 🌟';
+        }
+      }, 650);
+    }
+
+    function handleMinigameKeypress(rawKey) {
+      if (activeMode !== 'minigame' || Date.now() < mgCooldownUntil) return;
+      const key = rawKey.toUpperCase();
+      if (!/^[A-Z]$/.test(key)) return;
+      if (currentMinigameType === 0 || currentMinigameType === 2) {
+        const idx = mgEntities.findIndex(e => e.text === key);
+        if (idx !== -1) {
+          const hit = mgEntities[idx]; playSound('pop');
+          hit.el.remove(); mgEntities.splice(idx, 1);
+          mgCombo++; mgStarsEarned += 1 + (mgCombo % 5 === 0 ? 1 : 0); updateMinigameHUD();
+        } else triggerMinigameSpamPenalty(key);
+      } else {
+        let target = mgEntities.find(e => e.typed.length > 0 && e.text[e.typed.length] === key) || mgEntities.find(e => e.typed.length === 0 && e.text[0] === key);
+        if (target) {
+          playSound('click'); target.typed += key;
+          target.el.innerHTML = `<span class="text-2xl">${target.snack}</span><span class="tracking-widest text-lg"><span class="text-emerald-600 underline">${target.typed}</span><span class="text-slate-800">${target.text.slice(target.typed.length)}</span></span>`;
+          if (target.typed === target.text) {
+            playSound('pop');
+            const idx = mgEntities.indexOf(target); if (idx !== -1) mgEntities.splice(idx, 1);
+            target.el.remove(); mgCombo++; mgStarsEarned += 2 + (mgCombo % 5 === 0 ? 1 : 0); updateMinigameHUD();
+          }
+        } else triggerMinigameSpamPenalty(key);
+      }
+    }
+
+    function endMinigameEarly() { finishBonusMinigame(); }
+    function finishBonusMinigame() {
+      clearInterval(mgInterval); clearInterval(mgSpawnInterval); mgEntities = [];
+      gameState.stars += mgStarsEarned; saveProgress(); updateStatsDisplay(); syncScoreToTeacher(); playSound('fanfare');
+      activeMode = 'modal';
+      document.getElementById('modal-reward').classList.remove('hidden');
+      document.getElementById('reward-emoji').textContent = "🌟";
+      document.getElementById('reward-title').textContent = "Minigame Awesome!";
+      document.getElementById('reward-message').textContent = `You earned ${mgStarsEarned} bonus stars! Ready for the next world?`;
+      document.getElementById('reward-wpm').textContent = document.getElementById('stat-wpm').textContent;
+      document.getElementById('reward-acc').textContent = document.getElementById('stat-accuracy').textContent;
+      document.getElementById('reward-stars').textContent = `+${mgStarsEarned} ⭐`;
+      document.getElementById('btn-reward-primary').textContent = "Explore Next World! 🗺️";
+      document.getElementById('btn-reward-secondary').classList.add('hidden');
+      pendingRewardAction = 'nextMission';
+    }
+
+    // ========================================================================
+    // STUDENT 3D HOUSE, MIRROR, SHOP & DECORATE MODE
+    // ========================================================================
+    function updateZoneChrome() {
+      const isHouse = currentZone === 'house';
+      document.getElementById('btn-go-home').classList.toggle('hidden', isHouse);
+      document.getElementById('world-progress-stats').classList.toggle('hidden', isHouse);
+      document.getElementById('house-header-actions').classList.toggle('hidden', !isHouse);
+      if (!isHouse) {
+        decorateMode = false;
+        const pb = document.getElementById('decorate-place-banner');
+        if (pb) pb.classList.add('hidden');
+        const dm = document.getElementById('modal-decorate');
+        if (dm) dm.classList.add('hidden');
+      }
+      if (isHouse) {
+        const hCfg = getHouseConfig(gameState.houseLevel);
+        document.getElementById('mission-icon').textContent = hCfg.icon;
+        document.getElementById('mission-badge').textContent = `${hCfg.name} • ${hCfg.maxSlots} Spots`;
+        document.getElementById('mission-title').textContent = gameState.studentName ? `${gameState.studentName}'s House` : 'My House';
+        document.getElementById('mission-subtitle').textContent = 'Left: Garden, Market, Farm & Pond • Center: Living Room & Mirror • Right: World Portal';
+      }
+      updateStatsDisplay();
+    }
+
+    function enterHouse() {
+      clearMovementKeys();
+      clearInterval(mgInterval); clearInterval(mgSpawnInterval);
+      currentZone = 'house';
+      decorateMode = false;
+      const pb = document.getElementById('decorate-place-banner');
+      if (pb) pb.classList.add('hidden');
+      document.getElementById('modal-decorate').classList.add('hidden');
+      document.getElementById('view-minigame').classList.add('hidden');
+      document.getElementById('view-adventure').classList.remove('hidden');
+      document.getElementById('modal-missions').classList.add('hidden');
+      document.getElementById('modal-mirror').classList.add('hidden');
+      document.getElementById('modal-shop').classList.add('hidden');
+      document.getElementById('modal-fishing').classList.add('hidden');
+      document.getElementById('modal-farming').classList.add('hidden');
+      document.getElementById('modal-farming-typing').classList.add('hidden');
+      exploreCooldownUntil = Date.now() + 600;
+      setMode('explore');
+      initHouseWorld();
+      updateZoneChrome();
+    }
+
+    function enterWorldFromHouse(idx) {
+      playSound('encounter');
+      selectMission(idx);
+    }
+
+    function openDecorateModal() {
+      if (currentZone !== 'house') return;
+      clearMovementKeys();
+      decorateMode = false;
+      const pb = document.getElementById('decorate-place-banner');
+      if (pb) pb.classList.add('hidden');
+      activeMode = 'modal';
+      renderDecorateTray();
+      document.getElementById('modal-decorate').classList.remove('hidden');
+      playSound('click');
+    }
+
+    function closeDecorateModal() {
+      decorateMode = false;
+      const pb = document.getElementById('decorate-place-banner');
+      if (pb) pb.classList.add('hidden');
+      document.getElementById('modal-decorate').classList.add('hidden');
+      exploreCooldownUntil = Date.now() + 500;
+      activeMode = 'explore';
+    }
+
+    function selectDecorItem(itemId) {
+      selectedDecorItem = itemId;
+      document.getElementById('modal-decorate').classList.add('hidden');
+      decorateMode = true;
+      activeMode = 'explore';
+      const item = itemId ? FURNITURE_CATALOG.find(f => f.id === itemId) : null;
+      const placeText = document.getElementById('decorate-place-text');
+      if (placeText) {
+        placeText.textContent = item
+          ? `${item.icon} Click a glowing green spot on the floor to place ${item.name}!`
+          : '🧹 Click any glowing green spot on the floor to clear it!';
+      }
+      const pb = document.getElementById('decorate-place-banner');
+      if (pb) pb.classList.remove('hidden');
+      playSound('click');
+    }
+
+    function renderDecorateTray() {
+      const invRow = document.getElementById('decorate-inventory-row');
+      if (!invRow) return;
+      invRow.innerHTML = '';
+
+      // Owned furniture items
+      gameState.ownedFurniture.forEach(itemId => {
+        const item = FURNITURE_CATALOG.find(f => f.id === itemId);
+        if (!item) return;
+        const placedCount = Object.values(gameState.houseLayout || {}).filter(v => v === itemId).length;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectDecorItem(itemId);
+        btn.className = 'p-3 rounded-2xl border-2 border-emerald-200 hover:border-emerald-500 bg-emerald-50/60 hover:bg-emerald-100 text-left cursor-pointer transition-all flex items-center gap-2.5';
+        btn.innerHTML = `
+          <span class="text-2xl bg-white p-1.5 rounded-xl border border-emerald-200 shrink-0">${item.icon}</span>
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-800 truncate">${item.name}</div>
+            <div class="text-[10px] font-bold ${placedCount > 0 ? 'text-emerald-700' : 'text-slate-400'}">${placedCount > 0 ? '✅ Placed (Click to move)' : 'Click to place'}</div>
+          </div>
+        `;
+        invRow.appendChild(btn);
+      });
+
+      // Clear spot option
+      const clearBtn = document.createElement('button');
+      clearBtn.type = 'button';
+      clearBtn.onclick = () => selectDecorItem('');
+      clearBtn.className = 'p-3 rounded-2xl border-2 border-rose-200 hover:border-rose-400 bg-rose-50/70 hover:bg-rose-100 text-left cursor-pointer transition-all flex items-center gap-2.5';
+      clearBtn.innerHTML = `
+        <span class="text-2xl bg-white p-1.5 rounded-xl border border-rose-200 shrink-0">🧹</span>
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-rose-800">Clear a Spot</div>
+          <div class="text-[10px] font-bold text-rose-500">Remove placed item</div>
+        </div>
+      `;
+      invRow.appendChild(clearBtn);
+
+      // Owned carpet color swatches
+      const carpetsRow = document.getElementById('decorate-carpets-row');
+      if (carpetsRow) {
+        carpetsRow.innerHTML = '';
+        gameState.ownedCarpets.forEach(cId => {
+          const cfg = CARPET_COLORS.find(c => c.id === cId);
+          if (!cfg) return;
+          const isEq = gameState.equippedCarpet === cId;
+          const cb = document.createElement('button');
+          cb.type = 'button';
+          cb.onclick = () => equipCarpet(cId);
+          cb.className = `px-3 py-1.5 rounded-xl border-2 text-xs font-bold cursor-pointer flex items-center gap-1.5 transition-all ${
+            isEq ? 'bg-amber-100 border-amber-500 text-amber-900 shadow-sm' : 'bg-white border-slate-200 text-slate-700 hover:bg-amber-50'
+          }`;
+          cb.innerHTML = `<span class="w-4 h-4 rounded-full border border-slate-300 inline-block" style="background:${cfg.swatch}"></span><span>${cfg.name}</span>`;
+          carpetsRow.appendChild(cb);
+        });
+      }
+    }
+
+    let decorateReopenTimer = null;
+
+    function handleHouseSlotClick(slotId) {
+      if (currentZone !== 'house' || !decorateMode) return;
+      if (!gameState.houseLayout) gameState.houseLayout = {};
+      const activeSlots = getActiveHouseSlots(gameState.houseLevel);
+      const slot = activeSlots.find(s => s.id === slotId);
+      if (!slot) return;
+
+      const sx = slot.col * TILE_3D;
+      const sz = slot.row * TILE_3D;
+
+      if (selectedDecorItem === '') {
+        const hadItem = !!gameState.houseLayout[slotId];
+        delete gameState.houseLayout[slotId];
+        playSound('click');
+        if (hadItem) {
+          spawnParticles3D(sx, 0.7, sz, 0xd6d3d1, 16, 4.8);
+          spawnParticles3D(sx, 1.0, sz, 0xfb7185, 10, 4.0);
+        }
+      } else {
+        // Move item if already placed in another slot so each owned piece stays unique
+        Object.keys(gameState.houseLayout).forEach(k => {
+          if (gameState.houseLayout[k] === selectedDecorItem) delete gameState.houseLayout[k];
+        });
+        gameState.houseLayout[slotId] = selectedDecorItem;
+        playSound('pop');
+        spawnParticles3D(sx, 0.8, sz, 0x34d399, 18, 5.2);
+        spawnParticles3D(sx, 1.1, sz, 0xfde047, 12, 4.4);
+      }
+
+      // Hide placement pads & banner immediately so student gets a clear view of the result
+      decorateMode = false;
+      const pb = document.getElementById('decorate-place-banner');
+      if (pb) pb.classList.add('hidden');
+
+      rebuildHouseFurniture();
+      saveProgress();
+      syncScoreToTeacher();
+
+      // Pause briefly so the student can admire the placement/removal particles before reopening inventory
+      if (decorateReopenTimer) clearTimeout(decorateReopenTimer);
+      decorateReopenTimer = setTimeout(() => {
+        decorateReopenTimer = null;
+        if (currentZone === 'house' && activeMode === 'explore') {
+          openDecorateModal();
+        }
+      }, 680);
+    }
+
+    // MIRROR MODAL (CHARACTER CUSTOMIZER)
+    function openMirrorModal() {
+      clearMovementKeys();
+      if (typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('mirror');
+      activeMode = 'modal';
+      renderMirrorModal();
+      document.getElementById('modal-mirror').classList.remove('hidden');
+      playSound('click');
+    }
+
+    function closeMirrorModal() {
+      document.getElementById('modal-mirror').classList.add('hidden');
+      exploreCooldownUntil = Date.now() + 700;
+      activeMode = 'explore';
+    }
+
+    function renderMirrorModal() {
+      const headsGrid = document.getElementById('mirror-heads-grid');
+      const colorsGrid = document.getElementById('mirror-colors-grid');
+      if (!headsGrid || !colorsGrid) return;
+      headsGrid.innerHTML = '';
+      colorsGrid.innerHTML = '';
+
+      CHARACTERS.forEach(c => {
+        const owned = gameState.ownedHeads.includes(c.id);
+        const equipped = gameState.equippedHead === c.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = !owned;
+        btn.onclick = () => equipHead(c.id);
+        btn.className = `p-2.5 rounded-2xl border-2 flex flex-col items-center gap-1 transition-all ${
+          equipped
+            ? 'bg-sky-100 border-sky-500 ring-2 ring-sky-300 shadow-md scale-105 cursor-pointer'
+            : owned
+              ? 'bg-slate-50 hover:bg-sky-50 border-slate-200 cursor-pointer'
+              : 'bg-slate-100 border-slate-200 opacity-55 cursor-not-allowed'
+        }`;
+        btn.innerHTML = `<span class="text-2xl">${owned ? c.icon : '🔒'}</span><span class="text-xs font-bold text-slate-700">${c.name}</span><span class="text-[10px] font-bold ${equipped ? 'text-sky-700' : 'text-slate-400'}">${equipped ? 'Equipped' : (owned ? 'Owned' : c.price + ' ⭐')}</span>`;
+        headsGrid.appendChild(btn);
+      });
+
+      BODY_COLORS.forEach(col => {
+        const owned = gameState.ownedBodyColors.includes(col.id);
+        const equipped = gameState.equippedBodyColor === col.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = !owned;
+        btn.onclick = () => equipBodyColor(col.id);
+        btn.className = `p-2.5 rounded-2xl border-2 flex flex-col items-center gap-1 transition-all ${
+          equipped
+            ? 'bg-amber-100 border-amber-500 ring-2 ring-amber-300 shadow-md scale-105 cursor-pointer'
+            : owned
+              ? 'bg-slate-50 hover:bg-amber-50 border-slate-200 cursor-pointer'
+              : 'bg-slate-100 border-slate-200 opacity-55 cursor-not-allowed'
+        }`;
+        btn.innerHTML = `<span class="w-7 h-7 rounded-full border-2 border-white shadow-sm flex items-center justify-center text-xs" style="background:${col.swatch}">${owned ? '' : '🔒'}</span><span class="text-[11px] font-bold text-slate-700">${col.name}</span><span class="text-[10px] font-bold ${equipped ? 'text-amber-700' : 'text-slate-400'}">${equipped ? 'Equipped' : (owned ? 'Owned' : col.price + ' ⭐')}</span>`;
+        colorsGrid.appendChild(btn);
+      });
+    }
+
+    function equipHead(headId) {
+      if (!gameState.ownedHeads.includes(headId)) return;
+      gameState.equippedHead = headId;
+      gameState.characterId = headId;
+      saveProgress();
+      rebuildHeroMesh();
+      updateStatsDisplay();
+      renderMirrorModal();
+      syncScoreToTeacher();
+      playSound('pop');
+    }
+
+    function equipBodyColor(colorId) {
+      if (!gameState.ownedBodyColors.includes(colorId)) return;
+      gameState.equippedBodyColor = colorId;
+      saveProgress();
+      rebuildHeroMesh();
+      renderMirrorModal();
+      syncScoreToTeacher();
+      playSound('pop');
+    }
+
+    function equipCarpet(carpetId) {
+      if (!gameState.ownedCarpets.includes(carpetId)) return;
+      gameState.equippedCarpet = carpetId;
+      saveProgress();
+      updateHouseCarpetColor();
+      renderDecorateTray();
+      renderShopModal();
+      syncScoreToTeacher();
+      playSound('pop');
+    }
+
+    // SHOP MODAL
+    function openShopModal() {
+      clearMovementKeys();
+      if (typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('shop');
+      activeMode = 'modal';
+      renderShopModal();
+      document.getElementById('modal-shop').classList.remove('hidden');
+      playSound('click');
+    }
+
+    function closeShopModal() {
+      document.getElementById('modal-shop').classList.add('hidden');
+      exploreCooldownUntil = Date.now() + 700;
+      activeMode = 'explore';
+    }
+
+    function setShopTab(tab) {
+      activeShopTab = tab;
+      ['furniture', 'carpets', 'house', 'heads', 'colors'].forEach(t => {
+        const el = document.getElementById(`shop-tab-${t}`);
+        if (!el) return;
+        el.className = t === tab
+          ? 'bg-white text-rose-600 shadow-sm font-bold text-xs sm:text-sm py-2 rounded-xl cursor-pointer'
+          : 'text-slate-600 hover:text-slate-800 font-bold text-xs sm:text-sm py-2 rounded-xl cursor-pointer';
+      });
+      renderShopModal();
+      playSound('click');
+    }
+
+    function renderShopModal() {
+      const grid = document.getElementById('shop-items-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      const balance = getSpendableStars();
+      const balEl = document.getElementById('shop-stars-balance');
+      if (balEl) balEl.textContent = balance;
+
+      if (activeShopTab === 'furniture') {
+        FURNITURE_CATALOG.forEach(item => {
+          const owned = gameState.ownedFurniture.includes(item.id);
+          const canAfford = balance >= item.price;
+          const card = document.createElement('div');
+          card.className = 'p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 flex items-center justify-between gap-3';
+          card.innerHTML = `
+            <div class="flex items-center gap-3">
+              <span class="text-3xl bg-white p-2 rounded-2xl border border-slate-200">${item.icon}</span>
+              <div>
+                <div class="font-bold text-slate-800 text-sm">${item.name}</div>
+                <div class="text-[11px] text-slate-500">${item.desc}</div>
+              </div>
+            </div>
+            ${owned
+              ? '<span class="bg-emerald-100 text-emerald-700 font-bold text-xs px-3 py-1.5 rounded-xl shrink-0">✅ Owned</span>'
+              : `<button onclick="buyShopItem('furniture','${item.id}')" ${canAfford ? '' : 'disabled'} class="btn-3d shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold ${canAfford ? 'bg-amber-400 hover:bg-amber-500 text-slate-900 cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}">⭐ ${item.price}</button>`
+            }
+          `;
+          grid.appendChild(card);
+        });
+      } else if (activeShopTab === 'carpets') {
+        CARPET_COLORS.forEach(cfg => {
+          const owned = gameState.ownedCarpets.includes(cfg.id);
+          const equipped = gameState.equippedCarpet === cfg.id;
+          const canAfford = balance >= cfg.price;
+          const card = document.createElement('div');
+          card.className = 'p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 flex items-center justify-between gap-3';
+          card.innerHTML = `
+            <div class="flex items-center gap-3">
+              <span class="w-11 h-11 rounded-2xl border-4 border-white shadow-sm shrink-0" style="background:${cfg.swatch}"></span>
+              <div>
+                <div class="font-bold text-slate-800 text-sm">${cfg.name} Carpet</div>
+                <div class="text-[11px] text-slate-500">Living room plush carpet color!</div>
+              </div>
+            </div>
+            ${equipped
+              ? '<span class="bg-sky-100 text-sky-700 font-bold text-xs px-3 py-1.5 rounded-xl shrink-0">✨ Active</span>'
+              : owned
+                ? `<button onclick="equipCarpet('${cfg.id}')" class="btn-3d shrink-0 bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">Use</button>`
+                : `<button onclick="buyShopItem('carpets','${cfg.id}')" ${canAfford ? '' : 'disabled'} class="btn-3d shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold ${canAfford ? 'bg-amber-400 hover:bg-amber-500 text-slate-900 cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}">⭐ ${cfg.price}</button>`
+            }
+          `;
+          grid.appendChild(card);
+        });
+      } else if (activeShopTab === 'house') {
+        HOUSE_UPGRADES.forEach(tier => {
+          const isCurrent = gameState.houseLevel === tier.level;
+          const isUnlocked = gameState.houseLevel >= tier.level;
+          const isNext = tier.level === gameState.houseLevel + 1;
+          const canAfford = isNext && balance >= tier.price;
+          const card = document.createElement('div');
+          card.className = `p-3.5 rounded-2xl border-2 flex items-center justify-between gap-3 ${
+            isCurrent ? 'bg-amber-50 border-amber-400 shadow-sm' : 'bg-slate-50 border-slate-200'
+          }`;
+          let actionHtml = '';
+          if (isCurrent) {
+            actionHtml = '<span class="bg-sky-100 text-sky-700 font-bold text-xs px-3 py-1.5 rounded-xl shrink-0">🏠 Current</span>';
+          } else if (isUnlocked) {
+            actionHtml = '<span class="bg-emerald-100 text-emerald-700 font-bold text-xs px-3 py-1.5 rounded-xl shrink-0">✅ Unlocked</span>';
+          } else if (isNext) {
+            actionHtml = `<button onclick="upgradeHouse(${tier.level})" ${canAfford ? '' : 'disabled'} class="btn-3d shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold ${canAfford ? 'bg-amber-400 hover:bg-amber-500 text-slate-900 cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}">🏗️ ⭐ ${tier.price}</button>`;
+          } else {
+            actionHtml = `<span class="bg-slate-200 text-slate-500 font-bold text-[11px] px-2.5 py-1.5 rounded-xl shrink-0">🔒 ⭐ ${tier.price}</span>`;
+          }
+          card.innerHTML = `
+            <div class="flex items-center gap-3">
+              <span class="text-3xl bg-white p-2 rounded-2xl border border-slate-200">${tier.icon}</span>
+              <div>
+                <div class="font-bold text-slate-800 text-sm">${tier.name}</div>
+                <div class="text-[11px] text-slate-500">${tier.desc}</div>
+              </div>
+            </div>
+            ${actionHtml}
+          `;
+          grid.appendChild(card);
+        });
+      } else if (activeShopTab === 'heads') {
+        CHARACTERS.forEach(c => {
+          const owned = gameState.ownedHeads.includes(c.id);
+          const canAfford = balance >= c.price;
+          const card = document.createElement('div');
+          card.className = 'p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 flex items-center justify-between gap-3';
+          card.innerHTML = `
+            <div class="flex items-center gap-3">
+              <span class="text-3xl bg-white p-2 rounded-2xl border border-slate-200">${c.icon}</span>
+              <div>
+                <div class="font-bold text-slate-800 text-sm">${c.name} Head</div>
+                <div class="text-[11px] text-slate-500">Equip anytime at your Mirror!</div>
+              </div>
+            </div>
+            ${owned
+              ? '<span class="bg-emerald-100 text-emerald-700 font-bold text-xs px-3 py-1.5 rounded-xl shrink-0">✅ Owned</span>'
+              : `<button onclick="buyShopItem('heads','${c.id}')" ${canAfford ? '' : 'disabled'} class="btn-3d shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold ${canAfford ? 'bg-amber-400 hover:bg-amber-500 text-slate-900 cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}">⭐ ${c.price}</button>`
+            }
+          `;
+          grid.appendChild(card);
+        });
+      } else {
+        BODY_COLORS.forEach(col => {
+          const owned = gameState.ownedBodyColors.includes(col.id);
+          const canAfford = balance >= col.price;
+          const card = document.createElement('div');
+          card.className = 'p-3.5 rounded-2xl border-2 border-slate-200 bg-slate-50 flex items-center justify-between gap-3';
+          card.innerHTML = `
+            <div class="flex items-center gap-3">
+              <span class="w-11 h-11 rounded-2xl border-2 border-white shadow-sm shrink-0" style="background:${col.swatch}"></span>
+              <div>
+                <div class="font-bold text-slate-800 text-sm">${col.name}</div>
+                <div class="text-[11px] text-slate-500">Outfit body color for your hero!</div>
+              </div>
+            </div>
+            ${owned
+              ? '<span class="bg-emerald-100 text-emerald-700 font-bold text-xs px-3 py-1.5 rounded-xl shrink-0">✅ Owned</span>'
+              : `<button onclick="buyShopItem('colors','${col.id}')" ${canAfford ? '' : 'disabled'} class="btn-3d shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold ${canAfford ? 'bg-amber-400 hover:bg-amber-500 text-slate-900 cursor-pointer' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}">⭐ ${col.price}</button>`
+            }
+          `;
+          grid.appendChild(card);
+        });
+      }
+    }
+
+    function buyShopItem(category, id) {
+      const balance = getSpendableStars();
+      let item = null;
+      if (category === 'furniture') {
+        item = FURNITURE_CATALOG.find(f => f.id === id);
+        if (!item || gameState.ownedFurniture.includes(id) || balance < item.price) return;
+        gameState.starsSpent += item.price;
+        gameState.ownedFurniture.push(id);
+        // Auto-place into the first empty house slot if one is available!
+        const activeSlots = getActiveHouseSlots(gameState.houseLevel);
+        const emptySlot = activeSlots.find(s => !gameState.houseLayout[s.id]);
+        if (emptySlot) {
+          gameState.houseLayout[emptySlot.id] = id;
+          rebuildHouseFurniture();
+        }
+        showToastBanner(item.icon, `Bought ${item.name}! Click Decorate to move it anytime.`, 'bg-emerald-600');
+      } else if (category === 'carpets') {
+        item = CARPET_COLORS.find(c => c.id === id);
+        if (!item || gameState.ownedCarpets.includes(id) || balance < item.price) return;
+        gameState.starsSpent += item.price;
+        gameState.ownedCarpets.push(id);
+        gameState.equippedCarpet = id;
+        updateHouseCarpetColor();
+        renderDecorateTray();
+        showToastBanner('🧶', `Unlocked & laid down ${item.name} Carpet!`, 'bg-amber-600');
+      } else if (category === 'heads') {
+        item = CHARACTERS.find(c => c.id === id);
+        if (!item || gameState.ownedHeads.includes(id) || balance < item.price) return;
+        gameState.starsSpent += item.price;
+        gameState.ownedHeads.push(id);
+        gameState.equippedHead = id;
+        gameState.characterId = id;
+        rebuildHeroMesh();
+        showToastBanner(item.icon, `Unlocked & equipped ${item.name} Head!`, 'bg-sky-600');
+      } else if (category === 'colors') {
+        item = BODY_COLORS.find(c => c.id === id);
+        if (!item || gameState.ownedBodyColors.includes(id) || balance < item.price) return;
+        gameState.starsSpent += item.price;
+        gameState.ownedBodyColors.push(id);
+        gameState.equippedBodyColor = id;
+        rebuildHeroMesh();
+        showToastBanner('👕', `Unlocked & equipped ${item.name}!`, 'bg-indigo-600');
+      }
+
+      playSound('fanfare');
+      saveProgress();
+      updateStatsDisplay();
+      renderShopModal();
+      syncScoreToTeacher();
+    }
+
+    function upgradeHouse(targetLevel) {
+      if (targetLevel !== gameState.houseLevel + 1) return;
+      const tier = HOUSE_UPGRADES.find(t => t.level === targetLevel);
+      if (!tier) return;
+      if (getSpendableStars() < tier.price) return;
+
+      gameState.starsSpent += tier.price;
+      gameState.houseLevel = tier.level;
+      playSound('fanfare');
+      saveProgress();
+      if (currentZone === 'house') {
+        initHouseWorld();
+        updateZoneChrome();
+        spawnParticles3D(worldState.player.x, 1.5, worldState.player.z, 0xfde047, 26, 7.5);
+        spawnParticles3D(worldState.player.x, 1.2, worldState.player.z, 0x34d399, 18, 6.0);
+      }
+      updateStatsDisplay();
+      renderShopModal();
+      renderDecorateTray();
+      syncScoreToTeacher();
+      showToastBanner(tier.icon, `House Expanded to ${tier.name}! ${tier.maxSlots} furniture spots unlocked!`, 'bg-amber-600');
+    }
+
+    // ========================================================================
+    // PEACEFUL ADAPTIVE FISHING MINIGAME (WEAK-KEY TARGETING + FISH BOOK)
+    // ========================================================================
+    let fishingState = {
+      phase: 'idle', // 'idle' | 'reeling' | 'result'
+      fish: null,
+      prompt: '',
+      charIndex: 0,
+      mistakes: 0,
+      maxMistakes: 5,
+      usedWords: [],
+      tab: 'play'
+    };
+
+    function getTodayDateKey() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function ensureFishingDaily() {
+      const today = getTodayDateKey();
+      if (!gameState.fishingDaily || gameState.fishingDaily.date !== today) {
+        gameState.fishingDaily = { date: today, castsUsed: 0 };
+      }
+    }
+
+    function getFishingCastsLeft() {
+      ensureFishingDaily();
+      return Math.max(0, FISHING_MAX_DAILY_CASTS - (Number(gameState.fishingDaily.castsUsed) || 0));
+    }
+
+    function getFishingRareOdds() {
+      // Legendary is strictly locked at 2.5% (cannot be boosted!)
+      // Careful streak gently boosts Rare (8% -> 20% max) and Uncommon (26% -> 34% max)
+      const streak = Math.min(6, Number(gameState.fishingCleanStreak) || 0);
+      const legendaryPct = 2.5;
+      const rarePct = 8 + streak * 2;
+      const uncommonPct = 26 + Math.min(8, Math.round(streak * 1.5));
+      return { legendaryPct, rarePct, uncommonPct, streak };
+    }
+
+    function recordKeyMistake(ch) {
+      if (!ch || typeof ch !== 'string') return;
+      const letter = ch.toLowerCase();
+      if (!/^[a-z]$/.test(letter)) return;
+      if (!gameState.keyMistakes || typeof gameState.keyMistakes !== 'object') gameState.keyMistakes = {};
+      gameState.keyMistakes[letter] = (gameState.keyMistakes[letter] || 0) + 1;
+    }
+
+    function getTopWeakKeys(limit = 5) {
+      const entries = Object.entries(gameState.keyMistakes || {})
+        .filter(([k, v]) => /^[a-z]$/.test(k) && v > 0)
+        .sort((a, b) => b[1] - a[1]);
+      return entries.slice(0, limit).map(([k]) => k);
+    }
+
+    function generateFishingPrompt(wordCount) {
+      const weakKeys = getTopWeakKeys(5);
+      const recent = new Set(fishingState.usedWords.slice(-12));
+
+      // Score words by how many of the student's weak keys they practice
+      const scored = FISHING_WORD_BANK.map(w => {
+        let score = 0;
+        if (weakKeys.length > 0) {
+          for (let i = 0; i < weakKeys.length; i++) {
+            const wk = weakKeys[i];
+            if (w.includes(wk)) score += (weakKeys.length - i) * 2;
+          }
+        }
+        if (recent.has(w)) score -= 6;
+        score += Math.random() * 2.8; // variety tie-breaker
+        return { word: w, score };
+      }).sort((a, b) => b.score - a.score);
+
+      const picked = [];
+      for (const item of scored) {
+        if (!picked.includes(item.word)) {
+          picked.push(item.word);
+          fishingState.usedWords.push(item.word);
+        }
+        if (picked.length >= wordCount) break;
+      }
+      return picked.join(' ');
+    }
+
+    function rollFishingFish() {
+      const { legendaryPct, rarePct, uncommonPct } = getFishingRareOdds();
+      const roll = Math.random() * 100;
+      let rarity = 'common';
+      if (roll < legendaryPct) rarity = 'legendary';
+      else if (roll < legendaryPct + rarePct) rarity = 'rare';
+      else if (roll < legendaryPct + rarePct + uncommonPct) rarity = 'uncommon';
+
+      const pool = FISH_CATALOG.filter(f => f.rarity === rarity);
+      return pool[Math.floor(Math.random() * pool.length)] || FISH_CATALOG[0];
+    }
+
+    function openFishingModal() {
+      clearMovementKeys();
+      if (typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('pond');
+      ensureFishingDaily();
+      activeMode = 'fishing';
+      fishingState.phase = 'idle';
+      fishingState.fish = null;
+      fishingState.prompt = '';
+      fishingState.charIndex = 0;
+      setFishingTab('play');
+      updateFishingHeaderUI();
+      document.getElementById('fishing-typing-area').classList.add('hidden');
+      document.getElementById('fishing-scene-icon').textContent = '🎣';
+      const left = getFishingCastsLeft();
+      document.getElementById('fishing-status-title').textContent = left > 0 ? 'Ready to cast your line?' : 'All 10 casts used today!';
+      document.getElementById('fishing-status-sub').textContent = left > 0
+        ? 'No timer! Type calmly & accurately to boost your Rare Fish chance.'
+        : 'Great fishing today! Check your Fish Book or come back tomorrow for 10 fresh casts.';
+      document.getElementById('modal-fishing').classList.remove('hidden');
+      playSound('click');
+    }
+
+    function closeFishingModal() {
+      document.getElementById('modal-fishing').classList.add('hidden');
+      fishingState.phase = 'idle';
+      exploreCooldownUntil = Date.now() + 700;
+      activeMode = 'explore';
+    }
+
+    function setFishingTab(tab) {
+      fishingState.tab = tab;
+      const isPlay = tab === 'play';
+      document.getElementById('fish-panel-play').classList.toggle('hidden', !isPlay);
+      document.getElementById('fish-panel-book').classList.toggle('hidden', isPlay);
+      document.getElementById('fish-tab-play').className = isPlay
+        ? 'bg-white text-cyan-700 shadow-sm font-bold text-sm py-2 rounded-xl cursor-pointer'
+        : 'text-slate-600 hover:text-slate-800 font-bold text-sm py-2 rounded-xl cursor-pointer';
+      document.getElementById('fish-tab-book').className = !isPlay
+        ? 'bg-white text-cyan-700 shadow-sm font-bold text-sm py-2 rounded-xl cursor-pointer'
+        : 'text-slate-600 hover:text-slate-800 font-bold text-sm py-2 rounded-xl cursor-pointer';
+      if (!isPlay) renderFishBook();
+      else updateFishingHeaderUI();
+    }
+
+    function updateFishingHeaderUI() {
+      const left = getFishingCastsLeft();
+      const castsEl = document.getElementById('fishing-casts-left');
+      if (castsEl) castsEl.textContent = `${left} / ${FISHING_MAX_DAILY_CASTS}`;
+
+      const discovered = Object.keys(gameState.caughtFish || {}).filter(id => (gameState.caughtFish[id]?.count || 0) > 0).length;
+      const bookCountEl = document.getElementById('fish-book-count');
+      if (bookCountEl) bookCountEl.textContent = `${discovered} / ${FISH_CATALOG.length}`;
+
+      const weakKeys = getTopWeakKeys(4);
+      const weakEl = document.getElementById('fishing-weak-keys-badge');
+      if (weakEl) {
+        weakEl.textContent = weakKeys.length > 0
+          ? `🎯 Practicing your tricky keys: ${weakKeys.map(k => k.toUpperCase()).join(', ')}`
+          : '🌊 Calm Practice Cast';
+      }
+
+      const { legendaryPct, rarePct, streak } = getFishingRareOdds();
+      const bonusEl = document.getElementById('fishing-rare-bonus-badge');
+      if (bonusEl) {
+        bonusEl.textContent = streak > 0
+          ? `✨ Streak (${streak}) • Rare: ${rarePct}% • 👑 Legendary: ${legendaryPct}%`
+          : `✨ Rare: ${rarePct}% • 👑 Legendary: ${legendaryPct}%`;
+      }
+
+      const castBtn = document.getElementById('btn-fishing-cast');
+      if (castBtn) {
+        if (fishingState.phase === 'reeling') {
+          castBtn.disabled = true;
+          castBtn.textContent = '🐟 Reeling in... Type the words above!';
+          castBtn.className = 'btn-3d flex-1 bg-slate-200 text-slate-500 font-bold py-3 px-5 rounded-2xl text-base cursor-not-allowed';
+        } else if (left <= 0) {
+          castBtn.disabled = true;
+          castBtn.textContent = '🌙 Out of Casts for Today (10/10)';
+          castBtn.className = 'btn-3d flex-1 bg-slate-200 text-slate-400 font-bold py-3 px-5 rounded-2xl text-base cursor-not-allowed';
+        } else {
+          castBtn.disabled = false;
+          castBtn.textContent = `🎣 Cast Line! (${left} left)`;
+          castBtn.className = 'btn-3d flex-1 bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-600 hover:to-sky-700 text-white font-bold py-3 px-5 rounded-2xl text-base cursor-pointer';
+        }
+      }
+    }
+
+    function startFishingCast() {
+      if (fishingState.phase === 'reeling') return;
+      ensureFishingDaily();
+      if (getFishingCastsLeft() <= 0) {
+        updateFishingHeaderUI();
+        return;
+      }
+
+      gameState.fishingDaily.castsUsed += 1;
+      const fish = rollFishingFish();
+      const rCfg = FISHING_RARITY_CONFIG[fish.rarity];
+      const prompt = generateFishingPrompt(rCfg.wordCount);
+
+      fishingState.phase = 'reeling';
+      fishingState.fish = fish;
+      fishingState.prompt = prompt;
+      fishingState.charIndex = 0;
+      fishingState.mistakes = 0;
+      fishingState.maxMistakes = rCfg.maxMistakes;
+
+      playSound('encounter');
+      saveProgress();
+      syncScoreToTeacher();
+      updateFishingHeaderUI();
+
+      document.getElementById('fishing-scene-icon').textContent = fish.rarity === 'legendary' ? '🌟' : '🫧';
+      document.getElementById('fishing-status-title').textContent = fish.rarity === 'legendary'
+        ? '👑 A LEGENDARY creature is on the line!!'
+        : `A ${rCfg.label} fish is nibbling!`;
+      document.getElementById('fishing-status-sub').textContent = fish.rarity === 'legendary'
+        ? 'Stay calm & type super carefully — only 2 mistakes allowed!'
+        : 'Type calmly — no timer! Keep mistakes low to reel it in.';
+
+      const pill = document.getElementById('fishing-fish-rarity-pill');
+      pill.textContent = `${rCfg.label} Bite • ${rCfg.wordCount} words`;
+      pill.className = `px-2.5 py-1 rounded-full font-bold ${rCfg.badgeClass}`;
+
+      document.getElementById('fishing-typing-area').classList.remove('hidden');
+      document.getElementById('fishing-feedback').textContent = 'Type the highlighted letter carefully!';
+      renderFishingPrompt();
+      focusTypingInput();
+    }
+
+    function renderFishingPrompt() {
+      const box = document.getElementById('fishing-prompt-box');
+      if (!box) return;
+      box.innerHTML = '';
+      const text = fishingState.prompt;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const span = document.createElement('span');
+        span.id = `fish-char-${i}`;
+        span.className = 'char-span' + (ch === ' ' ? ' char-space' : '');
+        span.classList.add(i < fishingState.charIndex ? 'char-correct' : i === fishingState.charIndex ? 'char-current' : 'char-pending');
+        span.textContent = ch === ' ' ? '\u00A0' : ch;
+        box.appendChild(span);
+      }
+
+      const rem = Math.max(0, fishingState.maxMistakes - fishingState.mistakes);
+      const hearts = '❤️'.repeat(rem) + '🤍'.repeat(fishingState.mistakes);
+      document.getElementById('fishing-mistakes-left').textContent = `${hearts} ${rem} mistake${rem === 1 ? '' : 's'} left`;
+    }
+
+    function handleFishingKeypress(rawKey) {
+      if (activeMode !== 'fishing' || fishingState.phase !== 'reeling') return;
+      const text = fishingState.prompt;
+      if (fishingState.charIndex >= text.length) return;
+
+      const key = normalizeChar(rawKey).toLowerCase();
+      const expected = text[fishingState.charIndex].toLowerCase();
+      gameState.totalKeystrokes++;
+
+      if (key === expected) {
+        playSound('click');
+        gameState.correctKeystrokes++;
+        fishingState.charIndex++;
+        document.getElementById('fishing-feedback').textContent = 'Nice and steady! Keep going...';
+        if (fishingState.charIndex >= text.length) {
+          completeFishingCatch();
+        } else {
+          renderFishingPrompt();
+        }
+      } else {
+        playSound('error');
+        fishingState.mistakes++;
+        recordKeyMistake(expected);
+        const span = document.getElementById(`fish-char-${fishingState.charIndex}`);
+        if (span) { span.classList.remove('char-error'); void span.offsetWidth; span.classList.add('char-error'); }
+        document.getElementById('fishing-feedback').textContent = expected === ' '
+          ? 'Oops! Press SPACEBAR between words.'
+          : `Careful! Next letter is "${expected}".`;
+
+        if (fishingState.mistakes >= fishingState.maxMistakes) {
+          // Fish slips away gently
+          fishingState.phase = 'result';
+          gameState.fishingCleanStreak = 0;
+          saveProgress();
+          updateStatsDisplay();
+          document.getElementById('fishing-typing-area').classList.add('hidden');
+          document.getElementById('fishing-scene-icon').textContent = '💦';
+          document.getElementById('fishing-status-title').textContent = 'Splash! The fish slipped away.';
+          document.getElementById('fishing-status-sub').textContent = 'No worries! Take a deep breath and try another calm cast.';
+          updateFishingHeaderUI();
+          syncScoreToTeacher();
+        } else {
+          renderFishingPrompt();
+        }
+      }
+    }
+
+    function completeFishingCatch() {
+      const fish = fishingState.fish;
+      const isPerfect = fishingState.mistakes === 0;
+      const isCareful = fishingState.mistakes <= 1;
+      const bonusStar = isPerfect ? 1 : 0;
+      const totalReward = fish.stars + bonusStar;
+
+      fishingState.phase = 'result';
+      gameState.stars += totalReward;
+      gameState.fishingCleanStreak = isCareful ? (gameState.fishingCleanStreak || 0) + 1 : 0;
+
+      if (!gameState.caughtFish[fish.id]) {
+        gameState.caughtFish[fish.id] = { count: 0, bestClean: false, firstCaught: getTodayDateKey() };
+      }
+      const isNewDiscovery = gameState.caughtFish[fish.id].count === 0;
+      gameState.caughtFish[fish.id].count += 1;
+      if (isPerfect) gameState.caughtFish[fish.id].bestClean = true;
+
+      playSound(fish.rarity === 'legendary' || fish.rarity === 'rare' ? 'fanfare' : 'sentence');
+      saveProgress();
+      updateStatsDisplay();
+      syncScoreToTeacher();
+
+      document.getElementById('fishing-typing-area').classList.add('hidden');
+      const sceneIcon = document.getElementById('fishing-scene-icon');
+      if (fish.image) {
+        sceneIcon.innerHTML = `<img src="${fish.image}" alt="${fish.name}" onclick="openFishLightbox('${fish.id}')" title="Click to enlarge" class="w-28 h-28 rounded-2xl object-cover border-4 ${fish.rarity === 'legendary' ? 'border-fuchsia-400 ring-4 ring-amber-300' : 'border-white'} shadow-lg bg-[#fcfaf2] cursor-pointer hover:scale-105 transition-transform" />`;
+      } else {
+        sceneIcon.textContent = fish.icon;
+      }
+      document.getElementById('fishing-status-title').textContent =
+        `${fish.rarity === 'legendary' ? '👑 LEGENDARY! ' : (isNewDiscovery ? '✨ NEW! ' : '')}Caught ${fish.name}! (+${totalReward} ⭐)`;
+      document.getElementById('fishing-status-sub').textContent =
+        `${fish.desc}${isPerfect ? ' 🌟 Perfect 0-mistake catch (+1 bonus ⭐)!' : ''}`;
+
+      updateFishingHeaderUI();
+      const toastBg = fish.rarity === 'legendary' ? 'bg-fuchsia-600' : (fish.rarity === 'rare' ? 'bg-amber-500' : 'bg-cyan-600');
+      showToastBanner(fish.icon, `${fish.rarity === 'legendary' ? '👑 LEGENDARY! ' : ''}Caught ${fish.name}! +${totalReward} ⭐`, toastBg);
+    }
+
+    function renderFishBook() {
+      const grid = document.getElementById('fish-book-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      FISH_CATALOG.forEach(fish => {
+        const rec = (gameState.caughtFish || {})[fish.id];
+        const caught = rec && rec.count > 0;
+        const rCfg = FISHING_RARITY_CONFIG[fish.rarity];
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-2xl border-2 flex items-center gap-3 ${
+          caught ? `bg-white ${rCfg.borderClass} shadow-sm` : 'bg-slate-100 border-slate-200 opacity-70'
+        }`;
+        const thumbHtml = caught && fish.image
+          ? `<img src="${fish.image}" alt="${fish.name}" onclick="openFishLightbox('${fish.id}')" title="Click to enlarge" class="w-16 h-16 rounded-2xl object-cover border-2 border-cyan-200 hover:border-cyan-500 bg-[#fcfaf2] shrink-0 shadow-sm cursor-pointer hover:scale-105 transition-transform" />`
+          : `<div class="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shrink-0 ${caught ? 'bg-cyan-50 border border-cyan-200' : 'bg-slate-200 text-slate-400'}">${caught ? fish.icon : '❓'}</div>`;
+        card.innerHTML = `
+          ${thumbHtml}
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-bold text-sm text-slate-800 truncate">${caught ? fish.name : '???'}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${rCfg.badgeClass}">${rCfg.label}</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${caught ? fish.desc : 'Cast your line in the garden pond to discover!'}</div>
+            <div class="text-[11px] font-bold mt-1 flex items-center gap-2 ${caught ? 'text-cyan-700' : 'text-slate-400'}">
+              <span>⭐ ${fish.stars}</span>
+              ${caught ? `<span>• Caught: ${rec.count}</span>` : ''}
+              ${caught && rec.bestClean ? '<span class="text-amber-600">• ✨ Perfect</span>' : ''}
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function openFishLightbox(fishId) {
+      const fish = FISH_CATALOG.find(f => f.id === fishId);
+      if (!fish || !fish.image) return;
+      const rec = (gameState.caughtFish || {})[fish.id];
+      const rCfg = FISHING_RARITY_CONFIG[fish.rarity];
+      document.getElementById('fish-lightbox-img').src = fish.image;
+      document.getElementById('fish-lightbox-img').alt = fish.name;
+      document.getElementById('fish-lightbox-name').textContent = fish.name;
+      const rarEl = document.getElementById('fish-lightbox-rarity');
+      rarEl.textContent = rCfg.label;
+      rarEl.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${rCfg.badgeClass}`;
+      document.getElementById('fish-lightbox-desc').textContent = fish.desc;
+      const count = rec ? rec.count : 0;
+      document.getElementById('fish-lightbox-meta').textContent =
+        `⭐ ${fish.stars} Stars • Caught: ${count}${rec && rec.bestClean ? ' • ✨ Perfect Catch' : ''}`;
+      document.getElementById('modal-fish-lightbox').classList.remove('hidden');
+      playSound('click');
+    }
+
+    function closeFishLightbox() {
+      document.getElementById('modal-fish-lightbox').classList.add('hidden');
+    }
+
+    function openPlantLightbox(plantId) {
+      const plant = PLANT_CATALOG.find(p => p.id === plantId);
+      if (!plant || !plant.image) return;
+      const rec = (gameState.harvestedPlants || {})[plant.id];
+      const rCfg = FISHING_RARITY_CONFIG[plant.rarity];
+      document.getElementById('fish-lightbox-img').src = plant.image;
+      document.getElementById('fish-lightbox-img').alt = plant.name;
+      document.getElementById('fish-lightbox-name').textContent = plant.name;
+      const rarEl = document.getElementById('fish-lightbox-rarity');
+      rarEl.textContent = `${rCfg.label} • ${plant.category}`;
+      rarEl.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${rCfg.badgeClass}`;
+      document.getElementById('fish-lightbox-desc').textContent = plant.desc;
+      const count = rec ? rec.count : 0;
+      document.getElementById('fish-lightbox-meta').textContent =
+        `⭐ ${plant.stars} Stars • Harvested: ${count}${rec && rec.bestClean ? ' • ✨ Perfect Harvest' : ''}`;
+      document.getElementById('modal-fish-lightbox').classList.remove('hidden');
+      playSound('click');
+    }
+
+    // ========================================================================
+    // MYSTERY SEED GACHA FARMING (3-STEP GROWTH + RARITY GLOW + PLANT BOOK)
+    // ========================================================================
+    let farmingState = {
+      phase: 'idle', // 'idle' | 'typing'
+      plotIdx: -1,
+      actionType: '', // 'plant' | 'water' | 'harvest'
+      plantId: null,
+      prompt: '',
+      charIndex: 0,
+      mistakes: 0,
+      maxMistakes: 5,
+      tab: 'play'
+    };
+
+    function ensureFarmingDaily() {
+      const today = getTodayDateKey();
+      if (!gameState.farmingDaily || gameState.farmingDaily.date !== today) {
+        gameState.farmingDaily = { date: today, actionsUsed: 0 };
+      }
+    }
+
+    function getFarmingActionsLeft() {
+      ensureFarmingDaily();
+      return Math.max(0, FARMING_MAX_DAILY_ACTIONS - (Number(gameState.farmingDaily.actionsUsed) || 0));
+    }
+
+    function getFarmingRareOdds() {
+      const streak = Math.min(6, Number(gameState.farmingCleanStreak) || 0);
+      const legendaryPct = 2.5; // Locked at 2.5% just like Fishing!
+      const rarePct = 8 + streak * 2;
+      const uncommonPct = 26 + Math.min(8, Math.round(streak * 1.5));
+      return { legendaryPct, rarePct, uncommonPct, streak };
+    }
+
+    function rollMysteryPlant() {
+      const { legendaryPct, rarePct, uncommonPct } = getFarmingRareOdds();
+      const roll = Math.random() * 100;
+      let rarity = 'common';
+      if (roll < legendaryPct) rarity = 'legendary';
+      else if (roll < legendaryPct + rarePct) rarity = 'rare';
+      else if (roll < legendaryPct + rarePct + uncommonPct) rarity = 'uncommon';
+
+      const pool = PLANT_CATALOG.filter(p => p.rarity === rarity);
+      return pool[Math.floor(Math.random() * pool.length)] || PLANT_CATALOG[0];
+    }
+
+    function openFarmingModal() {
+      clearMovementKeys();
+      if (typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('farm');
+      ensureFarmingDaily();
+      if (farmingState.reopenTimer) { clearTimeout(farmingState.reopenTimer); farmingState.reopenTimer = null; }
+      activeMode = 'farming';
+      farmingState.phase = 'idle';
+      farmingState.plotIdx = -1;
+      document.getElementById('modal-farming-typing').classList.add('hidden');
+      document.getElementById('farm-reveal-banner').classList.add('hidden');
+      setFarmingTab('play');
+      updateFarmingHeaderUI();
+      renderFarmPlotGrid();
+      document.getElementById('modal-farming').classList.remove('hidden');
+      playSound('click');
+    }
+
+    function closeFarmingModal() {
+      if (farmingState.reopenTimer) { clearTimeout(farmingState.reopenTimer); farmingState.reopenTimer = null; }
+      document.getElementById('modal-farming').classList.add('hidden');
+      document.getElementById('modal-farming-typing').classList.add('hidden');
+      farmingState.phase = 'idle';
+      farmingState.plotIdx = -1;
+      exploreCooldownUntil = Date.now() + 700;
+      activeMode = 'explore';
+    }
+
+    function setFarmingTab(tab) {
+      farmingState.tab = tab;
+      const isPlay = tab === 'play';
+      document.getElementById('farm-panel-play').classList.toggle('hidden', !isPlay);
+      document.getElementById('farm-panel-book').classList.toggle('hidden', isPlay);
+      document.getElementById('farm-tab-play').className = isPlay
+        ? 'bg-white text-emerald-700 shadow-sm font-bold text-sm py-2 rounded-xl cursor-pointer'
+        : 'text-slate-600 hover:text-slate-800 font-bold text-sm py-2 rounded-xl cursor-pointer';
+      document.getElementById('farm-tab-book').className = !isPlay
+        ? 'bg-white text-emerald-700 shadow-sm font-bold text-sm py-2 rounded-xl cursor-pointer'
+        : 'text-slate-600 hover:text-slate-800 font-bold text-sm py-2 rounded-xl cursor-pointer';
+      if (!isPlay) renderPlantBook();
+      else {
+        updateFarmingHeaderUI();
+        renderFarmPlotGrid();
+      }
+    }
+
+    function updateFarmingHeaderUI() {
+      const left = getFarmingActionsLeft();
+      const actEl = document.getElementById('farming-actions-left');
+      if (actEl) actEl.textContent = `${left} / ${FARMING_MAX_DAILY_ACTIONS}`;
+
+      const discovered = Object.keys(gameState.harvestedPlants || {}).filter(id => (gameState.harvestedPlants[id]?.count || 0) > 0).length;
+      const bookEl = document.getElementById('plant-book-count');
+      if (bookEl) bookEl.textContent = `${discovered} / ${PLANT_CATALOG.length}`;
+
+      const weakKeys = getTopWeakKeys(4);
+      const weakEl = document.getElementById('farming-weak-keys-badge');
+      if (weakEl) {
+        weakEl.textContent = weakKeys.length > 0
+          ? `🎯 Practicing your tricky keys: ${weakKeys.map(k => k.toUpperCase()).join(', ')}`
+          : '🌱 Calm Garden Practice';
+      }
+
+      const { legendaryPct, rarePct, streak } = getFarmingRareOdds();
+      const bonusEl = document.getElementById('farming-rare-bonus-badge');
+      if (bonusEl) {
+        bonusEl.textContent = streak > 0
+          ? `✨ Streak (${streak}) • Rare: ${rarePct}% • 👑 Legendary: ${legendaryPct}%`
+          : `✨ Rare: ${rarePct}% • 👑 Legendary: ${legendaryPct}%`;
+      }
+    }
+
+    function renderFarmPlotGrid() {
+      const grid = document.getElementById('farm-plot-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      const actionsLeft = getFarmingActionsLeft();
+
+      for (let i = 0; i < 9; i++) {
+        const plot = gameState.farmPlots[i] || { plantId: null, stage: 0 };
+        const plant = plot.plantId ? PLANT_CATALOG.find(p => p.id === plot.plantId) : null;
+        const isActive = farmingState.phase === 'typing' && farmingState.plotIdx === i;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = farmingState.phase === 'typing' || actionsLeft <= 0;
+        btn.onclick = () => startFarmPlotAction(i);
+
+        let icon = '🟫';
+        let title = 'Empty Soil';
+        let actionLabel = '❓ Plant Mystery Seed';
+        let cardClass = 'bg-amber-950/10 hover:bg-amber-900/20 border-amber-800/30';
+
+        if (plant && plot.stage === 1) {
+          icon = '🌱';
+          title = 'Mystery Sprout';
+          actionLabel = '💧 Water & Grow';
+          cardClass = 'bg-emerald-50 hover:bg-emerald-100 border-emerald-300';
+        } else if (plant && plot.stage >= 2) {
+          // Stage 2+: Glowing mystery bud hints its rarity before harvest!
+          const rCfg = FISHING_RARITY_CONFIG[plant.rarity];
+          icon = plant.rarity === 'legendary' ? '🌟' : (plant.rarity === 'rare' ? '✨' : '🎁');
+          title = `${rCfg.label} Mystery!`;
+          actionLabel = '🧺 Harvest Reveal!';
+          cardClass = plant.rarity === 'legendary'
+            ? 'bg-gradient-to-br from-fuchsia-100 via-amber-100 to-violet-100 hover:from-fuchsia-200 border-fuchsia-400 ring-2 ring-amber-300 shadow-lg'
+            : plant.rarity === 'rare'
+              ? 'bg-amber-100 hover:bg-amber-200 border-amber-400 ring-2 ring-amber-300 shadow-md'
+              : 'bg-lime-100 hover:bg-lime-200 border-emerald-400 shadow-sm';
+        }
+
+        if (isActive) cardClass += ' ring-4 ring-lime-500 scale-105';
+        if (actionsLeft <= 0 && !isActive) cardClass += ' opacity-60 cursor-not-allowed';
+        else cardClass += ' cursor-pointer';
+
+        // 2 growth dots (Plant -> Water -> Ready to Harvest)
+        const dots = [1, 2].map(step =>
+          `<span class="w-2.5 h-2.5 rounded-full ${plot.stage >= step ? 'bg-emerald-500' : 'bg-slate-300'}"></span>`
+        ).join('');
+
+        btn.className = `p-3 rounded-2xl border-2 flex flex-col items-center justify-center gap-1 transition-all min-h-[106px] ${cardClass}`;
+        btn.innerHTML = `
+          <span class="text-3xl leading-none">${icon}</span>
+          <span class="text-xs font-bold text-slate-800 leading-tight text-center">${title}</span>
+          <div class="flex items-center gap-1.5 my-0.5">${dots}</div>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${plot.stage >= 2 ? 'bg-amber-500 text-white' : 'bg-white/90 text-emerald-800'}">${actionsLeft <= 0 ? 'Done Today' : actionLabel}</span>
+        `;
+        grid.appendChild(btn);
+      }
+    }
+
+    function startFarmPlotAction(plotIdx) {
+      if (farmingState.phase === 'typing') return;
+      ensureFarmingDaily();
+      if (getFarmingActionsLeft() <= 0) {
+        showToastBanner('🌙', 'All 15 garden actions used today! Come back tomorrow!', 'bg-slate-700');
+        return;
+      }
+
+      const plot = gameState.farmPlots[plotIdx] || { plantId: null, stage: 0 };
+      let actionType = 'plant';
+      let plantId = plot.plantId;
+      let wordCount = 2;
+      let maxMistakes = 5;
+      let pillText = '';
+
+      if (!plot.plantId || plot.stage === 0) {
+        actionType = 'plant';
+        const rolled = rollMysteryPlant();
+        plantId = rolled.id;
+        wordCount = 2;
+        maxMistakes = 5;
+        pillText = '❓ Planting a Mystery Seed (2 words)';
+      } else if (plot.stage === 1) {
+        actionType = 'water';
+        wordCount = 2;
+        maxMistakes = 4;
+        pillText = '💧 Watering Mystery Sprout (2 words)';
+      } else {
+        actionType = 'harvest';
+        const pObj = PLANT_CATALOG.find(p => p.id === plantId) || PLANT_CATALOG[0];
+        const rCfg = FISHING_RARITY_CONFIG[pObj.rarity];
+        wordCount = rCfg.wordCount;
+        maxMistakes = rCfg.maxMistakes;
+        pillText = pObj.rarity === 'legendary'
+          ? `👑 LEGENDARY Mystery Harvest! (${wordCount} words • ${maxMistakes} mistakes max)`
+          : `🧺 Harvesting ${rCfg.label} Mystery Crop! (${wordCount} words)`;
+      }
+
+      farmingState.phase = 'typing';
+      farmingState.plotIdx = plotIdx;
+      farmingState.actionType = actionType;
+      farmingState.plantId = plantId;
+      farmingState.prompt = generateFishingPrompt(wordCount);
+      farmingState.charIndex = 0;
+      farmingState.mistakes = 0;
+      farmingState.maxMistakes = maxMistakes;
+
+      document.getElementById('farm-reveal-banner').classList.add('hidden');
+      document.getElementById('farming-action-pill').textContent = pillText;
+      document.getElementById('farming-feedback').textContent = 'Type calmly — no timer! Careful typing boosts your Rare crop chance.';
+      // Hide the main farm grid modal and show the compact bottom typing modal so the 3D Farm Plot is visible!
+      document.getElementById('modal-farming').classList.add('hidden');
+      document.getElementById('modal-farming-typing').classList.remove('hidden');
+      renderFarmingPrompt();
+      playSound('encounter');
+      focusTypingInput();
+    }
+
+    function cancelFarmingAction() {
+      farmingState.phase = 'idle';
+      farmingState.plotIdx = -1;
+      document.getElementById('modal-farming-typing').classList.add('hidden');
+      renderFarmPlotGrid();
+      document.getElementById('modal-farming').classList.remove('hidden');
+      playSound('click');
+    }
+
+    function renderFarmingPrompt() {
+      const box = document.getElementById('farming-prompt-box');
+      if (!box) return;
+      box.innerHTML = '';
+      const text = farmingState.prompt;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const span = document.createElement('span');
+        span.id = `farm-char-${i}`;
+        span.className = 'char-span' + (ch === ' ' ? ' char-space' : '');
+        span.classList.add(i < farmingState.charIndex ? 'char-correct' : i === farmingState.charIndex ? 'char-current' : 'char-pending');
+        span.textContent = ch === ' ' ? '\u00A0' : ch;
+        box.appendChild(span);
+      }
+
+      const rem = Math.max(0, farmingState.maxMistakes - farmingState.mistakes);
+      const hearts = '❤️'.repeat(rem) + '🤍'.repeat(farmingState.mistakes);
+      document.getElementById('farming-mistakes-left').textContent = `${hearts} ${rem} mistake${rem === 1 ? '' : 's'} left`;
+    }
+
+    function handleFarmingKeypress(rawKey) {
+      if (activeMode !== 'farming' || farmingState.phase !== 'typing') return;
+      const text = farmingState.prompt;
+      if (farmingState.charIndex >= text.length) return;
+
+      const key = normalizeChar(rawKey).toLowerCase();
+      const expected = text[farmingState.charIndex].toLowerCase();
+      gameState.totalKeystrokes++;
+
+      if (key === expected) {
+        playSound('click');
+        gameState.correctKeystrokes++;
+        farmingState.charIndex++;
+        document.getElementById('farming-feedback').textContent = 'Great typing! Keep going...';
+        if (farmingState.charIndex >= text.length) {
+          completeFarmingAction();
+        } else {
+          renderFarmingPrompt();
+        }
+      } else {
+        playSound('error');
+        farmingState.mistakes++;
+        recordKeyMistake(expected);
+        const span = document.getElementById(`farm-char-${farmingState.charIndex}`);
+        if (span) { span.classList.remove('char-error'); void span.offsetWidth; span.classList.add('char-error'); }
+        document.getElementById('farming-feedback').textContent = expected === ' '
+          ? 'Oops! Press SPACEBAR between words.'
+          : `Careful! Next letter is "${expected}".`;
+
+        if (farmingState.mistakes >= farmingState.maxMistakes) {
+          farmingState.phase = 'idle';
+          farmingState.plotIdx = -1;
+          document.getElementById('modal-farming-typing').classList.add('hidden');
+          renderFarmPlotGrid();
+          document.getElementById('modal-farming').classList.remove('hidden');
+          saveProgress();
+          updateStatsDisplay();
+          syncScoreToTeacher();
+          showToastBanner('🌱', 'Oops! Too many mistakes — your crop is safe, try again calmly!', 'bg-amber-500');
+        } else {
+          renderFarmingPrompt();
+        }
+      }
+    }
+
+    function completeFarmingAction() {
+      const idx = farmingState.plotIdx;
+      const actionType = farmingState.actionType;
+      const plant = PLANT_CATALOG.find(p => p.id === farmingState.plantId) || PLANT_CATALOG[0];
+      const rCfg = FISHING_RARITY_CONFIG[plant.rarity];
+      const isPerfect = farmingState.mistakes === 0;
+      const isCareful = farmingState.mistakes <= 1;
+
+      ensureFarmingDaily();
+      gameState.farmingDaily.actionsUsed += 1;
+      gameState.farmingCleanStreak = isCareful ? (gameState.farmingCleanStreak || 0) + 1 : 0;
+
+      if (actionType === 'plant') {
+        gameState.farmPlots[idx] = { plantId: plant.id, stage: 1 };
+        playSound('pop');
+        showToastBanner('🌱', 'Planted a Mystery Seed! Water it next to see what glows!', 'bg-emerald-600');
+      } else if (actionType === 'water') {
+        gameState.farmPlots[idx] = { plantId: plant.id, stage: 2 };
+        playSound(plant.rarity === 'legendary' ? 'fanfare' : 'sentence');
+        showToastBanner(
+          plant.rarity === 'legendary' ? '🌟' : '✨',
+          plant.rarity === 'legendary'
+            ? '👑 WHOA! A LEGENDARY mystery bud is glowing!! Harvest it!'
+            : `It's a ${rCfg.label} mystery bud! Click to Harvest & Reveal!`,
+          plant.rarity === 'legendary' ? 'bg-fuchsia-600' : 'bg-amber-500'
+        );
+      } else if (actionType === 'harvest') {
+        gameState.farmPlots[idx] = { plantId: null, stage: 0 };
+        const bonus = isPerfect ? 1 : 0;
+        const reward = plant.stars + bonus;
+        gameState.stars += reward;
+
+        if (!gameState.harvestedPlants[plant.id]) {
+          gameState.harvestedPlants[plant.id] = { count: 0, bestClean: false, firstHarvested: getTodayDateKey() };
+        }
+        const isNew = gameState.harvestedPlants[plant.id].count === 0;
+        gameState.harvestedPlants[plant.id].count += 1;
+        if (isPerfect) gameState.harvestedPlants[plant.id].bestClean = true;
+
+        playSound(plant.rarity === 'legendary' || plant.rarity === 'rare' ? 'fanfare' : 'sentence');
+
+        // Show dramatic Gacha Harvest Reveal Banner inside the Farm modal!
+        const revBanner = document.getElementById('farm-reveal-banner');
+        if (revBanner) {
+          revBanner.className = plant.rarity === 'legendary'
+            ? 'rounded-2xl bg-gradient-to-r from-fuchsia-100 via-amber-100 to-violet-100 border-4 border-fuchsia-400 p-4 flex items-center gap-4 pop-in shadow-lg'
+            : 'rounded-2xl bg-gradient-to-r from-lime-100 via-amber-50 to-emerald-100 border-4 border-amber-300 p-4 flex items-center gap-4 pop-in shadow-md';
+          const revIcon = document.getElementById('farm-reveal-icon');
+          if (plant.image) {
+            revIcon.className = 'shrink-0';
+            revIcon.innerHTML = `<img src="${plant.image}" alt="${plant.name}" onclick="openPlantLightbox('${plant.id}')" onerror="this.outerHTML='<div class=\\'text-5xl bg-white p-2 rounded-2xl border-2 border-amber-200 shadow-sm\\'>${plant.icon}</div>'" title="Click to enlarge" class="w-24 h-24 rounded-2xl object-cover border-4 ${plant.rarity === 'legendary' ? 'border-fuchsia-400 ring-4 ring-amber-300' : 'border-white'} shadow-lg bg-[#f8f5ec] cursor-pointer hover:scale-105 transition-transform" />`;
+          } else {
+            revIcon.className = 'text-5xl bg-white p-2 rounded-2xl border-2 border-amber-200 shadow-sm shrink-0';
+            revIcon.textContent = plant.icon;
+          }
+          document.getElementById('farm-reveal-title').textContent =
+            `${plant.rarity === 'legendary' ? '👑 LEGENDARY! ' : (isNew ? '✨ NEW! ' : '')}Harvested ${plant.name}! (+${reward} ⭐)`;
+          document.getElementById('farm-reveal-sub').textContent =
+            `${rCfg.label} ${plant.category} • ${plant.desc}${isPerfect ? ' 🌟 Perfect 0-mistake (+1 bonus ⭐)!' : ''}`;
+          revBanner.classList.remove('hidden');
+        }
+
+        const toastBg = plant.rarity === 'legendary' ? 'bg-fuchsia-600' : (plant.rarity === 'rare' ? 'bg-amber-500' : 'bg-emerald-600');
+        showToastBanner(plant.icon, `${plant.rarity === 'legendary' ? '👑 LEGENDARY! ' : ''}Harvested ${plant.name}! +${reward} ⭐`, toastBg);
+      }
+
+      farmingState.phase = 'idle';
+      farmingState.plotIdx = -1;
+      document.getElementById('modal-farming-typing').classList.add('hidden');
+      if (typeof rebuildGardenFarmCrops === 'function') rebuildGardenFarmCrops();
+      if (typeof spawnFarmPlotBurst === 'function') {
+        const burstCol = actionType === 'plant'
+          ? 0x4ade80
+          : plant.rarity === 'legendary'
+            ? 0xe879f9
+            : plant.rarity === 'rare'
+              ? 0xfacc15
+              : plant.rarity === 'uncommon'
+                ? 0xe2e8f0
+                : 0x86efac;
+        spawnFarmPlotBurst(idx, burstCol, plant.rarity === 'legendary' ? 28 : 18);
+      }
+      saveProgress();
+      updateStatsDisplay();
+      updateFarmingHeaderUI();
+      renderFarmPlotGrid();
+      syncScoreToTeacher();
+
+      // Pause briefly so the player can watch their sprout / rarity sparkles / harvest happen on the 3D Farm Plot!
+      if (farmingState.reopenTimer) clearTimeout(farmingState.reopenTimer);
+      farmingState.reopenTimer = setTimeout(() => {
+        farmingState.reopenTimer = null;
+        if (activeMode === 'farming') {
+          document.getElementById('modal-farming').classList.remove('hidden');
+        }
+      }, 950);
+    }
+
+    function renderPlantBook() {
+      const grid = document.getElementById('plant-book-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      PLANT_CATALOG.forEach(plant => {
+        const rec = (gameState.harvestedPlants || {})[plant.id];
+        const harvested = rec && rec.count > 0;
+        const rCfg = FISHING_RARITY_CONFIG[plant.rarity];
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-2xl border-2 flex items-center gap-3 ${
+          harvested ? `bg-white ${rCfg.borderClass} shadow-sm` : 'bg-slate-100 border-slate-200 opacity-70'
+        }`;
+        const thumbHtml = harvested && plant.image
+          ? `<img src="${plant.image}" alt="${plant.name}" onclick="openPlantLightbox('${plant.id}')" onerror="this.outerHTML='<div class=\\'w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shrink-0 bg-lime-50 border border-lime-300\\'>${plant.icon}</div>'" title="Click to enlarge" class="w-16 h-16 rounded-2xl object-cover border-2 ${plant.rarity === 'legendary' ? 'border-fuchsia-400 ring-2 ring-amber-300' : 'border-lime-200 hover:border-lime-500'} bg-[#f8f5ec] shrink-0 shadow-sm cursor-pointer hover:scale-105 transition-transform" />`
+          : `<div class="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shrink-0 ${harvested ? 'bg-lime-50 border border-lime-300' : 'bg-slate-200 text-slate-400'}">${harvested ? plant.icon : '❓'}</div>`;
+        card.innerHTML = `
+          ${thumbHtml}
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-bold text-sm text-slate-800 truncate">${harvested ? plant.name : '???'}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${rCfg.badgeClass}">${rCfg.label}</span>
+            </div>
+            <div class="text-[11px] text-slate-500 mt-0.5">${harvested ? plant.desc : 'Grow and harvest this mystery seed in your 3×3 garden plot!'}</div>
+            <div class="text-[11px] font-bold mt-1 flex items-center gap-2 ${harvested ? 'text-emerald-700' : 'text-slate-400'}">
+              <span>⭐ ${plant.stars}</span>
+              ${harvested ? `<span>• Harvested: ${rec.count}</span>` : ''}
+              ${harvested && rec.bestClean ? '<span class="text-amber-600">• ✨ Perfect</span>' : ''}
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // WORLD SELECTOR
+    function openMissionSelect() {
+      clearMovementKeys();
+      previousActiveMode = activeMode === 'modal' ? 'explore' : activeMode;
+      activeMode = 'modal'; resetConfirmPending = false;
+      const resetBtn = document.getElementById('btn-reset-stats');
+      resetBtn.textContent = '🔄 Reset All Progress & WPM';
+      resetBtn.classList.remove('bg-rose-600', 'text-white');
+      const grid = document.getElementById('mission-list-grid');
+      grid.innerHTML = '';
+      MISSIONS.forEach((m, idx) => {
+        const card = document.createElement('button');
+        card.onclick = () => selectMission(idx);
+        card.className = `text-left p-4 rounded-2xl border-2 transition-all cursor-pointer flex items-center gap-3 ${gameState.missionIndex === idx ? 'bg-indigo-50 border-indigo-500 shadow-md' : 'bg-slate-50 hover:bg-sky-50 border-slate-200'}`;
+        const hasTrophy = gameState.worldTrophies.includes(m.id);
+        card.innerHTML = `<span class="text-4xl">${m.icon}</span><div class="flex-1"><div class="flex items-center justify-between"><span class="font-bold text-slate-800">${m.title}</span>${hasTrophy ? '<span class="text-xs bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">🏆 Plaque</span>' : (gameState.completedMissions.includes(m.id) ? '<span class="text-xs bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded-full">✅ Done</span>' : '')}</div><p class="text-xs text-slate-500 mt-0.5">${m.sentences.length} Gates + Friendly Challenger</p></div>`;
+        grid.appendChild(card);
+      });
+      document.getElementById('modal-missions').classList.remove('hidden');
+    }
+
+    function closeMissionSelect() {
+      document.getElementById('modal-missions').classList.add('hidden');
+      exploreCooldownUntil = Date.now() + 700;
+      activeMode = !document.getElementById('view-minigame').classList.contains('hidden') ? 'minigame' : (document.getElementById('panel-typing').classList.contains('hidden') ? 'explore' : 'typing');
+      if (activeMode === 'typing') focusTypingInput();
+    }
+
+    function selectMission(idx) {
+      currentZone = 'world';
+      decorateMode = false;
+      gameState.missionIndex = idx; gameState.sentenceIndex = 0; gameState.charIndex = 0; currentSentenceStartTime = null; saveProgress();
+      clearInterval(mgInterval); clearInterval(mgSpawnInterval);
+      document.getElementById('view-minigame').classList.add('hidden');
+      document.getElementById('view-adventure').classList.remove('hidden');
+      document.getElementById('modal-missions').classList.add('hidden');
+      updateZoneChrome();
+      setMode('explore'); initLevelWorld(true); renderMissionUI(); syncScoreToTeacher();
+    }
+
+    function confirmResetStats() {
+      const btn = document.getElementById('btn-reset-stats');
+      if (!resetConfirmPending) { resetConfirmPending = true; btn.textContent = '⚠️ Click again to confirm reset!'; btn.classList.add('bg-rose-600', 'text-white'); return; }
+      resetLocalProgressKeepUser(gameState.studentName);
+      saveProgress(); rebuildHeroMesh(); updateStatsDisplay(); enterHouse();
+    }
+
+    // INPUT LISTENERS & BOOT
+    let lastKeydownTime = 0;
+    function mapExploreKey(e) {
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') return 'up';
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') return 'down';
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') return 'left';
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') return 'right';
+      return null;
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (activeMode === 'locked') { e.preventDefault(); return; }
+      if (activeMode === 'explore') {
+        if (e.key === '$' || (e.shiftKey && e.code === 'Digit4')) {
+          e.preventDefault();
+          gameState.debugBonusStars = (Number(gameState.debugBonusStars) || 0) + 5000;
+          saveProgress();
+          updateStatsDisplay();
+          playSound('fanfare');
+          showToastBanner('💸', 'Debug: +5,000 Spendable Stars!', 'bg-amber-500');
+          return;
+        }
+        const dir = mapExploreKey(e);
+        if (dir) { e.preventDefault(); dismissNavHint(); keysHeld[dir] = true; worldState.moveTarget = null; return; }
+      }
+      if (activeMode === 'typing' && e.key === 'Escape') { e.preventDefault(); stepBackFromEncounter(); return; }
+      if (e.key === 'Escape' && decorateMode) { e.preventDefault(); openDecorateModal(); return; }
+      if (e.key === 'Escape' && !document.getElementById('modal-decorate').classList.contains('hidden')) { e.preventDefault(); closeDecorateModal(); return; }
+      if (e.key === 'Escape' && !document.getElementById('modal-fish-lightbox').classList.contains('hidden')) { e.preventDefault(); closeFishLightbox(); return; }
+      if (activeMode === 'fishing' && e.key === 'Escape' && fishingState.phase !== 'reeling') { e.preventDefault(); closeFishingModal(); return; }
+      if (activeMode === 'farming' && e.key === 'Escape') { e.preventDefault(); if (farmingState.phase === 'typing') cancelFarmingAction(); else closeFarmingModal(); return; }
+      if (e.key === ' ' && activeMode !== 'modal') {
+        e.preventDefault();
+        if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
+      }
+      if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.repeat && (activeMode === 'typing' || activeMode === 'minigame' || activeMode === 'fishing' || activeMode === 'farming' || activeMode === 'challenger')) return;
+      if (e.key.length !== 1) return;
+      lastKeydownTime = Date.now();
+      if (activeMode === 'typing') handleTypingKeypress(e.key);
+      else if (activeMode === 'fishing') handleFishingKeypress(e.key);
+      else if (activeMode === 'farming') handleFarmingKeypress(e.key);
+      else if (activeMode === 'challenger') handleChallengerKeypress(e.key);
+      else if (activeMode === 'minigame') handleMinigameKeypress(e.key);
+    });
+
+    window.addEventListener('keyup', (e) => { const dir = mapExploreKey(e); if (dir) keysHeld[dir] = false; });
+    window.addEventListener('blur', clearMovementKeys);
+
+    document.getElementById('mobile-capture-input').addEventListener('input', (e) => {
+      if (activeMode === 'locked') return;
+      const val = e.target.value; e.target.value = '';
+      if (Date.now() - lastKeydownTime < 50) return;
+      if (val && val.length > 0) {
+        const lastChar = val[val.length - 1];
+        if (activeMode === 'typing') handleTypingKeypress(lastChar);
+        else if (activeMode === 'fishing') handleFishingKeypress(lastChar);
+        else if (activeMode === 'farming') handleFarmingKeypress(lastChar);
+        else if (activeMode === 'challenger') handleChallengerKeypress(lastChar);
+        else if (activeMode === 'minigame') handleMinigameKeypress(lastChar);
+      }
+    });
+
+    window.onload = async function () {
+      loadProgress();
+      lastKnownLevel = getLevelInfo(gameState.stars).level;
+      buildVisualKeyboard();
+      initThreeEngine();
+      enterHouse();
+      initServerHeartbeat();
+      requestAnimationFrame(gameLoop);
+
+      if (!gameState.studentName) {
+        activeMode = 'modal';
+        document.getElementById('modal-student-name').classList.remove('hidden');
+        document.getElementById('student-name-input').focus();
+      } else {
+        setMode('explore');
+        if (sbClient) {
+          try {
+            const { data, error } = await sbClient.rpc('resume_student_session', { p_room_code: currentRoomCode, p_name: gameState.studentName });
+            if (!error && data) {
+              if (data.blocked) { handleBlockedUsername(); return; }
+              if (data.reset) { executeTeacherReset(); return; }
+              else if (data.found && (Number(data.stars) || 0) >= gameState.stars) {
+                applyCloudProgress(data); saveProgress(); rebuildHeroMesh(); enterHouse(); updateStatsDisplay();
+              }
+            }
+          } catch (e) {}
+        }
+        syncScoreToTeacher();
+      }
+    };
+  </script>
 </body>
 </html>

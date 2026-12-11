@@ -161,6 +161,22 @@
       </div>
     </div>
 
+    <!-- BLOCKED USERNAMES BAR -->
+    <div class="bg-rose-50/70 border-2 border-rose-200 rounded-2xl p-3 mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-bold uppercase text-rose-800">🚫 Blocked Names:</span>
+        <input id="block-name-input" type="text" maxlength="24" placeholder="Block a name..."
+          onkeydown="if(event.key==='Enter'){event.preventDefault(); blockTypedUsername();}"
+          class="bg-white border-2 border-rose-200 focus:border-rose-400 focus:outline-none rounded-xl px-3 py-1 text-xs font-bold text-slate-800 w-36" />
+        <button type="button" onclick="blockTypedUsername()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer">
+          🚫 Block
+        </button>
+      </div>
+      <div id="blocked-names-list" class="flex flex-wrap items-center gap-1.5 text-xs text-slate-400 font-medium">
+        <span>No blocked names</span>
+      </div>
+    </div>
+
     <div class="overflow-x-auto">
       <table class="w-full text-left border-collapse">
         <thead>
@@ -169,14 +185,13 @@
             <th class="p-3">Student Name</th>
             <th class="p-3">Avg WPM ⚡</th>
             <th class="p-3">Accuracy 🎯</th>
-            <th class="p-3">Stars ⭐</th>
-            <th class="p-3">Current World</th>
+            <th class="p-3">Level 🏆</th>
             <th class="p-3">Last Active</th>
             <th class="p-3 rounded-tr-xl text-center">Action</th>
           </tr>
         </thead>
         <tbody id="score-table" class="divide-y divide-slate-100 text-slate-700 font-medium">
-          <tr><td colspan="8" class="p-8 text-center text-slate-400">Waiting for students to complete their first gate...</td></tr>
+          <tr><td colspan="7" class="p-8 text-center text-slate-400">Waiting for students to complete their first gate...</td></tr>
         </tbody>
       </table>
     </div>
@@ -565,7 +580,7 @@
           }
         });
 
-      await Promise.all([fetchScores(), checkLockStatus()]);
+      await Promise.all([fetchScores(), checkLockStatus(), fetchBlockedUsernames()]);
     }
 
     async function fetchScores() {
@@ -617,6 +632,19 @@
       renderTable(latestData);
     }
 
+    function computeStudentLevel(totalStars) {
+      const totalXp = Math.max(0, Math.floor((Number(totalStars) || 0) * 10));
+      let level = 1;
+      let remaining = totalXp;
+      let needed = 100;
+      while (remaining >= needed) {
+        remaining -= needed;
+        level++;
+        needed = 100 + (level - 1) * 50;
+      }
+      return level;
+    }
+
     function formatTimeAgo(seconds) {
       if (seconds < 10) return 'Just now';
       if (seconds < 60) return `${seconds}s ago`;
@@ -631,7 +659,7 @@
     function renderTable(students) {
       const tbody = document.getElementById('score-table');
       if (!students.length) {
-        tbody.innerHTML = '<tr><td colspan="8" class="p-8 text-center text-slate-400">Waiting for students to complete their first gate...</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="p-8 text-center text-slate-400">Waiting for students to complete their first gate...</td></tr>';
         return;
       }
 
@@ -650,8 +678,7 @@
             <td class="p-3 font-bold text-slate-900 text-lg"><span class="score-data score-blur inline-block">${escapeHtml(s.name)}</span></td>
             <td class="p-3"><span class="score-data score-blur inline-block bg-emerald-100 text-emerald-800 font-bold px-3 py-1 rounded-full">${s.wpm} WPM</span></td>
             <td class="p-3"><span class="score-data score-blur inline-block bg-sky-100 text-sky-800 font-bold px-3 py-1 rounded-full">${s.accuracy}%</span></td>
-            <td class="p-3 font-bold text-amber-600"><span class="score-data score-blur inline-block">${s.stars} ⭐</span></td>
-            <td class="p-3 text-sm"><span class="score-data score-blur inline-block">${escapeHtml(s.mission)}</span></td>
+            <td class="p-3"><span class="score-data score-blur inline-block bg-violet-100 text-violet-800 font-bold px-3 py-1 rounded-full">Lv. ${computeStudentLevel(s.stars)}</span></td>
             <td class="p-3 text-xs text-slate-400"><span class="score-data score-blur inline-block">${timeText}</span></td>
             <td class="p-3 text-center">
               <div class="flex items-center justify-center gap-1.5">
@@ -667,10 +694,18 @@
                 <button
                   type="button"
                   onclick="resetStudent('${encodeURIComponent(s.name)}', '${studentKey}')"
-                  class="bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold px-2.5 py-1.5 rounded-xl text-xs transition-all shadow-sm cursor-pointer inline-flex items-center gap-1 border border-rose-200 hover:border-rose-300"
+                  class="bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold px-2.5 py-1.5 rounded-xl text-xs transition-all shadow-sm cursor-pointer inline-flex items-center gap-1 border border-amber-200 hover:border-amber-300"
                   title="Remove from dashboard and reset progress to 0"
                 >
-                  🗑️ Reset
+                  🔄 Reset
+                </button>
+                <button
+                  type="button"
+                  onclick="blockStudentName('${encodeURIComponent(s.name)}')"
+                  class="bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold px-2.5 py-1.5 rounded-xl text-xs transition-all shadow-sm cursor-pointer inline-flex items-center gap-1 border border-rose-200 hover:border-rose-300"
+                  title="Block this username from logging in"
+                >
+                  🚫 Block
                 </button>
               </div>
             </td>
@@ -749,14 +784,85 @@
 
     function exportCSV() {
       if (!latestData.length) return;
-      const rows = [['Name', 'WPM', 'Accuracy (%)', 'Stars', 'Mission']];
-      latestData.forEach(s => rows.push([`"${s.name}"`, s.wpm, s.accuracy, s.stars, `"${s.mission}"`]));
+      const rows = [['Name', 'WPM', 'Accuracy (%)', 'Level']];
+      latestData.forEach(s => rows.push([`"${s.name}"`, s.wpm, s.accuracy, computeStudentLevel(s.stars)]));
       const csv = rows.map(r => r.join(',')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `typing-scores-${currentRoom}-${new Date().toISOString().slice(0,10)}.csv`;
       a.click();
+    }
+
+    async function fetchBlockedUsernames() {
+      if (!sb) return;
+      const listEl = document.getElementById('blocked-names-list');
+      if (!listEl) return;
+      const { data, error } = await sb
+        .from('blocked_usernames')
+        .select('name_lower')
+        .order('name_lower', { ascending: true });
+      if (error) {
+        listEl.innerHTML = '<span class="text-rose-500">Run updated schema.sql to enable name blocking</span>';
+        return;
+      }
+      const names = (data || []).map(r => r.name_lower).filter(Boolean);
+      if (!names.length) {
+        listEl.innerHTML = '<span class="text-slate-400">No blocked names</span>';
+        return;
+      }
+      listEl.innerHTML = names.map(n => `
+        <span class="inline-flex items-center gap-1 bg-white border border-rose-300 text-rose-800 font-bold px-2.5 py-0.5 rounded-full">
+          <span>${escapeHtml(n)}</span>
+          <button type="button" onclick="unblockUsername('${encodeURIComponent(n)}')" class="text-rose-400 hover:text-rose-700 cursor-pointer font-bold" title="Unblock ${escapeHtml(n)}">✕</button>
+        </span>
+      `).join('');
+    }
+
+    async function blockTypedUsername() {
+      const input = document.getElementById('block-name-input');
+      const raw = (input ? input.value : '').trim();
+      if (!raw) return;
+      if (input) input.value = '';
+      await blockStudentName(encodeURIComponent(raw), true);
+    }
+
+    async function blockStudentName(encodedName, skipConfirm = false) {
+      if (!sb) return;
+      const name = decodeURIComponent(encodedName).trim();
+      const nameLower = name.toLowerCase();
+      if (!nameLower) return;
+      if (!skipConfirm && !confirm(`Block username "${name}"? They will be signed out and unable to log in with this name.`)) return;
+
+      const { error } = await sb
+        .from('blocked_usernames')
+        .upsert({ name_lower: nameLower }, { onConflict: 'name_lower', ignoreDuplicates: true });
+      if (error) {
+        showDashboardError(`Could not block "${name}": ${error.message}`);
+        return;
+      }
+
+      // Remove existing row(s) for this blocked name in the current room
+      await sb.from('student_scores')
+        .delete()
+        .eq('room_code', currentRoom)
+        .eq('name_lower', nameLower);
+
+      await Promise.all([fetchBlockedUsernames(), fetchScores()]);
+    }
+
+    async function unblockUsername(encodedKey) {
+      if (!sb) return;
+      const nameLower = decodeURIComponent(encodedKey);
+      const { error } = await sb
+        .from('blocked_usernames')
+        .delete()
+        .eq('name_lower', nameLower);
+      if (error) {
+        showDashboardError(`Could not unblock "${nameLower}": ${error.message}`);
+        return;
+      }
+      fetchBlockedUsernames();
     }
 
     async function clearScores() {

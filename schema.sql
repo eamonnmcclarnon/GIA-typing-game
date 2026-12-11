@@ -33,14 +33,22 @@ insert into public.classroom_state (room_code, class_active)
 values ('class1', true)
 on conflict (room_code) do nothing;
 
+-- Blocked usernames table (managed by @giamicro.com teachers)
+create table if not exists public.blocked_usernames (
+  name_lower text primary key,
+  blocked_at timestamptz not null default now()
+);
+
 -- 2. Enable Row Level Security (RLS)
 alter table public.classroom_state enable row level security;
 alter table public.student_scores enable row level security;
+alter table public.blocked_usernames enable row level security;
 
 -- Drop existing policies if re-running script
 drop policy if exists "Anyone can read classroom_state" on public.classroom_state;
 drop policy if exists "Teachers can manage classroom_state" on public.classroom_state;
 drop policy if exists "Teachers can manage student_scores" on public.student_scores;
+drop policy if exists "Teachers can manage blocked_usernames" on public.blocked_usernames;
 
 -- Students (anon) and Teachers (authenticated) can read whether the class is paused/active
 create policy "Anyone can read classroom_state"
@@ -65,6 +73,14 @@ create policy "Teachers can manage student_scores"
   using (lower(coalesce(auth.jwt() ->> 'email', '')) like '%@giamicro.com')
   with check (lower(coalesce(auth.jwt() ->> 'email', '')) like '%@giamicro.com');
 
+-- Only logged-in @giamicro.com teachers can view, block, or unblock usernames
+create policy "Teachers can manage blocked_usernames"
+  on public.blocked_usernames
+  for all
+  to authenticated
+  using (lower(coalesce(auth.jwt() ->> 'email', '')) like '%@giamicro.com')
+  with check (lower(coalesce(auth.jwt() ->> 'email', '')) like '%@giamicro.com');
+
 -- 3. Secure Student RPC Functions (Students can submit their own score & check
 --    their own reset flag without being able to read other students' scores)
 create or replace function public.check_student_status(
@@ -81,6 +97,7 @@ declare
   v_name_lower text := lower(trim(coalesce(p_name, '')));
   v_active boolean := true;
   v_reset boolean := false;
+  v_blocked boolean := false;
 begin
   -- Ensure room row exists
   insert into public.classroom_state (room_code, class_active)
@@ -92,6 +109,10 @@ begin
   where room_code = v_room;
 
   if v_name_lower <> '' then
+    select exists(
+      select 1 from public.blocked_usernames where name_lower = v_name_lower
+    ) into v_blocked;
+
     select reset_requested into v_reset
     from public.student_scores
     where room_code = v_room and name_lower = v_name_lower;
@@ -107,7 +128,8 @@ begin
 
   return jsonb_build_object(
     'classActive', coalesce(v_active, true),
-    'reset', v_reset
+    'reset', v_reset,
+    'blocked', coalesce(v_blocked, false)
   );
 end;
 $$;
@@ -130,7 +152,11 @@ declare
   v_row public.student_scores%rowtype;
 begin
   if v_name_lower = '' then
-    return jsonb_build_object('found', false, 'reset', false);
+    return jsonb_build_object('found', false, 'reset', false, 'blocked', false);
+  end if;
+
+  if exists (select 1 from public.blocked_usernames where name_lower = v_name_lower) then
+    return jsonb_build_object('found', false, 'reset', false, 'blocked', true);
   end if;
 
   insert into public.classroom_state (room_code, class_active)
@@ -142,18 +168,19 @@ begin
   where room_code = v_room and name_lower = v_name_lower;
 
   if not found then
-    return jsonb_build_object('found', false, 'reset', false);
+    return jsonb_build_object('found', false, 'reset', false, 'blocked', false);
   end if;
 
   if coalesce(v_row.reset_requested, false) then
     delete from public.student_scores
     where room_code = v_room and name_lower = v_name_lower;
-    return jsonb_build_object('found', false, 'reset', true);
+    return jsonb_build_object('found', false, 'reset', true, 'blocked', false);
   end if;
 
   return jsonb_build_object(
     'found', true,
     'reset', false,
+    'blocked', false,
     'name', v_row.name,
     'stars', v_row.stars,
     'wpm', v_row.wpm,
@@ -184,7 +211,11 @@ declare
   v_reset boolean := false;
 begin
   if v_name_lower = '' then
-    return jsonb_build_object('ok', false, 'reset', false);
+    return jsonb_build_object('ok', false, 'reset', false, 'blocked', false);
+  end if;
+
+  if exists (select 1 from public.blocked_usernames where name_lower = v_name_lower) then
+    return jsonb_build_object('ok', false, 'reset', false, 'blocked', true);
   end if;
 
   insert into public.classroom_state (room_code, class_active)
@@ -232,6 +263,7 @@ grant usage on schema public to anon, authenticated;
 grant select on table public.classroom_state to anon, authenticated;
 grant insert, update, delete on table public.classroom_state to authenticated;
 grant select, insert, update, delete on table public.student_scores to authenticated;
+grant select, insert, update, delete on table public.blocked_usernames to authenticated;
 
 grant execute on function public.check_student_status(text, text) to anon, authenticated;
 grant execute on function public.resume_student_session(text, text) to anon, authenticated;

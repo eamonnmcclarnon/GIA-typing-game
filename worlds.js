@@ -420,15 +420,123 @@ const MISSIONS = [
 ];
 
 const CHARACTERS = [
-  { id: 'fox',     name: 'Fox',     icon: '🦊', tunic: 0x16a34a, head: 0xf97316, accent: 0xffffff, style: 'fox' },
-  { id: 'cat',     name: 'Cat',     icon: '🐱', tunic: 0x7c3aed, head: 0xfbbf24, accent: 0xfef3c7, style: 'cat' },
-  { id: 'dog',     name: 'Pup',     icon: '🐶', tunic: 0x2563eb, head: 0xd97706, accent: 0x78350f, style: 'dog' },
-  { id: 'panda',   name: 'Panda',   icon: '🐼', tunic: 0x059669, head: 0xf8fafc, accent: 0x1e293b, style: 'panda' },
-  { id: 'unicorn', name: 'Unicorn', icon: '🦄', tunic: 0xdb2777, head: 0xfdf2f8, accent: 0xfde047, style: 'unicorn' },
-  { id: 'dino',    name: 'Dino',    icon: '🦖', tunic: 0xd97706, head: 0x22c55e, accent: 0xfacc15, style: 'dino' },
-  { id: 'robot',   name: 'Bot',     icon: '🤖', tunic: 0x0284c7, head: 0x94a3b8, accent: 0x38bdf8, style: 'robot' },
-  { id: 'owl',     name: 'Owl',     icon: '🦉', tunic: 0x991b1b, head: 0x92400e, accent: 0xfef08a, style: 'owl' }
+  { id: 'fox',     name: 'Fox',     icon: '🦊', tunic: 0x16a34a, head: 0xf97316, accent: 0xffffff, style: 'fox',     price: 0 },
+  { id: 'cat',     name: 'Cat',     icon: '🐱', tunic: 0x7c3aed, head: 0xfbbf24, accent: 0xfef3c7, style: 'cat',     price: 30 },
+  { id: 'dog',     name: 'Pup',     icon: '🐶', tunic: 0x2563eb, head: 0xd97706, accent: 0x78350f, style: 'dog',     price: 30 },
+  { id: 'panda',   name: 'Panda',   icon: '🐼', tunic: 0x059669, head: 0xf8fafc, accent: 0x1e293b, style: 'panda',   price: 45 },
+  { id: 'owl',     name: 'Owl',     icon: '🦉', tunic: 0x991b1b, head: 0x92400e, accent: 0xfef08a, style: 'owl',     price: 45 },
+  { id: 'dino',    name: 'Dino',    icon: '🦖', tunic: 0xd97706, head: 0x22c55e, accent: 0xfacc15, style: 'dino',    price: 65 },
+  { id: 'robot',   name: 'Bot',     icon: '🤖', tunic: 0x0284c7, head: 0x94a3b8, accent: 0x38bdf8, style: 'robot',   price: 80 },
+  { id: 'unicorn', name: 'Unicorn', icon: '🦄', tunic: 0xdb2777, head: 0xfdf2f8, accent: 0xfde047, style: 'unicorn', price: 100 }
 ];
+
+const BODY_COLORS = [
+  { id: 'emerald', name: 'Forest Green',  hex: 0x16a34a, swatch: '#16a34a', price: 0 },
+  { id: 'sky',     name: 'Sky Blue',      hex: 0x0284c7, swatch: '#0284c7', price: 15 },
+  { id: 'rose',    name: 'Berry Pink',    hex: 0xe11d48, swatch: '#e11d48', price: 15 },
+  { id: 'amber',   name: 'Sunny Gold',    hex: 0xd97706, swatch: '#d97706', price: 20 },
+  { id: 'violet',  name: 'Royal Purple',  hex: 0x7c3aed, swatch: '#7c3aed', price: 25 },
+  { id: 'coral',   name: 'Coral Orange',  hex: 0xea580c, swatch: '#ea580c', price: 25 },
+  { id: 'teal',    name: 'Ocean Teal',    hex: 0x0d9488, swatch: '#0d9488', price: 30 },
+  { id: 'midnight',name: 'Starlight Navy',hex: 0x1e293b, swatch: '#1e293b', price: 40 }
+];
+
+const CARPET_COLORS = [
+  { id: 'cream',    name: 'Cozy Cream',    hex: 0xfde68a, borderHex: 0xf59e0b, swatch: '#fde68a', price: 0 },
+  { id: 'sky',      name: 'Sky Blue',      hex: 0x7dd3fc, borderHex: 0x0284c7, swatch: '#38bdf8', price: 15 },
+  { id: 'mint',     name: 'Mint Leaf',     hex: 0x6ee7b7, borderHex: 0x059669, swatch: '#34d399', price: 15 },
+  { id: 'rose',     name: 'Blush Pink',    hex: 0xfda4af, borderHex: 0xe11d48, swatch: '#fb7185', price: 20 },
+  { id: 'lavender', name: 'Soft Lavender', hex: 0xc4b5fd, borderHex: 0x7c3aed, swatch: '#a78bfa', price: 25 },
+  { id: 'crimson',  name: 'Royal Red',     hex: 0xf87171, borderHex: 0xb91c1c, swatch: '#ef4444', price: 30 },
+  { id: 'amber',    name: 'Golden Plush',  hex: 0xfbbf24, borderHex: 0xb45309, swatch: '#f59e0b', price: 35 },
+  { id: 'galaxy',   name: 'Midnight Star', hex: 0x4338ca, borderHex: 0xfde047, swatch: '#4338ca', price: 50 }
+];
+
+const FURNITURE_CATALOG = [
+  { id: 'bed_basic',   name: 'Cozy Bed',       icon: '🛏️', price: 0,   desc: 'Starter soft bed for resting between adventures.' },
+  { id: 'table_basic', name: 'Wooden Table',   icon: '🪑', price: 0,   desc: 'Starter sturdy oak table for your house.' },
+  { id: 'rug_star',    name: 'Starry Rug',     icon: '🧶', price: 20,  desc: 'A soft round rug with a golden star.' },
+  { id: 'plant_pot',   name: 'Potted Plant',   icon: '🪴', price: 20,  desc: 'A cheerful leafy plant in a clay pot.' },
+  { id: 'cactus_pot',  name: 'Desert Cactus',  icon: '🌵', price: 25,  desc: 'A blooming mini cactus in a terracotta pot.' },
+  { id: 'pet_bed',     name: 'Pet Cushion',    icon: '🐾', price: 25,  desc: 'A plush round nap bed for furry friends.' },
+  { id: 'lamp_floor',  name: 'Glowing Lamp',   icon: '💡', price: 30,  desc: 'A warm glowing standing floor lamp.' },
+  { id: 'bookshelf',   name: 'Bookshelf',      icon: '📚', price: 35,  desc: 'Packed with colorful adventure books.' },
+  { id: 'globe_stand', name: 'Explorer Globe', icon: '🌍', price: 35,  desc: 'A classic brass globe for world travelers.' },
+  { id: 'easel_art',   name: 'Art Easel',      icon: '🎨', price: 35,  desc: 'A wooden easel with a bright sunset painting.' },
+  { id: 'sofa_cozy',   name: 'Plush Sofa',     icon: '🛋️', price: 40,  desc: 'A comfy blue couch with sunny pillows.' },
+  { id: 'beanbag',     name: 'Comfy Beanbag',  icon: '🟣', price: 45,  desc: 'A squishy purple beanbag chair.' },
+  { id: 'cat_tree',    name: 'Cat Tower',      icon: '🐈', price: 50,  desc: 'A two-tier scratching post & cozy perch.' },
+  { id: 'tv_retro',    name: 'Cozy TV Stand',  icon: '📺', price: 55,  desc: 'A retro glowing TV on a wooden console.' },
+  { id: 'trophy_case', name: 'Trophy Stand',   icon: '🏆', price: 60,  desc: 'Show off your golden typing trophy!' },
+  { id: 'cocoa_bar',   name: 'Hot Cocoa Bar',  icon: '☕', price: 65,  desc: 'A cozy café counter with steaming cocoa!' },
+  { id: 'aquarium',    name: 'Mini Aquarium',  icon: '🐠', price: 75,  desc: 'A glowing blue fish tank with little fish.' },
+  { id: 'piano_mini',  name: 'Upright Piano',  icon: '🎹', price: 85,  desc: 'A classic dark-wood piano with bench.' },
+  { id: 'telescope',   name: 'Star Telescope', icon: '🔭', price: 95,  desc: 'A shiny brass telescope for stargazing.' },
+  { id: 'arcade_cab',  name: 'Arcade Machine', icon: '🕹️', price: 110, desc: 'A retro glowing arcade cabinet!' }
+];
+
+// Animal Crossing-style House Size Progression (cozy, well-proportioned rooms!)
+// Expanding the house widens the Center Living Room & unlocks more furniture slots!
+const HOUSE_UPGRADES = [
+  { level: 0, name: 'Cozy Starter Cottage', icon: '⛺', livingWidth: 7,  maxSlots: 4,  price: 0,   desc: 'A cozy square cottage with 4 furniture spots.' },
+  { level: 1, name: 'Spacious Family Home', icon: '🏡', livingWidth: 9,  maxSlots: 8,  price: 80,  desc: 'Wider living room, 2 windows, and 8 furniture spots!' },
+  { level: 2, name: 'Grand Villa',          icon: '🏘️', livingWidth: 11, maxSlots: 12, price: 200, desc: 'A grand villa with 3 windows and 12 furniture spots!' },
+  { level: 3, name: 'Royal Typing Mansion', icon: '🏰', livingWidth: 13, maxSlots: 16, price: 400, desc: 'Ultimate mansion with 4 windows and 16 furniture spots!' }
+];
+
+const HOUSE_ROWS = 10; // 8 interior rows (1..8) for natural cozy room proportions
+
+function getHouseConfig(level) {
+  const idx = Math.max(0, Math.min(HOUSE_UPGRADES.length - 1, Number(level) || 0));
+  return HOUSE_UPGRADES[idx];
+}
+
+function getHouseDims(level) {
+  const cfg = getHouseConfig(level);
+  const livingStartCol = 8;
+  const rightWallCol = livingStartCol + cfg.livingWidth;
+  const cols = rightWallCol + 8; // 6 interior portal-room tiles + east perimeter wall (symmetric with left room!)
+  return {
+    cfg,
+    level: cfg.level,
+    livingStartCol,
+    livingWidth: cfg.livingWidth,
+    livingEndCol: rightWallCol - 1,
+    livingCenterCol: livingStartCol + (cfg.livingWidth - 1) / 2,
+    rightWallCol,
+    cols,
+    rows: HOUSE_ROWS
+  };
+}
+
+// Progressive furniture slots inside rows 1..8 (existing slots stay put as room grows!)
+const ALL_HOUSE_SLOTS = [
+  // Tier 0 (4 slots, inside cols 8..14)
+  { id: 'slot_0',  label: 'Cozy NW',     col: 9.8,  row: 2.6, minLevel: 0 },
+  { id: 'slot_1',  label: 'Cozy NE',     col: 13.2, row: 2.2, minLevel: 0 },
+  { id: 'slot_2',  label: 'Cozy SW',     col: 9.2,  row: 7.2, minLevel: 0 },
+  { id: 'slot_3',  label: 'Cozy SE',     col: 13.2, row: 7.2, minLevel: 0 },
+  // Tier 1 (+4 slots -> 8 total, inside cols 8..16)
+  { id: 'slot_4',  label: 'Family N',    col: 15.2, row: 2.0, minLevel: 1 },
+  { id: 'slot_5',  label: 'Family S',    col: 15.2, row: 7.2, minLevel: 1 },
+  { id: 'slot_6',  label: 'Mid West',    col: 10.2, row: 4.5, minLevel: 1 },
+  { id: 'slot_7',  label: 'Mid East',    col: 14.2, row: 4.5, minLevel: 1 },
+  // Tier 2 (+4 slots -> 12 total, inside cols 8..18)
+  { id: 'slot_8',  label: 'Villa N',     col: 17.2, row: 2.0, minLevel: 2 },
+  { id: 'slot_9',  label: 'Villa S',     col: 17.2, row: 7.2, minLevel: 2 },
+  { id: 'slot_10', label: 'Villa Mid',   col: 16.8, row: 4.5, minLevel: 2 },
+  { id: 'slot_11', label: 'Center',      col: 12.2, row: 5.8, minLevel: 2 },
+  // Tier 3 (+4 slots -> 16 total, inside cols 8..20)
+  { id: 'slot_12', label: 'Royal N',     col: 19.2, row: 2.0, minLevel: 3 },
+  { id: 'slot_13', label: 'Royal S',     col: 19.2, row: 7.2, minLevel: 3 },
+  { id: 'slot_14', label: 'Royal Mid',   col: 19.0, row: 4.5, minLevel: 3 },
+  { id: 'slot_15', label: 'Grand Hall',  col: 15.6, row: 5.8, minLevel: 3 }
+];
+
+function getActiveHouseSlots(level) {
+  const lvl = Math.max(0, Math.min(HOUSE_UPGRADES.length - 1, Number(level) || 0));
+  return ALL_HOUSE_SLOTS.filter(s => s.minLevel <= lvl);
+}
 
 const ENCOURAGEMENTS = [
   { emoji: "🌟", text: "Awesome job! Keep those fingers dancing!" },
@@ -522,4 +630,162 @@ const MINIGAME_CONFIGS = [
 const DINO_WORDS = [
   "CAT", "DOG", "SUN", "HAT", "PIG", "BUG", "JAM", "PIE",
   "CUP", "FOX", "OWL", "BEE", "FIG", "NUT", "YAM", "BUN"
+];
+
+// ============================================================================
+// FISHING MINIGAME: Collectible Fish Catalog & Adaptive Weak-Key Word Bank
+// ============================================================================
+const FISHING_MAX_DAILY_CASTS = 10;
+
+const FISHING_RARITY_CONFIG = {
+  common:    { label: 'Common',    wordCount: 2, maxMistakes: 5, badgeClass: 'bg-slate-200 text-slate-700',                                               borderClass: 'border-slate-300' },
+  uncommon:  { label: 'Uncommon',  wordCount: 3, maxMistakes: 4, badgeClass: 'bg-emerald-100 text-emerald-800',                                           borderClass: 'border-emerald-400' },
+  rare:      { label: 'Rare',      wordCount: 4, maxMistakes: 3, badgeClass: 'bg-amber-100 text-amber-900',                                               borderClass: 'border-amber-400' },
+  legendary: { label: 'Legendary', wordCount: 5, maxMistakes: 2, badgeClass: 'bg-gradient-to-r from-fuchsia-600 to-amber-500 text-white shadow-sm',       borderClass: 'border-fuchsia-400 ring-2 ring-amber-300' }
+};
+
+const FISH_CATALOG = [
+  // Common (8)
+  { id: 'minnow',      name: 'Silver Minnow',      icon: '🐟', image: './fish/minnow.jpg',      rarity: 'common',    stars: 1,  desc: 'A speedy little silver swimmer.' },
+  { id: 'perch',       name: 'Pond Perch',         icon: '🐟', image: './fish/perch.jpg',       rarity: 'common',    stars: 1,  desc: 'Loves sunny ripples near the dock.' },
+  { id: 'bluegill',    name: 'Bluegill',           icon: '🐟', image: './fish/bluegill.jpg',    rarity: 'common',    stars: 1,  desc: 'A friendly pond fish with bright cobalt cheeks.' },
+  { id: 'guppy',       name: 'Fancy Guppy',        icon: '🐠', image: './fish/guppy.jpg',       rarity: 'common',    stars: 1,  desc: 'Shows off a colorful fan-shaped tail.' },
+  { id: 'sunfish',     name: 'Golden Sunfish',     icon: '🐡', image: './fish/sunfish.jpg',     rarity: 'common',    stars: 2,  desc: 'Shines bright yellow in the shallow water.' },
+  { id: 'carp',        name: 'Spotted Carp',       icon: '🐟', image: './fish/carp.jpg',        rarity: 'common',    stars: 2,  desc: 'A calm pond friend with polka-dot scales.' },
+  { id: 'tadpole',     name: 'Giant Tadpole',      icon: '🐸', image: './fish/tadpole.jpg',     rarity: 'common',    stars: 2,  desc: 'Wiggles happily among the lily pads.' },
+  { id: 'crayfish',    name: 'Red Crayfish',       icon: '🦞', image: './fish/crayfish.jpg',    rarity: 'common',    stars: 2,  desc: 'Scuttles sideways with tiny scarlet pincers.' },
+  // Uncommon (7)
+  { id: 'koi',         name: 'Calico Koi',         icon: '🐠', image: './fish/koi.jpg',         rarity: 'uncommon',  stars: 3,  desc: 'Swims in graceful orange and white swirls.' },
+  { id: 'turtle',      name: 'Baby Pond Turtle',   icon: '🐢', image: './fish/turtle.jpg',      rarity: 'uncommon',  stars: 3,  desc: 'Peeks out from a tiny emerald shell.' },
+  { id: 'trout',       name: 'Brook Trout',        icon: '🐟', image: './fish/trout.jpg',       rarity: 'uncommon',  stars: 3,  desc: 'Dappled with ruby and gold stream spots.' },
+  { id: 'frog',        name: 'Emerald Tree Frog',  icon: '🐸', image: './fish/frog.jpg',        rarity: 'uncommon',  stars: 3,  desc: 'Rests on lotus leaves and sings at dusk.' },
+  { id: 'catfish',     name: 'Whisker Catfish',    icon: '🐡', image: './fish/catfish.jpg',     rarity: 'uncommon',  stars: 4,  desc: 'Has long ticklish whiskers!' },
+  { id: 'loach',       name: 'Rainbow Loach',      icon: '🐠', image: './fish/loach.jpg',       rarity: 'uncommon',  stars: 4,  desc: 'Leaves a trail of pastel bubbles.' },
+  { id: 'angelfish',   name: 'Ribbon Angelfish',   icon: '🐠', image: './fish/angelfish.jpg',   rarity: 'uncommon',  stars: 4,  desc: 'Glides silently with tall striped fins.' },
+  // Rare (6)
+  { id: 'axolotl',     name: 'Pink Axolotl',       icon: '🩷', image: './fish/axolotl.jpg',     rarity: 'rare',      stars: 6,  desc: 'A smiling rosy pond legend!' },
+  { id: 'sturgeon',    name: 'Silver Sturgeon',    icon: '🐟', image: './fish/sturgeon.jpg',    rarity: 'rare',      stars: 6,  desc: 'An ancient armored giant of deep waters.' },
+  { id: 'starfin',     name: 'Glowing Starfin',    icon: '🌟', image: './fish/starfin.jpg',     rarity: 'rare',      stars: 7,  desc: 'Its fins sparkle like midnight stars.' },
+  { id: 'moonjelly',   name: 'Moonlight Jelly',    icon: '🪼', image: './fish/moonjelly.jpg',   rarity: 'rare',      stars: 7,  desc: 'Drifts softly with a pale lunar glow.' },
+  { id: 'dragonkoi',   name: 'Golden Dragon Koi',  icon: '🐉', image: './fish/dragonkoi.jpg',   rarity: 'rare',      stars: 8,  desc: 'Shimmering metallic scales of pure gold!' },
+  { id: 'crystalcrab', name: 'Crystal Shell Crab', icon: '🦀', image: './fish/crystalcrab.jpg', rarity: 'rare',      stars: 8,  desc: 'Carries a sparkling prism crystal on its back.' },
+  // Legendary (3 - Locked at 2.5%!)
+  { id: 'celestialwhale', name: 'Mini Star Whale',      icon: '🐋', image: './fish/celestialwhale.jpg', rarity: 'legendary', stars: 15, desc: 'A tiny mythic whale carrying constellations on its back!' },
+  { id: 'phoenixkoi',     name: 'Sunfire Phoenix Koi',  icon: '🔥', image: './fish/phoenixkoi.jpg',     rarity: 'legendary', stars: 18, desc: 'Blazes through the water with trailing ember fins!' },
+  { id: 'leviathan',      name: 'Ancient Gem Leviathan',icon: '👑', image: './fish/leviathan.jpg',      rarity: 'legendary', stars: 20, desc: 'The crowned mythical guardian of the garden pond!' }
+];
+
+// Kid-friendly 2nd-grade words covering every letter a-z (including tricky keys q,z,x,j,v,k,w,p,b,d)
+const FISHING_WORD_BANK = [
+  "apple", "acorn", "anchor", "badge", "baker", "berry", "bird", "blue", "boat", "breeze",
+  "brook", "bubble", "cabin", "cake", "calm", "camp", "canoe", "cat", "clam", "cloud",
+  "clover", "coral", "cozy", "crab", "creek", "daisy", "dance", "dock", "dolphin", "dream",
+  "drop", "duck", "eagle", "echo", "ember", "fern", "finch", "fish", "float", "flower",
+  "flute", "foam", "forest", "fox", "frog", "garden", "gentle", "gift", "glint", "glow",
+  "gold", "goose", "grape", "grass", "green", "harbor", "happy", "hazel", "heron", "hill",
+  "honey", "island", "ivory", "jade", "jam", "jar", "jay", "jelly", "jewel", "jolly",
+  "jump", "kelp", "kettle", "key", "kind", "kite", "kitten", "koi", "lake", "lamp",
+  "leaf", "lemon", "lily", "little", "lotus", "lucky", "magic", "maple", "marsh", "meadow",
+  "melon", "minnow", "mint", "mist", "moon", "moss", "muffin", "nectar", "nest", "newt",
+  "nib", "oak", "ocean", "olive", "orange", "orchid", "otter", "owl", "paddle", "panda",
+  "peach", "pearl", "pebble", "pelican", "perch", "petal", "picnic", "pine", "pink", "plum",
+  "pond", "puffin", "puddle", "quack", "quail", "quartz", "queen", "quiet", "quilt", "quiver",
+  "rabbit", "rain", "reed", "ripple", "river", "robin", "rock", "rose", "ruby", "sail",
+  "sand", "shell", "shine", "shore", "silver", "sky", "smile", "snail", "soft", "spark",
+  "splash", "spring", "star", "stone", "stream", "sun", "swan", "sweet", "swim", "tadpole",
+  "teal", "tide", "tiger", "trail", "tree", "trout", "tulip", "turtle", "twig", "twinkle",
+  "umbrella", "unicorn", "valley", "velvet", "vine", "violet", "vivid", "waffle", "warm", "water",
+  "wave", "whale", "whisk", "willow", "wind", "wing", "wish", "wood", "wren", "xray",
+  "yacht", "yarn", "yellow", "yonder", "zap", "zebra", "zephyr", "zest", "zigzag", "zippy",
+  "box", "foxes", "mix", "next", "pixie", "relax", "six", "wax", "vixen", "puzzle"
+];
+
+// ============================================================================
+// FARMING GACHA MINIGAME: 3x3 Mystery-Seed Plot, 4 Rarity Tiers & Plant Book
+// ============================================================================
+const FARMING_MAX_DAILY_ACTIONS = 15; // 3 actions per mystery crop (Plant -> Water -> Harvest) = up to 5 harvests/day
+
+const PLANT_CATALOG = [
+  // Common (6)
+  { id: 'carrot',       name: 'Crunchy Carrot',         icon: '🥕', image: './plants/carrot.jpg',       category: 'Vegetable', rarity: 'common',    stars: 2,  color: 0xf97316, desc: 'Bright orange and sweet straight from the soil!' },
+  { id: 'radish',       name: 'Ruby Radish',            icon: '🫜', image: './plants/radish.jpg',       category: 'Vegetable', rarity: 'common',    stars: 2,  color: 0xe11d48, desc: 'A snappy red root with leafy green tops.' },
+  { id: 'lettuce',      name: 'Crisp Lettuce',          icon: '🥬', image: './plants/lettuce.jpg',      category: 'Vegetable', rarity: 'common',    stars: 2,  color: 0x4ade80, desc: 'Fresh ruffled garden leaves full of crunch!' },
+  { id: 'corn',         name: 'Sweet Corn',             icon: '🌽', image: './plants/corn.jpg',         category: 'Vegetable', rarity: 'common',    stars: 3,  color: 0xfacc15, desc: 'Tall golden stalks bursting with sunny kernels.' },
+  { id: 'strawberry',   name: 'Sunberry',               icon: '🍓', image: './plants/strawberry.jpg',   category: 'Fruit',     rarity: 'common',    stars: 3,  color: 0xf43f5e, desc: 'Sweet red berries dotted with tiny golden seeds.' },
+  { id: 'blueberry',    name: 'Popping Blueberry',      icon: '🫐', image: './plants/blueberry.jpg',    category: 'Fruit',     rarity: 'common',    stars: 3,  color: 0x3b82f6, desc: 'A cluster of cool sapphire garden berries.' },
+  // Uncommon (5)
+  { id: 'tomato',       name: 'Juicy Tomato',           icon: '🍅', image: './plants/tomato.jpg',       category: 'Vegetable', rarity: 'uncommon',  stars: 4,  color: 0xef4444, desc: 'Plump ruby tomatoes ripened by garden sunshine.' },
+  { id: 'broccoli',     name: 'Mighty Broccoli',        icon: '🥦', image: './plants/broccoli.jpg',     category: 'Vegetable', rarity: 'uncommon',  stars: 4,  color: 0x16a34a, desc: 'Looks like a tiny forest of crunchy green trees!' },
+  { id: 'peach',        name: 'Fuzzy Peach',            icon: '🍑', image: './plants/peach.jpg',        category: 'Fruit',     rarity: 'uncommon',  stars: 5,  color: 0xfb923c, desc: 'Soft, rosy, and smells like summer!' },
+  { id: 'watermelon',   name: 'Crisp Watermelon',       icon: '🍉', image: './plants/watermelon.jpg',   category: 'Fruit',     rarity: 'uncommon',  stars: 5,  color: 0x10b981, desc: 'Striped green melon packed with juicy sweetness.' },
+  { id: 'melon',        name: 'Honey Melon',            icon: '🍈', image: './plants/melon.jpg',        category: 'Fruit',     rarity: 'uncommon',  stars: 5,  color: 0xa3e635, desc: 'Fragrant sweet dewdrop melon from sunny soil.' },
+  // Rare (4)
+  { id: 'pumpkin',      name: 'Giant Pumpkin',          icon: '🎃', image: './plants/pumpkin.jpg',      category: 'Vegetable', rarity: 'rare',      stars: 7,  color: 0xea580c, desc: 'A prize-winning harvest pumpkin!' },
+  { id: 'pineapple',    name: 'Golden Pineapple',       icon: '🍍', image: './plants/pineapple.jpg',    category: 'Fruit',     rarity: 'rare',      stars: 8,  color: 0xeab308, desc: 'Wears a spiky green crown like garden royalty!' },
+  { id: 'dragonfruit',  name: 'Starlight Dragonfruit',  icon: '🐉', image: './plants/dragonfruit.jpg',  category: 'Fruit',     rarity: 'rare',      stars: 9,  color: 0xd946ef, desc: 'A dazzling magenta fruit with starry speckles!' },
+  { id: 'crystalberry', name: 'Crystal Frostberry',     icon: '💎', image: './plants/crystalberry.jpg', category: 'Fruit',     rarity: 'rare',      stars: 9,  color: 0x38bdf8, desc: 'Sparkles like frozen dew in morning sunlight.' },
+  // Legendary (3 - Locked at 2.5%!)
+  { id: 'goldenapple',  name: 'Golden Sun Apple',       icon: '🍎', image: './plants/goldenapple.jpg',  category: 'Legendary', rarity: 'legendary', stars: 15, color: 0xfacc15, desc: 'A mythic orchard fruit glowing with pure sunlight!' },
+  { id: 'rainbowrose',  name: 'Prismatic Crystal Rose', icon: '🌹', image: './plants/rainbowrose.jpg',  category: 'Legendary', rarity: 'legendary', stars: 18, color: 0xf43f5e, desc: 'Its shimmering petals reflect every color of the rainbow!' },
+  { id: 'moonlotus',    name: 'Celestial Moon Lotus',   icon: '🪷', image: './plants/moonlotus.jpg',    category: 'Legendary', rarity: 'legendary', stars: 20, color: 0xc084fc, desc: 'A legendary glowing blossom that blooms once in a blue moon!' }
+];
+
+// ============================================================================
+// FRIENDLY WORLD CHALLENGERS & PORTAL ROOM WALL TROPHIES
+// ============================================================================
+const WORLD_CHALLENGERS = [
+  {
+    missionId: 0, name: 'Captain Zorp', icon: '👽', trophyName: 'Starlight Plaque', trophyIcon: '🚀', trophyColor: 0x818cf8, rewardStars: 12, chances: 6,
+    greeting: "Greetings, Earth friend! Let's decode these star words together!",
+    winLine: "Out of this world! This Starlight Plaque belongs on your wall!",
+    words: ['rocket', 'planet', 'comet', 'galaxy', 'orbit', 'meteor', 'starlight', 'cosmos']
+  },
+  {
+    missionId: 1, name: 'Professor Bananas', icon: '🐒', trophyName: 'Jungle Crest', trophyIcon: '🦁', trophyColor: 0x22c55e, rewardStars: 12, chances: 6,
+    greeting: "Ooh-ooh! Ready for a friendly jungle spelling adventure?",
+    winLine: "Bananas-level awesome! Hang this Jungle Crest with pride!",
+    words: ['jungle', 'parrot', 'monkey', 'tiger', 'canopy', 'safari', 'banana', 'temple']
+  },
+  {
+    missionId: 2, name: 'Maestro Inkwell', icon: '🐙', trophyName: 'Pearl Plaque', trophyIcon: '🐚', trophyColor: 0x38bdf8, rewardStars: 12, chances: 6,
+    greeting: "Splendid! Help me compose a sparkling ocean melody!",
+    winLine: "Bravo! Your Pearl Plaque shines brighter than the reef!",
+    words: ['coral', 'dolphin', 'whale', 'shell', 'lagoon', 'turtle', 'anchor', 'bubble']
+  },
+  {
+    missionId: 3, name: 'Rexy the Reader', icon: '🦖', trophyName: 'Fossil Trophy', trophyIcon: '🦕', trophyColor: 0xf97316, rewardStars: 12, chances: 6,
+    greeting: "Roar! Let's stomp out these mighty dino words together!",
+    winLine: "Dino-mite typing! You earned the golden Fossil Trophy!",
+    words: ['fossil', 'raptor', 'volcano', 'jungle', 'giant', 'canyon', 'amber', 'stomp']
+  },
+  {
+    missionId: 4, name: 'Chef Cupcake', icon: '🧑‍🍳', trophyName: 'Golden Whisk Plaque', trophyIcon: '🧁', trophyColor: 0xf43f5e, rewardStars: 12, chances: 6,
+    greeting: "Welcome to the Friendly Bake-Off! Type our sweet recipe!",
+    winLine: "Sweet perfection! Here is your Golden Whisk Plaque!",
+    words: ['muffin', 'cookie', 'icing', 'sugar', 'bakery', 'cherry', 'waffle', 'sprinkle']
+  },
+  {
+    missionId: 5, name: 'Sparky-9000', icon: '🤖', trophyName: 'Gear Trophy', trophyIcon: '⚙️', trophyColor: 0x0ea5e9, rewardStars: 12, chances: 6,
+    greeting: "Beep boop! Let's power up the Friendship Core together!",
+    winLine: "100% Friendship Power! Installing Gear Trophy in your house!",
+    words: ['robot', 'circuit', 'gadget', 'widget', 'spark', 'laser', 'engine', 'button']
+  },
+  {
+    missionId: 6, name: 'Sir Puff the Dragon', icon: '🐉', trophyName: 'Royal Shield Plaque', trophyIcon: '👑', trophyColor: 0xa855f7, rewardStars: 12, chances: 6,
+    greeting: "A friendly joust of letters! Show me your knightly typing!",
+    winLine: "Huzzah! Accept this Royal Shield Plaque, noble typer!",
+    words: ['castle', 'knight', 'crown', 'dragon', 'shield', 'banner', 'bridge', 'kingdom']
+  },
+  {
+    missionId: 7, name: 'Barnaby Rooster', icon: '🐓', trophyName: 'Harvest Ribbon', trophyIcon: '🌾', trophyColor: 0xeab308, rewardStars: 12, chances: 6,
+    greeting: "Cock-a-doodle-do! Let's tally the sunny farm words!",
+    winLine: "Blue-ribbon typing! This Harvest Ribbon is all yours!",
+    words: ['tractor', 'meadow', 'clover', 'orchard', 'harvest', 'pumpkin', 'haystack', 'rooster']
+  },
+  {
+    missionId: 8, name: 'Archmage Hoot', icon: '🦉', trophyName: 'Arcane Crest', trophyIcon: '✨', trophyColor: 0xc084fc, rewardStars: 12, chances: 6,
+    greeting: "Hoo-hoo! Let's weave a gentle spell of forest words!",
+    winLine: "Truly enchanting! Your Arcane Crest glows with wisdom!",
+    words: ['wizard', 'potion', 'crystal', 'lantern', 'spell', 'mystic', 'feather', 'unicorn']
+  }
 ];

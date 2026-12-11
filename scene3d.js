@@ -32,6 +32,20 @@ let threeCtx = {
   gemMeshes: [],   // array of { id, mesh, ring, x, z }
   particles: [],   // array of { mesh, vx, vy, vz, life, maxLife, gravity }
   cameraShake: 0,
+  housePortals: [],
+  houseStations: { mirror: null, shop: null },
+  houseFurnitureGroup: null,
+  houseFarmCropsGroup: null,
+  houseFarmSparkles: [],
+  houseFarmRainbowHalos: [],
+  houseTrophyPlaques: [],
+  houseSlotPads: [],
+  houseCarpetMesh: null,
+  houseCarpetBorderMesh: null,
+  challengerMesh: null,
+  challengerShockwave: null,
+  challengerJump: 0,
+  cutscene: null,
   raycaster: null,
   groundPlane: null
 };
@@ -74,6 +88,8 @@ function initThreeEngine() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 0.88;
 
   container.innerHTML = '';
   renderer.domElement.className = 'w-full h-full block cursor-pointer';
@@ -87,12 +103,12 @@ function initThreeEngine() {
   const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 120);
   camera.position.set(10, 13, 18);
 
-  // Warm classroom-friendly 3D lighting
-  const hemiLight = new THREE.HemisphereLight(0xffffff, 0x475569, 0.85);
+  // Balanced warm 3D lighting (prevents washed-out highlights while keeping colors vibrant)
+  const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x334155, 0.56);
   hemiLight.position.set(0, 30, 0);
   scene.add(hemiLight);
 
-  const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.9);
+  const dirLight = new THREE.DirectionalLight(0xfff7ed, 0.72);
   dirLight.position.set(18, 28, 20);
   dirLight.castShadow = true;
   dirLight.shadow.mapSize.width = 1024;
@@ -129,7 +145,7 @@ function initThreeEngine() {
   // Build Hero + Compass
   rebuildHeroMesh();
 
-  // Pointer click/tap-to-walk via 3D raycast
+  // Pointer click/tap-to-walk via 3D raycast (or place furniture in Decorate Mode)
   renderer.domElement.addEventListener('pointerdown', (e) => {
     if (activeMode !== 'explore') return;
     const rect = renderer.domElement.getBoundingClientRect();
@@ -140,7 +156,23 @@ function initThreeEngine() {
     threeCtx.raycaster.setFromCamera(ndc, threeCtx.camera);
     const hit = new THREE.Vector3();
     if (threeCtx.raycaster.ray.intersectPlane(threeCtx.groundPlane, hit)) {
+      if (typeof currentZone !== 'undefined' && currentZone === 'house' && typeof decorateMode !== 'undefined' && decorateMode) {
+        let closestSlot = null;
+        let closestDist = 1.65;
+        for (const pad of threeCtx.houseSlotPads) {
+          const d = Math.hypot(hit.x - pad.x, hit.z - pad.z);
+          if (d < closestDist) {
+            closestDist = d;
+            closestSlot = pad.slotId;
+          }
+        }
+        if (closestSlot && typeof handleHouseSlotClick === 'function') {
+          handleHouseSlotClick(closestSlot);
+          return;
+        }
+      }
       worldState.moveTarget = { x: hit.x, z: hit.z };
+      if (typeof dismissNavHint === 'function') dismissNavHint();
     }
   });
 
@@ -171,11 +203,12 @@ function rebuildHeroMesh() {
   }
 
   const heroCfg = getCurrentCharacter();
+  const bodyColorHex = (typeof getCurrentBodyColor === 'function' ? getCurrentBodyColor().hex : heroCfg.tunic);
   const root = new THREE.Group();
   const inner = new THREE.Group();
   root.add(inner);
 
-  const tunicMat = new THREE.MeshStandardMaterial({ color: heroCfg.tunic, roughness: 0.55 });
+  const tunicMat = new THREE.MeshStandardMaterial({ color: bodyColorHex, roughness: 0.55 });
   const headMat = new THREE.MeshStandardMaterial({ color: heroCfg.head, roughness: 0.5 });
   const accentMat = new THREE.MeshStandardMaterial({ color: heroCfg.accent, roughness: 0.45 });
   const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2 });
@@ -541,7 +574,1375 @@ function createLiquidTexture(th) {
   return tex;
 }
 
+function createFloatingLabelSprite(text, bgColor = '#1e293b', borderColor = '#fde047') {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+
+  // Rounded pill background
+  const r = 20;
+  ctx.fillStyle = bgColor;
+  ctx.strokeStyle = borderColor;
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(r, 6);
+  ctx.lineTo(256 - r, 6);
+  ctx.quadraticCurveTo(250, 6, 250, r);
+  ctx.lineTo(250, 58 - r);
+  ctx.quadraticCurveTo(250, 58, 256 - r, 58);
+  ctx.lineTo(r, 58);
+  ctx.quadraticCurveTo(6, 58, 6, 58 - r);
+  ctx.lineTo(6, r);
+  ctx.quadraticCurveTo(6, 6, r, 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 26px Fredoka, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 128, 33);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(2.4, 0.6, 1);
+  return sprite;
+}
+
+function buildFurnitureMesh(itemId) {
+  const g = new THREE.Group();
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.7 });
+  const lightWood = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.65 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+
+  if (itemId === 'bed_basic') {
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.28, 2.0), woodMat);
+    frame.position.y = 0.22; frame.castShadow = true;
+    const headboard = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.85, 0.16), woodMat);
+    headboard.position.set(0, 0.52, -0.92); headboard.castShadow = true;
+    const mattress = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.22, 1.8), whiteMat);
+    mattress.position.set(0, 0.44, 0.02);
+    const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.24, 1.15), new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.75 }));
+    blanket.position.set(0, 0.46, 0.34);
+    const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.16, 0.38), new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.6 }));
+    pillow.position.set(0, 0.6, -0.58);
+    g.add(frame, headboard, mattress, blanket, pillow);
+  } else if (itemId === 'table_basic') {
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.14, 1.15), lightWood);
+    top.position.y = 0.78; top.castShadow = true;
+    g.add(top);
+    const legGeo = new THREE.BoxGeometry(0.14, 0.78, 0.14);
+    [[-0.64, -0.44], [0.64, -0.44], [-0.64, 0.44], [0.64, 0.44]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(legGeo, woodMat);
+      leg.position.set(lx, 0.39, lz); leg.castShadow = true;
+      g.add(leg);
+    });
+    const book = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.08, 0.3), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.5 }));
+    book.position.set(0.2, 0.89, 0.05); book.rotation.y = 0.25;
+    g.add(book);
+  } else if (itemId === 'rug_star') {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.05, 24), new THREE.MeshStandardMaterial({ color: 0x6366f1, roughness: 0.9 }));
+    base.position.y = 0.03;
+    const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.06, 5), new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.8 }));
+    inner.position.y = 0.035;
+    g.add(base, inner);
+  } else if (itemId === 'plant_pot') {
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 0.55, 12), new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.75 }));
+    pot.position.y = 0.28; pot.castShadow = true;
+    const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.06, 12), new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.9 }));
+    soil.position.y = 0.55;
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.55 });
+    const bush1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45, 0), leafMat);
+    bush1.position.set(0, 0.95, 0); bush1.castShadow = true;
+    const bush2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.55 }));
+    bush2.position.set(0.22, 1.22, 0.12);
+    g.add(pot, soil, bush1, bush2);
+  } else if (itemId === 'lamp_floor') {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.1, 14), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.4 }));
+    base.position.y = 0.05;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.45, 8), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.5 }));
+    pole.position.y = 0.78;
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.52, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.55, side: THREE.DoubleSide }));
+    shade.position.y = 1.55;
+    g.add(base, pole, shade);
+  } else if (itemId === 'bookshelf') {
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.7, 0.55), woodMat);
+    body.position.y = 0.85; body.castShadow = true;
+    g.add(body);
+    const colors = [0xef4444, 0x3b82f6, 0x22c55e, 0xf59e0b, 0xa855f7, 0xec4899];
+    for (let row = 0; row < 3; row++) {
+      for (let b = 0; b < 5; b++) {
+        const bk = new THREE.Mesh(
+          new THREE.BoxGeometry(0.22, 0.34, 0.42),
+          new THREE.MeshStandardMaterial({ color: colors[(row * 5 + b) % colors.length], roughness: 0.5 })
+        );
+        bk.position.set(-0.48 + b * 0.24, 0.38 + row * 0.48, 0.12);
+        g.add(bk);
+      }
+    }
+  } else if (itemId === 'beanbag') {
+    const bag = new THREE.Mesh(new THREE.SphereGeometry(0.72, 14, 10), new THREE.MeshStandardMaterial({ color: 0x8b5cf6, roughness: 0.8 }));
+    bag.scale.set(1.1, 0.72, 1.1);
+    bag.position.y = 0.46; bag.castShadow = true;
+    const top = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), new THREE.MeshStandardMaterial({ color: 0xa78bfa, roughness: 0.8 }));
+    top.position.set(0, 0.78, -0.25);
+    g.add(bag, top);
+  } else if (itemId === 'trophy_case') {
+    const ped = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.95, 0.9), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 }));
+    ped.position.y = 0.48; ped.castShadow = true;
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.3, metalness: 0.65, roughness: 0.2 });
+    const cupBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.14, 12), goldMat);
+    cupBase.position.y = 1.02;
+    const cupStem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.28, 10), goldMat);
+    cupStem.position.y = 1.2;
+    const cupBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.14, 0.38, 14), goldMat);
+    cupBowl.position.y = 1.48;
+    g.add(ped, cupBase, cupStem, cupBowl);
+  } else if (itemId === 'aquarium') {
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.68, 0.8), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 }));
+    stand.position.y = 0.34; stand.castShadow = true;
+    const tank = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.78, 0.72), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35, transparent: true, opacity: 0.75, roughness: 0.1 }));
+    tank.position.y = 1.08;
+    const fish1 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.08), new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.3 }));
+    fish1.position.set(-0.25, 1.12, 0.05);
+    const fish2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.08), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xca8a04, emissiveIntensity: 0.3 }));
+    fish2.position.set(0.3, 0.98, -0.05);
+    g.add(stand, tank, fish1, fish2);
+  } else if (itemId === 'arcade_cab') {
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.75, 0.9), new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.4 }));
+    cab.position.y = 0.88; cab.castShadow = true;
+    const screen = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.62, 0.08), new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.75 }));
+    screen.position.set(0, 1.25, 0.44);
+    const marquee = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.24, 0.12), new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.6 }));
+    marquee.position.set(0, 1.66, 0.44);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.14, 0.42), new THREE.MeshStandardMaterial({ color: 0x4f46e5, roughness: 0.4 }));
+    deck.position.set(0, 0.86, 0.56);
+    g.add(cab, screen, marquee, deck);
+  } else if (itemId === 'cactus_pot') {
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.28, 0.48, 12), new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.75 }));
+    pot.position.y = 0.24; pot.castShadow = true;
+    const cacMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.7 });
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.92, 10), cacMat);
+    trunk.position.y = 0.88; trunk.castShadow = true;
+    const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.42, 8), cacMat);
+    armL.position.set(-0.24, 0.92, 0); armL.rotation.z = 0.55;
+    const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.36, 8), cacMat);
+    armR.position.set(0.24, 1.02, 0); armR.rotation.z = -0.5;
+    const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.35 }));
+    bloom.position.set(0, 1.38, 0);
+    g.add(pot, trunk, armL, armR, bloom);
+  } else if (itemId === 'pet_bed') {
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.16, 10, 20), new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.85 }));
+    rim.rotation.x = Math.PI / 2; rim.position.y = 0.16; rim.castShadow = true;
+    const cushion = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.14, 18), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.9 }));
+    cushion.position.y = 0.09;
+    const toy = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.5 }));
+    toy.position.set(0.18, 0.24, 0.1);
+    g.add(rim, cushion, toy);
+  } else if (itemId === 'globe_stand') {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.12, 14), woodMat);
+    base.position.y = 0.06;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.72, 8), new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.6, roughness: 0.3 }));
+    post.position.y = 0.46;
+    const ocean = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 14), new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35 }));
+    ocean.position.y = 1.15; ocean.castShadow = true;
+    const land1 = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.7 }));
+    land1.position.set(0.24, 1.24, 0.22);
+    const land2 = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.7 }));
+    land2.position.set(-0.22, 1.08, 0.26);
+    g.add(base, post, ocean, land1, land2);
+  } else if (itemId === 'easel_art') {
+    const legGeo = new THREE.BoxGeometry(0.08, 1.65, 0.08);
+    const l1 = new THREE.Mesh(legGeo, lightWood); l1.position.set(-0.32, 0.8, 0.1); l1.rotation.z = -0.14; l1.rotation.x = -0.1;
+    const l2 = new THREE.Mesh(legGeo, lightWood); l2.position.set(0.32, 0.8, 0.1); l2.rotation.z = 0.14; l2.rotation.x = -0.1;
+    const l3 = new THREE.Mesh(legGeo, lightWood); l3.position.set(0, 0.78, -0.35); l3.rotation.x = 0.28;
+    const canvas = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.78, 0.08), whiteMat);
+    canvas.position.set(0, 1.12, 0.12); canvas.rotation.x = -0.12; canvas.castShadow = true;
+    const skyPaint = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.32, 0.09), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.6 }));
+    skyPaint.position.set(0, 1.26, 0.12); skyPaint.rotation.x = -0.12;
+    const sunPaint = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.3 }));
+    sunPaint.position.set(0.2, 1.26, 0.16);
+    const hillPaint = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.26, 0.09), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.7 }));
+    hillPaint.position.set(0, 0.98, 0.14); hillPaint.rotation.x = -0.12;
+    g.add(l1, l2, l3, canvas, skyPaint, sunPaint, hillPaint);
+  } else if (itemId === 'sofa_cozy') {
+    const sofaMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.78 });
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.38, 0.88), sofaMat);
+    seat.position.set(0, 0.3, 0.05); seat.castShadow = true;
+    const back = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.68, 0.24), sofaMat);
+    back.position.set(0, 0.72, -0.32); back.castShadow = true;
+    const armL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.56, 0.92), sofaMat);
+    armL.position.set(-0.78, 0.44, 0.04);
+    const armR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.56, 0.92), sofaMat);
+    armR.position.set(0.78, 0.44, 0.04);
+    const pillowMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.75 });
+    const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.14), pillowMat);
+    p1.position.set(-0.46, 0.6, -0.12); p1.rotation.z = 0.18;
+    const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.14), pillowMat);
+    p2.position.set(0.46, 0.6, -0.12); p2.rotation.z = -0.18;
+    g.add(seat, back, armL, armR, p1, p2);
+  } else if (itemId === 'cat_tree') {
+    const plushMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.9 });
+    const ropeMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.95 });
+    const base = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.14, 1.05), plushMat);
+    base.position.y = 0.07; base.castShadow = true;
+    const post1 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.85, 10), ropeMat);
+    post1.position.set(-0.22, 0.52, 0);
+    const mid = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 16), plushMat);
+    mid.position.set(-0.22, 0.98, 0);
+    const post2 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.68, 10), ropeMat);
+    post2.position.set(0.2, 1.28, -0.1);
+    const topBed = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.4, 0.22, 16), plushMat);
+    topBed.position.set(0.2, 1.66, -0.1); topBed.castShadow = true;
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.5 }));
+    ball.position.set(0.45, 1.28, 0.15);
+    g.add(base, post1, mid, post2, topBed, ball);
+  } else if (itemId === 'tv_retro') {
+    const consoleMesh = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.52, 0.68), woodMat);
+    consoleMesh.position.y = 0.26; consoleMesh.castShadow = true;
+    const tvBox = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.78, 0.56), new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45 }));
+    tvBox.position.y = 0.91; tvBox.castShadow = true;
+    const screen = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.56, 0.06), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.6 }));
+    screen.position.set(-0.04, 0.92, 0.28);
+    const antMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6 });
+    const ant1 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.52, 6), antMat);
+    ant1.position.set(-0.18, 1.48, 0); ant1.rotation.z = 0.45;
+    const ant2 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.52, 6), antMat);
+    ant2.position.set(0.18, 1.48, 0); ant2.rotation.z = -0.45;
+    g.add(consoleMesh, tvBox, screen, ant1, ant2);
+  } else if (itemId === 'cocoa_bar') {
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.85, 0.72), woodMat);
+    counter.position.y = 0.42; counter.castShadow = true;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.1, 0.8), whiteMat);
+    top.position.y = 0.88;
+    const machine = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.52, 0.42), new THREE.MeshStandardMaterial({ color: 0xe11d48, metalness: 0.35, roughness: 0.3 }));
+    machine.position.set(-0.38, 1.18, -0.05); machine.castShadow = true;
+    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 0.2, 10), new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.4 }));
+    mug.position.set(0.2, 1.03, 0.12);
+    const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.3, 10), new THREE.MeshStandardMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.82 }));
+    jar.position.set(0.52, 1.08, -0.08);
+    g.add(counter, top, machine, mug, jar);
+  } else if (itemId === 'piano_mini') {
+    const pianoMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.28, metalness: 0.15 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.35, 0.55), pianoMat);
+    body.position.set(0, 0.68, -0.15); body.castShadow = true;
+    const keyBed = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.16, 0.38), pianoMat);
+    keyBed.position.set(0, 0.72, 0.22);
+    const whiteKeys = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.08, 0.28), whiteMat);
+    whiteKeys.position.set(0, 0.82, 0.24);
+    const bench = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.44, 0.36), woodMat);
+    bench.position.set(0, 0.22, 0.68); bench.castShadow = true;
+    g.add(body, keyBed, whiteKeys, bench);
+  } else if (itemId === 'telescope') {
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.65, roughness: 0.25 });
+    const legGeo = new THREE.CylinderGeometry(0.035, 0.045, 1.15, 6);
+    const leg1 = new THREE.Mesh(legGeo, woodMat); leg1.position.set(-0.25, 0.52, 0.2); leg1.rotation.set(0.25, 0, -0.25);
+    const leg2 = new THREE.Mesh(legGeo, woodMat); leg2.position.set(0.25, 0.52, 0.2); leg2.rotation.set(0.25, 0, 0.25);
+    const leg3 = new THREE.Mesh(legGeo, woodMat); leg3.position.set(0, 0.52, -0.28); leg3.rotation.x = -0.32;
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.08, 1.25, 12), brassMat);
+    tube.position.set(0, 1.25, 0.06); tube.rotation.x = Math.PI / 3; tube.castShadow = true;
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5 }));
+    lens.position.set(0, 1.56, 0.6); lens.rotation.x = Math.PI / 3;
+    g.add(leg1, leg2, leg3, tube, lens);
+  }
+  return g;
+}
+
+function rebuildHouseFurniture() {
+  if (!threeCtx.houseFurnitureGroup) return;
+  while (threeCtx.houseFurnitureGroup.children.length > 0) {
+    threeCtx.houseFurnitureGroup.remove(threeCtx.houseFurnitureGroup.children[0]);
+  }
+  const layout = (gameState && gameState.houseLayout) ? gameState.houseLayout : {};
+  const activeSlots = getActiveHouseSlots(gameState ? gameState.houseLevel : 0);
+  for (const slot of activeSlots) {
+    const itemId = layout[slot.id];
+    if (!itemId) continue;
+    const mesh = buildFurnitureMesh(itemId);
+    mesh.position.set(slot.col * TILE_3D, 0, slot.row * TILE_3D);
+    threeCtx.houseFurnitureGroup.add(mesh);
+  }
+}
+
+function rebuildGardenFarmCrops() {
+  if (!threeCtx.houseFarmCropsGroup) return;
+  while (threeCtx.houseFarmCropsGroup.children.length > 0) {
+    threeCtx.houseFarmCropsGroup.remove(threeCtx.houseFarmCropsGroup.children[0]);
+  }
+  threeCtx.houseFarmSparkles = [];
+  threeCtx.houseFarmRainbowHalos = [];
+  const plots = (gameState && Array.isArray(gameState.farmPlots)) ? gameState.farmPlots : [];
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.65 });
+  const darkLeafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.65 });
+  const sparkleGeo = new THREE.OctahedronGeometry(0.085, 0);
+
+  for (let i = 0; i < 9; i++) {
+    const plot = plots[i];
+    if (!plot || !plot.plantId || !plot.stage) continue;
+    const rowIdx = Math.floor(i / 3) - 1;
+    const colIdx = (i % 3) - 1;
+    const cx = colIdx * 1.1;
+    const cz = rowIdx * 0.95;
+    const plant = (typeof PLANT_CATALOG !== 'undefined') ? PLANT_CATALOG.find(p => p.id === plot.plantId) : null;
+
+    if (plot.stage === 1) {
+      const sprout = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.32, 5), leafMat);
+      sprout.position.set(cx, 0.5, cz);
+      threeCtx.houseFarmCropsGroup.add(sprout);
+    } else if (plot.stage >= 2) {
+      const rarity = plant ? plant.rarity : 'common';
+      const isSpecial = rarity !== 'common';
+      const glowCol = rarity === 'legendary'
+        ? 0xe879f9
+        : rarity === 'rare'
+          ? 0xfacc15
+          : rarity === 'uncommon'
+            ? 0xe2e8f0
+            : 0x86efac;
+
+      // Multi-layered leafy plant (no big sphere orb!)
+      const plantGroup = new THREE.Group();
+      plantGroup.position.set(cx, 0.36, cz);
+
+      const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), darkLeafMat);
+      bush.position.y = 0.2;
+      bush.scale.set(1.15, 0.82, 1.15);
+      bush.castShadow = true;
+      plantGroup.add(bush);
+
+      // 4 radiating angled leaves around the base
+      for (let l = 0; l < 4; l++) {
+        const ang = (l / 4) * Math.PI * 2 + 0.4;
+        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.32, 4), leafMat);
+        leaf.position.set(Math.cos(ang) * 0.16, 0.22, Math.sin(ang) * 0.16);
+        leaf.rotation.z = -Math.cos(ang) * 0.85;
+        leaf.rotation.x = Math.sin(ang) * 0.85;
+        plantGroup.add(leaf);
+      }
+
+      // Small pointed mystery blossom/bud nestled inside the leaves
+      const budMat = new THREE.MeshStandardMaterial({
+        color: isSpecial ? glowCol : 0xbbf7d0,
+        emissive: glowCol,
+        emissiveIntensity: rarity === 'legendary' ? 1.25 : (rarity === 'rare' ? 0.95 : (rarity === 'uncommon' ? 0.65 : 0.15)),
+        roughness: 0.25
+      });
+      const bud = new THREE.Mesh(new THREE.OctahedronGeometry(isSpecial ? 0.13 : 0.09, 0), budMat);
+      bud.scale.set(0.85, 1.25, 0.85);
+      bud.position.y = 0.42;
+      plantGroup.add(bud);
+
+      threeCtx.houseFarmCropsGroup.add(plantGroup);
+
+      // Cleanly elevated halo ring above the soil ridge (ridge top is y=0.36) so it never clips
+      const haloMat = new THREE.MeshBasicMaterial({
+        color: glowCol,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: rarity === 'legendary' ? 0.9 : (rarity === 'rare' ? 0.85 : (rarity === 'uncommon' ? 0.78 : 0.42)),
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2
+      });
+      const halo = new THREE.Mesh(new THREE.RingGeometry(0.24, 0.36, 22), haloMat);
+      halo.rotation.x = -Math.PI / 2;
+      halo.position.set(cx, 0.40, cz);
+      threeCtx.houseFarmCropsGroup.add(halo);
+
+      // Continually radiating sparkle particles: none for Common, Silver for Uncommon, Gold for Rare, Hologram Rainbow for Legendary
+      if (isSpecial) {
+        const isRainbow = rarity === 'legendary';
+        const palette = rarity === 'rare'
+          ? [0xfef08a, 0xfacc15, 0xf59e0b, 0xfffbeb]
+          : [0xffffff, 0xe2e8f0, 0xcbd5e1, 0xf1f5f9];
+        const count = isRainbow ? 18 : (rarity === 'rare' ? 13 : 9);
+        const maxH = isRainbow ? 2.15 : (rarity === 'rare' ? 1.65 : 1.25);
+        const maxR = isRainbow ? 0.68 : (rarity === 'rare' ? 0.54 : 0.44);
+
+        for (let s = 0; s < count; s++) {
+          const spMat = new THREE.MeshBasicMaterial({
+            color: isRainbow ? 0xffffff : palette[s % palette.length],
+            transparent: true,
+            opacity: 0.95,
+            depthWrite: false
+          });
+          const spMesh = new THREE.Mesh(sparkleGeo, spMat);
+          spMesh.position.set(cx, 0.55, cz);
+          threeCtx.houseFarmCropsGroup.add(spMesh);
+
+          threeCtx.houseFarmSparkles.push({
+            mesh: spMesh,
+            cx,
+            cz,
+            phase: s / count + Math.random() * 0.12,
+            speed: (isRainbow ? 0.62 : (rarity === 'rare' ? 0.52 : 0.46)) + Math.random() * 0.22,
+            angle: (s / count) * Math.PI * 2 + Math.random() * 0.7,
+            swirl: (Math.random() > 0.5 ? 1 : -1) * (0.9 + Math.random() * 1.1),
+            maxHeight: maxH * (0.75 + Math.random() * 0.4),
+            maxRadius: maxR * (0.7 + Math.random() * 0.5),
+            baseScale: (isRainbow ? 1.2 : (rarity === 'rare' ? 1.05 : 0.9)) * (0.7 + Math.random() * 0.55),
+            isRainbow,
+            hueOffset: s / count
+          });
+        }
+
+        if (rarity === 'rare' || isRainbow) {
+          const light = new THREE.PointLight(glowCol, isRainbow ? 2.2 : 1.5, 4.8);
+          light.position.set(cx, 1.15, cz);
+          threeCtx.houseFarmCropsGroup.add(light);
+          if (isRainbow) {
+            threeCtx.houseFarmRainbowHalos.push({ haloMat, budMat, light, offset: i * 0.17 });
+          }
+        }
+      }
+    }
+  }
+}
+
+function spawnFarmPlotBurst(plotIdx, hexColor = 0x4ade80, count = 18) {
+  if (typeof spawnParticles3D !== 'function' || plotIdx < 0 || plotIdx > 8) return;
+  const fx = 4.75 * TILE_3D;
+  const fz = 2.25 * TILE_3D;
+  const rowIdx = Math.floor(plotIdx / 3) - 1;
+  const colIdx = (plotIdx % 3) - 1;
+  spawnParticles3D(fx + colIdx * 1.1, 0.75, fz + rowIdx * 0.95, hexColor, count, 4.8);
+}
+
+function teleportPlayerToHouseStation(stationKey) {
+  if (typeof currentZone === 'undefined' || currentZone !== 'house') return;
+  const p = worldState.player;
+  let tx = null;
+  let tz = null;
+  let facingYaw = Math.PI; // default: facing north toward station
+
+  if (stationKey === 'mirror' && threeCtx.houseStations.mirror) {
+    tx = threeCtx.houseStations.mirror.x;
+    tz = threeCtx.houseStations.mirror.z + 2.25;
+    facingYaw = Math.PI;
+  } else if (stationKey === 'shop' && threeCtx.houseStations.shop) {
+    tx = threeCtx.houseStations.shop.x;
+    tz = threeCtx.houseStations.shop.z + 2.25;
+    facingYaw = Math.PI;
+  } else if (stationKey === 'farm' && threeCtx.houseStations.farm) {
+    tx = threeCtx.houseStations.farm.x;
+    tz = threeCtx.houseStations.farm.z + 2.25;
+    facingYaw = Math.PI;
+  } else if (stationKey === 'pond' && threeCtx.houseStations.pond) {
+    tx = threeCtx.houseStations.pond.x;
+    tz = threeCtx.houseStations.pond.z - 2.25;
+    facingYaw = 0;
+  } else if (stationKey === 'decorate') {
+    const dims = getHouseDims(gameState ? gameState.houseLevel : 0);
+    tx = dims.livingCenterCol * TILE_3D;
+    tz = 4.8 * TILE_3D;
+    facingYaw = 0;
+  }
+
+  if (tx === null || tz === null) return;
+  const movedDist = Math.hypot(p.x - tx, p.z - tz);
+  p.x = tx;
+  p.z = tz;
+  p.moving = false;
+  p.yaw = facingYaw;
+  p.targetYaw = facingYaw;
+  worldState.moveTarget = null;
+
+  if (threeCtx.heroGroup) {
+    threeCtx.heroGroup.position.set(p.x, 0, p.z);
+    threeCtx.heroGroup.rotation.y = 0;
+  }
+  if (threeCtx.heroInner) {
+    threeCtx.heroInner.rotation.y = facingYaw;
+  }
+  if (threeCtx.camera) {
+    threeCtx.camera.position.set(p.x, 10.8, p.z + 9.6);
+    threeCtx.camera.lookAt(p.x, 0.6, p.z - 0.2);
+  }
+  if (movedDist > 0.6 && typeof spawnParticles3D === 'function') {
+    spawnParticles3D(p.x, 0.7, p.z, 0x38bdf8, 12, 4.2);
+  }
+}
+
+function updateHouseCarpetColor() {
+  if (!threeCtx.houseCarpetMesh) return;
+  const cfg = (typeof getCurrentCarpetColor === 'function') ? getCurrentCarpetColor() : CARPET_COLORS[0];
+  threeCtx.houseCarpetMesh.material.color.setHex(cfg.hex);
+  if (threeCtx.houseCarpetBorderMesh) {
+    threeCtx.houseCarpetBorderMesh.material.color.setHex(cfg.borderHex);
+  }
+}
+
+function buildChallengerMesh3D(missionId) {
+  const ch = (typeof WORLD_CHALLENGERS !== 'undefined')
+    ? (WORLD_CHALLENGERS.find(c => c.missionId === missionId) || WORLD_CHALLENGERS[0])
+    : { trophyColor: 0x818cf8 };
+
+  const root = new THREE.Group();
+  const bodyColors = [0x4ade80, 0x92400e, 0x7c3aed, 0x16a34a, 0xf8fafc, 0x64748b, 0x9333ea, 0xf8fafc, 0x4338ca];
+  const headColors = [0x86efac, 0xb45309, 0xa855f7, 0x22c55e, 0xfde68a, 0x94a3b8, 0xc084fc, 0xfef3c7, 0x78350f];
+  const accentCol = ch.trophyColor || 0xfacc15;
+
+  const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColors[missionId] || 0x4ade80, roughness: 0.45 });
+  const headMat = new THREE.MeshStandardMaterial({ color: headColors[missionId] || 0x86efac, roughness: 0.45 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: accentCol, emissive: accentCol, emissiveIntensity: 0.35, roughness: 0.3 });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
+
+  // Oversized imposing yet friendly 3D body (1.6x hero size)
+  const feetMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 });
+  const lFoot = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.54), feetMat);
+  lFoot.position.set(-0.34, 0.14, 0); lFoot.castShadow = true;
+  const rFoot = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.54), feetMat);
+  rFoot.position.set(0.34, 0.14, 0); rFoot.castShadow = true;
+
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.72, 1.05, 12), bodyMat);
+  torso.position.y = 0.8; torso.castShadow = true;
+
+  // Expressive arms raised slightly in a friendly challenge pose
+  const armGeo = new THREE.CylinderGeometry(0.14, 0.16, 0.7, 8);
+  const lArm = new THREE.Mesh(armGeo, bodyMat);
+  lArm.position.set(-0.76, 1.05, 0.1); lArm.rotation.z = 0.65; lArm.castShadow = true;
+  const rArm = new THREE.Mesh(armGeo, bodyMat);
+  rArm.position.set(0.76, 1.05, 0.1); rArm.rotation.z = -0.65; rArm.castShadow = true;
+
+  // Big expressive head
+  const head = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.96, 0.98), headMat);
+  head.position.y = 1.78; head.castShadow = true;
+
+  // Glowing friendly eyes (facing +Z)
+  const eyeGeo = new THREE.SphereGeometry(0.13, 10, 10);
+  const lEye = new THREE.Mesh(eyeGeo, eyeMat); lEye.position.set(-0.25, 1.84, 0.48);
+  const rEye = new THREE.Mesh(eyeGeo, eyeMat); rEye.position.set(0.25, 1.84, 0.48);
+  const shineGeo = new THREE.SphereGeometry(0.045, 6, 6);
+  const lShine = new THREE.Mesh(shineGeo, whiteMat); lShine.position.set(-0.21, 1.88, 0.58);
+  const rShine = new THREE.Mesh(shineGeo, whiteMat); rShine.position.set(0.29, 1.88, 0.58);
+
+  // Golden champion belt / emblem
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.68, 0.18, 12), accentMat);
+  belt.position.y = 0.72;
+
+  root.add(lFoot, rFoot, torso, lArm, rArm, head, lEye, rEye, lShine, rShine, belt);
+
+  // World-themed signature 3D headgear / details!
+  if (missionId === 0) { // Captain Zorp (Alien antennae)
+    const antGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.55, 6);
+    const a1 = new THREE.Mesh(antGeo, headMat); a1.position.set(-0.3, 2.5, 0); a1.rotation.z = 0.25;
+    const a2 = new THREE.Mesh(antGeo, headMat); a2.position.set(0.3, 2.5, 0); a2.rotation.z = -0.25;
+    const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), accentMat); b1.position.set(-0.38, 2.78, 0);
+    const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), accentMat); b2.position.set(0.38, 2.78, 0);
+    root.add(a1, a2, b1, b2);
+  } else if (missionId === 1) { // Professor Bananas (Round ears + grad cap)
+    const earGeo = new THREE.SphereGeometry(0.24, 8, 8);
+    const e1 = new THREE.Mesh(earGeo, headMat); e1.position.set(-0.62, 1.82, 0);
+    const e2 = new THREE.Mesh(earGeo, headMat); e2.position.set(0.62, 1.82, 0);
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 1.1), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+    cap.position.set(0, 2.34, 0);
+    root.add(e1, e2, cap);
+  } else if (missionId === 2) { // Maestro Inkwell (Top hat)
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.1, 14), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+    brim.position.y = 2.3;
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.48, 0.65, 14), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+    top.position.y = 2.66;
+    root.add(brim, top);
+  } else if (missionId === 3) { // Rexy the Reader (Dino spines & snout)
+    const snout = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.55), headMat);
+    snout.position.set(0, 1.66, 0.66);
+    for (let s = 0; s < 3; s++) {
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.36, 4), accentMat);
+      sp.position.set(0, 2.42 - s * 0.12, 0.2 - s * 0.36);
+      root.add(sp);
+    }
+    root.add(snout);
+  } else if (missionId === 4) { // Chef Cupcake (Tall puffy chef toque)
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 0.25, 12), whiteMat);
+    band.position.y = 2.38;
+    const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(0.56, 0), whiteMat);
+    puff.position.y = 2.75;
+    root.add(band, puff);
+  } else if (missionId === 5) { // Sparky-9000 (Glowing visor + bolt antenna)
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.28, 0.16), accentMat);
+    visor.position.set(0, 1.84, 0.48);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 6), accentMat);
+    pole.position.y = 2.52;
+    const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.7 }));
+    tip.position.y = 2.86;
+    root.add(visor, pole, tip);
+  } else if (missionId === 6) { // Sir Puff the Dragon (Horns + wings)
+    const hornGeo = new THREE.ConeGeometry(0.14, 0.48, 6);
+    const h1 = new THREE.Mesh(hornGeo, accentMat); h1.position.set(-0.32, 2.48, -0.05); h1.rotation.z = 0.2;
+    const h2 = new THREE.Mesh(hornGeo, accentMat); h2.position.set(0.32, 2.48, -0.05); h2.rotation.z = -0.2;
+    const wingGeo = new THREE.BoxGeometry(0.95, 0.65, 0.1);
+    const w1 = new THREE.Mesh(wingGeo, accentMat); w1.position.set(-0.98, 1.25, -0.45); w1.rotation.y = -0.35;
+    const w2 = new THREE.Mesh(wingGeo, accentMat); w2.position.set(0.98, 1.25, -0.45); w2.rotation.y = 0.35;
+    root.add(h1, h2, w1, w2);
+  } else if (missionId === 7) { // Barnaby Rooster (Red comb + yellow beak)
+    const comb = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.42, 0.68), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+    comb.position.set(0, 2.44, 0.08);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.44, 4), accentMat);
+    beak.rotation.x = Math.PI / 2; beak.position.set(0, 1.68, 0.66);
+    root.add(comb, beak);
+  } else { // Archmage Hoot (Pointed wizard hat)
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.1, 14), accentMat);
+    brim.position.y = 2.3;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.56, 1.15, 12), new THREE.MeshStandardMaterial({ color: 0x4c1d95, roughness: 0.4 }));
+    cone.position.y = 2.9;
+    root.add(brim, cone);
+  }
+
+  // Glowing Champion Aura Ring on ground under the Challenger
+  const aura = new THREE.Mesh(
+    new THREE.RingGeometry(0.95, 1.32, 28),
+    new THREE.MeshBasicMaterial({ color: accentCol, side: THREE.DoubleSide, transparent: true, opacity: 0.7 })
+  );
+  aura.rotation.x = -Math.PI / 2;
+  aura.position.y = 0.08;
+  root.add(aura);
+
+  return root;
+}
+
+function clearChallengerCutscene() {
+  if (threeCtx.challengerMesh && threeCtx.worldGroup) {
+    threeCtx.worldGroup.remove(threeCtx.challengerMesh);
+  }
+  if (threeCtx.challengerShockwave && threeCtx.worldGroup) {
+    threeCtx.worldGroup.remove(threeCtx.challengerShockwave);
+  }
+  threeCtx.challengerMesh = null;
+  threeCtx.challengerShockwave = null;
+  threeCtx.challengerJump = 0;
+  threeCtx.cutscene = null;
+  const banner = document.getElementById('cutscene-banner');
+  if (banner) banner.classList.add('hidden');
+}
+
+function triggerChallengerMistakeReaction() {
+  threeCtx.cameraShake = 0.34;
+  threeCtx.challengerJump = 1.0;
+  if (threeCtx.challengerMesh) {
+    const pos = threeCtx.challengerMesh.position;
+    spawnParticles3D(pos.x, 0.4, pos.z, 0xfb7185, 10, 4.8);
+  }
+}
+
+function startChallengerCutscene(missionId, onDone) {
+  clearChallengerCutscene();
+  if (!threeCtx.worldGroup) {
+    if (typeof onDone === 'function') onDone();
+    return;
+  }
+
+  const ch = (typeof WORLD_CHALLENGERS !== 'undefined')
+    ? (WORLD_CHALLENGERS.find(c => c.missionId === missionId) || WORLD_CHALLENGERS[0])
+    : { name: 'Challenger', icon: '🏆', trophyColor: 0xfacc15 };
+
+  const px = worldState.portal.x;
+  const pz = worldState.portal.z;
+  const hero = worldState.player;
+
+  // Turn hero to face the portal
+  hero.targetYaw = Math.atan2(px - hero.x, pz - hero.z);
+
+  const cMesh = buildChallengerMesh3D(missionId);
+  cMesh.position.set(px, 15, pz);
+  cMesh.rotation.y = Math.atan2(hero.x - px, hero.z - pz);
+  threeCtx.worldGroup.add(cMesh);
+  threeCtx.challengerMesh = cMesh;
+
+  // Expanding impact shockwave ring
+  const swRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.6, 1.15, 32),
+    new THREE.MeshBasicMaterial({ color: ch.trophyColor || 0xfde047, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
+  );
+  swRing.rotation.x = -Math.PI / 2;
+  swRing.position.set(px, 0.14, pz);
+  swRing.visible = false;
+  threeCtx.worldGroup.add(swRing);
+  threeCtx.challengerShockwave = swRing;
+
+  // Show dramatic cutscene title banner
+  const banner = document.getElementById('cutscene-banner');
+  if (banner) {
+    document.getElementById('cutscene-icon').textContent = ch.icon;
+    document.getElementById('cutscene-title').textContent = `${ch.name.toUpperCase()} HAS ARRIVED!`;
+    document.getElementById('cutscene-sub').textContent = `Get ready for a Friendly Typing Challenge for the ${ch.trophyIcon} ${ch.trophyName}!`;
+    banner.classList.remove('hidden');
+  }
+
+  threeCtx.cutscene = {
+    active: true,
+    elapsed: 0,
+    duration: 2.25,
+    landed: false,
+    x: px,
+    z: pz,
+    color: ch.trophyColor || 0xfde047,
+    faceYaw: Math.atan2(hero.x - px, hero.z - pz),
+    onDone
+  };
+}
+
+function initHouseWorld() {
+  clearChallengerCutscene();
+  const dims = getHouseDims(gameState ? gameState.houseLevel : 0);
+  const activeSlots = getActiveHouseSlots(dims.level);
+
+  worldState.gates = [];
+  worldState.gems = [];
+  worldState.moveTarget = null;
+
+  if (threeCtx.worldGroup) {
+    while (threeCtx.worldGroup.children.length > 0) {
+      threeCtx.worldGroup.remove(threeCtx.worldGroup.children[0]);
+    }
+  }
+  threeCtx.waterMeshes = [];
+  if (threeCtx.waterTexture) {
+    threeCtx.waterTexture.dispose();
+    threeCtx.waterTexture = null;
+  }
+  threeCtx.gateObjects = [];
+  threeCtx.gemMeshes = [];
+  threeCtx.housePortals = [];
+  threeCtx.houseTrophyPlaques = [];
+  threeCtx.houseSlotPads = [];
+  threeCtx.houseFarmSparkles = [];
+  threeCtx.houseFarmRainbowHalos = [];
+  threeCtx.houseStations = { mirror: null, shop: null, farm: null, pond: null };
+  threeCtx.houseCarpetMesh = null;
+  threeCtx.houseCarpetBorderMesh = null;
+  threeCtx.portalOuterRing = null;
+  threeCtx.portalInnerRing = null;
+  threeCtx.portalCore = null;
+  threeCtx.particles.forEach(p => threeCtx.scene && threeCtx.scene.remove(p.mesh));
+  threeCtx.particles = [];
+
+  if (threeCtx.scene) {
+    threeCtx.scene.background = new THREE.Color(0xbae6fd);
+    threeCtx.scene.fog = new THREE.Fog(0xe0f2fe, 36, 86);
+  }
+
+  // Green lawn surrounding the house
+  const lawn = new THREE.Mesh(
+    new THREE.PlaneGeometry(180, 140),
+    new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.94 })
+  );
+  lawn.rotation.x = -Math.PI / 2;
+  lawn.position.set((dims.cols / 2) * TILE_3D, -0.36, (dims.rows / 2) * TILE_3D);
+  lawn.receiveShadow = true;
+  threeCtx.worldGroup.add(lawn);
+
+  const floorGeo = new THREE.BoxGeometry(TILE_3D, 0.4, TILE_3D);
+  const wallGeo = new THREE.BoxGeometry(TILE_3D, 2.0, TILE_3D);
+  const innerWallGeo = new THREE.BoxGeometry(TILE_3D * 0.72, 1.9, TILE_3D);
+
+  // Room-specific floor materials
+  const woodA = new THREE.MeshStandardMaterial({ color: 0xe7c59c, roughness: 0.72 });
+  const woodB = new THREE.MeshStandardMaterial({ color: 0xdcb586, roughness: 0.72 });
+  const grassA = new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.88 });
+  const grassB = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.88 });
+  const pathStoneMat = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.8 });
+  const portalA = new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.65 });
+  const portalB = new THREE.MeshStandardMaterial({ color: 0x312e81, roughness: 0.65 });
+
+  // Warm cottage walls + roof trim + wooden garden fence
+  const extWallMat = new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.8 });
+  const roofColors = [0xc2410c, 0xb45309, 0x9f1239, 0xca8a04];
+  const roofTrimMat = new THREE.MeshStandardMaterial({ color: roofColors[dims.level] || 0xc2410c, roughness: 0.55 });
+  const innerWallMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.8 });
+  const innerTrimMat = new THREE.MeshStandardMaterial({ color: dims.level >= 2 ? 0xd97706 : 0xb45309, roughness: 0.55 });
+  const fenceWoodMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.65 });
+  const fencePostGeo = new THREE.BoxGeometry(0.28, 0.95, 0.28);
+  const fenceRailXGeo = new THREE.BoxGeometry(TILE_3D, 0.16, 0.14);
+  const fenceRailZGeo = new THREE.BoxGeometry(0.14, 0.16, TILE_3D);
+
+  for (let r = 0; r < dims.rows; r++) {
+    for (let c = 0; c < dims.cols; c++) {
+      const wx = c * TILE_3D;
+      const wz = r * TILE_3D;
+      const isGardenArea = c < 7;
+      const isPerimeter = (r === 0 || r === dims.rows - 1 || c === 0 || c === dims.cols - 1);
+      const isInteriorWall = (c === 7 || c === dims.rightWallCol) && (r < 4 || r > 5);
+
+      let fMat = (r + c) % 2 === 0 ? woodA : woodB;
+      if (isGardenArea) fMat = (r + c) % 2 === 0 ? grassA : grassB;
+      else if (c > dims.rightWallCol) fMat = (r + c) % 2 === 0 ? portalA : portalB;
+
+      const fMesh = new THREE.Mesh(floorGeo, fMat);
+      fMesh.position.set(wx, -0.2, wz);
+      fMesh.receiveShadow = true;
+      threeCtx.worldGroup.add(fMesh);
+
+      // Cute stepping stones from Garden doorway into the garden
+      if (isGardenArea && !isPerimeter && ((r === 4 || r === 5) && c >= 4 && c <= 6)) {
+        const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.56, 0.06, 8), pathStoneMat);
+        stone.position.set(wx, 0.02, wz);
+        stone.receiveShadow = true;
+        threeCtx.worldGroup.add(stone);
+      }
+
+      if (isPerimeter) {
+        if (isGardenArea) {
+          // Open-air white picket garden fence instead of solid house walls!
+          const post = new THREE.Mesh(fencePostGeo, fenceWoodMat);
+          post.position.set(wx, 0.48, wz);
+          post.castShadow = true;
+          threeCtx.worldGroup.add(post);
+          if (r === 0 || r === dims.rows - 1) {
+            const railTop = new THREE.Mesh(fenceRailXGeo, fenceWoodMat);
+            railTop.position.set(wx, 0.72, wz);
+            const railBot = new THREE.Mesh(fenceRailXGeo, fenceWoodMat);
+            railBot.position.set(wx, 0.34, wz);
+            threeCtx.worldGroup.add(railTop, railBot);
+          }
+          if (c === 0) {
+            const railTop = new THREE.Mesh(fenceRailZGeo, fenceWoodMat);
+            railTop.position.set(wx, 0.72, wz);
+            const railBot = new THREE.Mesh(fenceRailZGeo, fenceWoodMat);
+            railBot.position.set(wx, 0.34, wz);
+            threeCtx.worldGroup.add(railTop, railBot);
+          }
+        } else {
+          const wMesh = new THREE.Mesh(wallGeo, [extWallMat, extWallMat, roofTrimMat, extWallMat, extWallMat, extWallMat]);
+          wMesh.position.set(wx, 1.0, wz);
+          wMesh.castShadow = true;
+          wMesh.receiveShadow = true;
+          threeCtx.worldGroup.add(wMesh);
+        }
+      } else if (isInteriorWall) {
+        const iwMesh = new THREE.Mesh(innerWallGeo, [innerWallMat, innerWallMat, innerTrimMat, innerWallMat, innerWallMat, innerWallMat]);
+        iwMesh.position.set(wx, 0.95, wz);
+        iwMesh.castShadow = true;
+        iwMesh.receiveShadow = true;
+        threeCtx.worldGroup.add(iwMesh);
+      }
+    }
+  }
+
+  // Doorway Archway Beams, Wooden Door Jamb Posts & Floating Room Signs (natural 2-tile doorway at rows 4..5)
+  const archBeamMat = new THREE.MeshStandardMaterial({ color: dims.level >= 3 ? 0xd97706 : 0x92400e, roughness: 0.55 });
+  const jambGeo = new THREE.BoxGeometry(0.75, 1.9, 0.36);
+  [
+    { col: 7,                 text: '🌻 Garden & Market', bg: '#15803d', border: '#86efac' },
+    { col: dims.rightWallCol, text: '🌀 World Portal',    bg: '#4338ca', border: '#fde047' }
+  ].forEach(door => {
+    const dx = door.col * TILE_3D;
+    const dz = 4.5 * TILE_3D;
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.32, 2.2 * TILE_3D), archBeamMat);
+    beam.position.set(dx, 1.84, dz);
+    beam.castShadow = true;
+
+    const postTop = new THREE.Mesh(jambGeo, archBeamMat);
+    postTop.position.set(dx, 0.95, 3.62 * TILE_3D);
+    postTop.castShadow = true;
+    const postBot = new THREE.Mesh(jambGeo, archBeamMat);
+    postBot.position.set(dx, 0.95, 5.38 * TILE_3D);
+    postBot.castShadow = true;
+    threeCtx.worldGroup.add(beam, postTop, postBot);
+
+    const sign = createFloatingLabelSprite(door.text, door.bg, door.border);
+    sign.position.set(dx, 2.6, dz);
+    threeCtx.worldGroup.add(sign);
+  });
+
+  // Sunlit 3D Windows along Living Room North Wall (more windows as your house expands!)
+  const winFrameMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+  const winGlassMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 0.4, roughness: 0.1 });
+  const windowColsByLevel = [
+    [9.4],
+    [9.4, 14.6],
+    [9.4, 14.8, 17.4],
+    [9.4, 12.6, 16.4, 19.2]
+  ];
+  const winCols = windowColsByLevel[dims.level] || [9];
+  winCols.forEach(wCol => {
+    const wg = new THREE.Group();
+    wg.position.set(wCol * TILE_3D, 1.15, 0.56 * TILE_3D);
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.15, 0.14), winGlassMat);
+    const frameH = new THREE.Mesh(new THREE.BoxGeometry(2.25, 0.12, 0.18), winFrameMat);
+    const frameV = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.25, 0.18), winFrameMat);
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.14, 0.32), winFrameMat);
+    sill.position.y = -0.62;
+    wg.add(pane, frameH, frameV, sill);
+    threeCtx.worldGroup.add(wg);
+  });
+
+  // Cozy Brick Fireplace on Living Room North Wall
+  {
+    const fg = new THREE.Group();
+    const fpCol = dims.level === 0 ? 12 : dims.livingCenterCol;
+    fg.position.set(fpCol * TILE_3D, 0, 0.72 * TILE_3D);
+    const brickMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.85 });
+    const mantelMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 });
+    const hearth = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.75, 0.85), brickMat);
+    hearth.position.y = 0.88; hearth.castShadow = true;
+    const mantel = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.18, 1.0), mantelMat);
+    mantel.position.y = 1.8;
+    const firebox = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.85, 0.45), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 }));
+    firebox.position.set(0, 0.48, 0.28);
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.55, 6), new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xf59e0b, emissiveIntensity: 0.9 }));
+    flame.position.set(0, 0.38, 0.32);
+    fg.add(hearth, mantel, firebox, flame);
+    threeCtx.worldGroup.add(fg);
+  }
+
+  // Front Door + Welcome Mat on Living Room South Wall
+  {
+    const door = new THREE.Mesh(
+      new THREE.BoxGeometry(2.1, 1.85, 0.22),
+      new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.65 })
+    );
+    door.position.set(dims.livingCenterCol * TILE_3D, 0.92, (dims.rows - 1.48) * TILE_3D);
+    const knob = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 8, 8),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.7, roughness: 0.2 })
+    );
+    knob.position.set(dims.livingCenterCol * TILE_3D + 0.7, 0.9, (dims.rows - 1.56) * TILE_3D);
+    const welcomeMat = new THREE.Mesh(
+      new THREE.BoxGeometry(2.2, 0.05, 1.1),
+      new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.9 })
+    );
+    welcomeMat.position.set(dims.livingCenterCol * TILE_3D, 0.03, (dims.rows - 2.05) * TILE_3D);
+    threeCtx.worldGroup.add(door, knob, welcomeMat);
+  }
+
+  // Large Customizable Living Room Carpet (scales dynamically with Living Room width!)
+  {
+    const carpetCfg = (typeof getCurrentCarpetColor === 'function') ? getCurrentCarpetColor() : CARPET_COLORS[0];
+    const carpetW = Math.max(4.6, dims.livingWidth - 1.6) * TILE_3D;
+    const borderMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(carpetW + 0.8, 0.04, 6.4 * TILE_3D),
+      new THREE.MeshStandardMaterial({ color: carpetCfg.borderHex, roughness: 0.88 })
+    );
+    borderMesh.position.set(dims.livingCenterCol * TILE_3D, 0.015, 4.5 * TILE_3D);
+    borderMesh.receiveShadow = true;
+
+    const carpetMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(carpetW, 0.05, 5.8 * TILE_3D),
+      new THREE.MeshStandardMaterial({ color: carpetCfg.hex, roughness: 0.92 })
+    );
+    carpetMesh.position.set(dims.livingCenterCol * TILE_3D, 0.025, 4.5 * TILE_3D);
+    carpetMesh.receiveShadow = true;
+
+    threeCtx.worldGroup.add(borderMesh, carpetMesh);
+    threeCtx.houseCarpetBorderMesh = borderMesh;
+    threeCtx.houseCarpetMesh = carpetMesh;
+
+    // GIA Micro Lab crest woven onto the center of the Living Room carpet (uses data URI so it works on file:// and HTTPS!)
+    const logoImg = new Image();
+    const logoTex = new THREE.Texture(logoImg);
+    logoTex.encoding = THREE.sRGBEncoding;
+    logoImg.onload = () => { logoTex.needsUpdate = true; };
+    logoImg.src = (window.GIA_LOGO_DATA_URI || './logo.png');
+    const logoW = Math.min(5.6, carpetW * 0.62);
+    const logoH = logoW * (641 / 1024); // preserve exact 1024x641 aspect ratio
+    const logoMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(logoW, logoH),
+      new THREE.MeshStandardMaterial({
+        map: logoTex,
+        transparent: true,
+        opacity: 0.92,
+        roughness: 0.92,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2
+      })
+    );
+    logoMesh.rotation.x = -Math.PI / 2;
+    logoMesh.position.set(dims.livingCenterCol * TILE_3D, 0.068, 4.5 * TILE_3D);
+    logoMesh.receiveShadow = true;
+    threeCtx.worldGroup.add(logoMesh);
+  }
+
+  // RIGHT SIDE ROOM: One Grand Master Portal on a Stone Dais framed by 4 Glowing Crystal Pillars
+  {
+    const px = (dims.rightWallCol + 3.5) * TILE_3D;
+    const pz = 4.5 * TILE_3D;
+    const pGroup = new THREE.Group();
+    pGroup.position.set(px, 0, pz);
+
+    // Two-tiered stone dais
+    const daisBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.1, 2.35, 0.2, 24),
+      new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55 })
+    );
+    daisBase.position.y = 0.1;
+    daisBase.receiveShadow = true;
+
+    const daisTop = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.5, 1.7, 0.22, 24),
+      new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45 })
+    );
+    daisTop.position.y = 0.28;
+    daisTop.receiveShadow = true;
+
+    const glowMatRing = new THREE.Mesh(
+      new THREE.RingGeometry(1.55, 1.95, 32),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+    );
+    glowMatRing.rotation.x = -Math.PI / 2;
+    glowMatRing.position.y = 0.22;
+
+    // Grand Portal Rings
+    const outerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.18, 0.14, 12, 32),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.6, roughness: 0.2 })
+    );
+    outerRing.position.y = 1.75;
+
+    const innerRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.76, 0.09, 10, 26),
+      new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.55, roughness: 0.2 })
+    );
+    innerRing.position.y = 1.75;
+
+    const core = new THREE.Mesh(
+      new THREE.CircleGeometry(1.02, 28),
+      new THREE.MeshBasicMaterial({ color: 0x6366f1, transparent: true, opacity: 0.38, side: THREE.DoubleSide })
+    );
+    core.position.y = 1.75;
+
+    const label = createFloatingLabelSprite('🌀 World Portal', '#312e81', '#fde047');
+    label.scale.set(2.9, 0.72, 1);
+    label.position.set(0, 3.45, 0);
+
+    pGroup.add(daisBase, daisTop, glowMatRing, outerRing, innerRing, core, label);
+    threeCtx.worldGroup.add(pGroup);
+    threeCtx.housePortals.push({ isMaster: true, missionIndex: -1, group: pGroup, outerRing, innerRing, x: px, z: pz });
+
+    // 4 Corner Crystal Pillars framing the Portal Sanctum
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 });
+    const crystalMat = new THREE.MeshStandardMaterial({ color: 0x818cf8, emissive: 0x4f46e5, emissiveIntensity: 0.65, roughness: 0.2 });
+    const pillarOffsets = [[-2.0, -2.4], [2.0, -2.4], [-2.0, 2.4], [2.0, 2.4]];
+    for (const [ox, oz] of pillarOffsets) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 1.35, 8), pillarMat);
+      col.position.set(px + ox * TILE_3D * 0.85, 0.68, pz + oz * TILE_3D * 0.85);
+      col.castShadow = true;
+      const crys = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), crystalMat);
+      crys.position.set(px + ox * TILE_3D * 0.85, 1.68, pz + oz * TILE_3D * 0.85);
+      threeCtx.worldGroup.add(col, crys);
+    }
+
+    // 9 World Challenger Trophy Plaques mounted on the Portal Room North (5) & East (4) walls
+    const earnedTrophies = (gameState && Array.isArray(gameState.worldTrophies)) ? gameState.worldTrophies : [];
+    const plaqueSlots = [
+      // 5 along North Wall (facing south)
+      { x: (dims.rightWallCol + 1.35) * TILE_3D, z: 0.56 * TILE_3D, rotY: 0 },
+      { x: (dims.rightWallCol + 2.42) * TILE_3D, z: 0.56 * TILE_3D, rotY: 0 },
+      { x: (dims.rightWallCol + 3.50) * TILE_3D, z: 0.56 * TILE_3D, rotY: 0 },
+      { x: (dims.rightWallCol + 4.58) * TILE_3D, z: 0.56 * TILE_3D, rotY: 0 },
+      { x: (dims.rightWallCol + 5.65) * TILE_3D, z: 0.56 * TILE_3D, rotY: 0 },
+      // 4 along East Wall (facing west)
+      { x: (dims.cols - 1.56) * TILE_3D, z: 2.05 * TILE_3D, rotY: -Math.PI / 2 },
+      { x: (dims.cols - 1.56) * TILE_3D, z: 3.68 * TILE_3D, rotY: -Math.PI / 2 },
+      { x: (dims.cols - 1.56) * TILE_3D, z: 5.32 * TILE_3D, rotY: -Math.PI / 2 },
+      { x: (dims.cols - 1.56) * TILE_3D, z: 6.95 * TILE_3D, rotY: -Math.PI / 2 }
+    ];
+
+    const lockedFrameMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.75 });
+    const lockedBackMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+    const goldFrameMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.25, metalness: 0.6, roughness: 0.25 });
+
+    if (typeof WORLD_CHALLENGERS !== 'undefined') {
+      WORLD_CHALLENGERS.forEach((ch, idx) => {
+        const slot = plaqueSlots[idx];
+        if (!slot) return;
+        const isEarned = earnedTrophies.includes(ch.missionId);
+        const pg = new THREE.Group();
+        pg.position.set(slot.x, 1.28, slot.z);
+        pg.rotation.y = slot.rotY;
+
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.92, 0.1), isEarned ? goldFrameMat : lockedFrameMat);
+        pg.add(frame);
+
+        if (isEarned) {
+          const back = new THREE.Mesh(
+            new THREE.BoxGeometry(0.86, 0.7, 0.12),
+            new THREE.MeshStandardMaterial({ color: ch.trophyColor, emissive: ch.trophyColor, emissiveIntensity: 0.35, roughness: 0.3 })
+          );
+          pg.add(back);
+
+          // Crisp icon emblem on plaque face
+          const pc = document.createElement('canvas');
+          pc.width = 64; pc.height = 64;
+          const pctx = pc.getContext('2d');
+          pctx.fillStyle = '#' + ch.trophyColor.toString(16).padStart(6, '0');
+          pctx.fillRect(0, 0, 64, 64);
+          pctx.font = '38px sans-serif';
+          pctx.textAlign = 'center';
+          pctx.textBaseline = 'middle';
+          pctx.fillText(ch.trophyIcon, 32, 34);
+          const pTex = new THREE.CanvasTexture(pc);
+          const face = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.76, 0.62),
+            new THREE.MeshBasicMaterial({ map: pTex })
+          );
+          face.position.z = 0.075;
+          pg.add(face);
+        } else {
+          const back = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.7, 0.12), lockedBackMat);
+          pg.add(back);
+        }
+
+        // Caption label (shown only when player approaches close to inspect the plaque!)
+        const captionText = isEarned ? `${ch.trophyIcon} ${ch.trophyName}` : `🔒 World ${ch.missionId + 1} Plaque`;
+        const caption = createFloatingLabelSprite(captionText, isEarned ? '#1e293b' : '#334155', isEarned ? '#facc15' : '#94a3b8');
+        caption.scale.set(2.2, 0.54, 1);
+        caption.position.set(0, 0.92, 0.25);
+        caption.visible = false;
+        pg.add(caption);
+
+        threeCtx.worldGroup.add(pg);
+        threeCtx.houseTrophyPlaques.push({
+          group: pg,
+          caption,
+          x: slot.x,
+          z: slot.z,
+          baseY: 1.28,
+          isEarned,
+          scale: 1
+        });
+      });
+    }
+  }
+
+  // MAIN HOUSE: Ornate 3D Mirror on the North-West wall inside the Living Room
+  {
+    const mx = 8.35 * TILE_3D;
+    const mz = 0.82 * TILE_3D;
+    const mGroup = new THREE.Group();
+    mGroup.position.set(mx, 0, mz);
+
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.55, roughness: 0.25 });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.45, 2.05, 0.16), frameMat);
+    frame.position.y = 1.12; frame.castShadow = true;
+    const glass = new THREE.Mesh(
+      new THREE.BoxGeometry(1.18, 1.75, 0.19),
+      new THREE.MeshStandardMaterial({ color: 0xbae6fd, emissive: 0x38bdf8, emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.08 })
+    );
+    glass.position.y = 1.12;
+    const matRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.68, 0.92, 24),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+    );
+    matRing.rotation.x = -Math.PI / 2;
+    matRing.position.set(0, 0.06, 0.95);
+
+    const label = createFloatingLabelSprite('🪞 Mirror', '#0369a1', '#7dd3fc');
+    label.position.set(0, 2.6, 0);
+
+    mGroup.add(frame, glass, matRing, label);
+    threeCtx.worldGroup.add(mGroup);
+    threeCtx.houseStations.mirror = { x: mx, z: mz + 0.95, matRing };
+  }
+
+  // LEFT GARDEN: Peddler's Market Cart (Shop) at col 2.0, row 2.1
+  {
+    const sx = 2.0 * TILE_3D;
+    const sz = 2.1 * TILE_3D;
+    const sGroup = new THREE.Group();
+    sGroup.position.set(sx, 0, sz);
+
+    const woodDark = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.7 });
+    const woodMed = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.65 });
+    const wheelMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.75 });
+
+    // Cart bed & wooden handles
+    const cartBody = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.72, 1.25), woodMed);
+    cartBody.position.y = 0.72; cartBody.castShadow = true;
+    const handleL = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.1, 0.1), woodDark);
+    handleL.position.set(1.45, 0.62, -0.45);
+    const handleR = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.1, 0.1), woodDark);
+    handleR.position.set(1.45, 0.62, 0.45);
+
+    // Two spoked-style cart wheels
+    const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.16, 14);
+    const wL = new THREE.Mesh(wheelGeo, wheelMat);
+    wL.rotation.x = Math.PI / 2; wL.position.set(-0.65, 0.42, 0.68); wL.castShadow = true;
+    const wR = new THREE.Mesh(wheelGeo, wheelMat);
+    wR.rotation.x = Math.PI / 2; wR.position.set(0.65, 0.42, 0.68); wR.castShadow = true;
+
+    // Striped peddler canopy awning
+    const poleGeo = new THREE.CylinderGeometry(0.06, 0.06, 1.35, 8);
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
+    const pFL = new THREE.Mesh(poleGeo, poleMat); pFL.position.set(-1.0, 1.65, 0.5);
+    const pFR = new THREE.Mesh(poleGeo, poleMat); pFR.position.set(1.0, 1.65, 0.5);
+    const pBL = new THREE.Mesh(poleGeo, poleMat); pBL.position.set(-1.0, 1.65, -0.5);
+    const pBR = new THREE.Mesh(poleGeo, poleMat); pBR.position.set(1.0, 1.65, -0.5);
+
+    const awningRed = new THREE.Mesh(
+      new THREE.BoxGeometry(2.55, 0.24, 1.55),
+      new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.5 })
+    );
+    awningRed.position.set(0, 2.35, 0); awningRed.rotation.x = 0.12; awningRed.castShadow = true;
+    const awningStripe = new THREE.Mesh(
+      new THREE.BoxGeometry(0.85, 0.26, 1.57),
+      new THREE.MeshStandardMaterial({ color: 0xfef9c3, roughness: 0.5 })
+    );
+    awningStripe.position.set(0, 2.36, 0); awningStripe.rotation.x = 0.12;
+
+    // Goods & spinning star gem on the cart
+    const crate = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.36, 0.5), new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.7 }));
+    crate.position.set(-0.65, 1.24, 0);
+    const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 0.38, 10), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.3 }));
+    jar.position.set(0.68, 1.25, 0);
+    const starGem = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.28, 0),
+      new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.55 })
+    );
+    starGem.position.set(0, 1.45, 0.1);
+
+    const matRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.75, 1.0, 24),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+    );
+    matRing.rotation.x = -Math.PI / 2;
+    matRing.position.set(0, 0.05, 1.25);
+
+    const label = createFloatingLabelSprite('🛒 Market', '#be123c', '#fde047');
+    label.scale.set(2.4, 0.62, 1);
+    label.position.set(0, 3.05, 0);
+
+    sGroup.add(cartBody, handleL, handleR, wL, wR, pFL, pFR, pBL, pBR, awningRed, awningStripe, crate, jar, starGem, matRing, label);
+    threeCtx.worldGroup.add(sGroup);
+    threeCtx.houseStations.shop = { x: sx, z: sz + 1.25, starGem, matRing };
+  }
+
+  // LEFT GARDEN: Large Raised 3x3 Farm Plot at col 4.75, row 2.25
+  {
+    const fx = 4.75 * TILE_3D;
+    const fz = 2.25 * TILE_3D;
+    const fGroup = new THREE.Group();
+    fGroup.position.set(fx, 0, fz);
+
+    const borderMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.75 });
+    const soilMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.95 });
+    const ridgeMat = new THREE.MeshStandardMaterial({ color: 0x452814, roughness: 0.95 });
+
+    const bedFrame = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.28, 3.4), borderMat);
+    bedFrame.position.y = 0.14; bedFrame.receiveShadow = true;
+    const soil = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.3, 3.05), soilMat);
+    soil.position.y = 0.15; soil.receiveShadow = true;
+    fGroup.add(bedFrame, soil);
+
+    // 3 wide tilled soil rows
+    for (let rowIdx = -1; rowIdx <= 1; rowIdx++) {
+      const ridge = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.1, 0.48), ridgeMat);
+      ridge.position.set(0, 0.31, rowIdx * 0.95);
+      fGroup.add(ridge);
+    }
+
+    const cropsGroup = new THREE.Group();
+    fGroup.add(cropsGroup);
+    threeCtx.houseFarmCropsGroup = cropsGroup;
+    rebuildGardenFarmCrops();
+
+    // Place label behind the north edge of the bed so it never covers the top row of plants
+    const label = createFloatingLabelSprite('🌱 Farm Plot', '#166534', '#86efac');
+    label.position.set(0, 1.85, -2.15);
+    fGroup.add(label);
+
+    threeCtx.worldGroup.add(fGroup);
+    threeCtx.houseStations.farm = { x: fx, z: fz + 1.9 };
+  }
+
+  // LEFT GARDEN: Animated Fishing Pond + Wooden Dock (for future Fishing minigame) at col 3.1, row 6.9
+  {
+    const px = 3.1 * TILE_3D;
+    const pz = 6.9 * TILE_3D;
+    const pondGroup = new THREE.Group();
+    pondGroup.position.set(px, 0, pz);
+
+    const pondTex = createLiquidTexture({ water: 0x0ea5e9, propType: 'tree' });
+    threeCtx.waterTexture = pondTex;
+
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 });
+    const waterMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: pondTex,
+      bumpMap: pondTex,
+      bumpScale: 0.06,
+      roughness: 0.18,
+      metalness: 0.2,
+      transparent: true,
+      opacity: 0.92
+    });
+
+    const pondRim = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.55, 0.14, 24), rimMat);
+    pondRim.scale.set(1.25, 1, 0.82);
+    pondRim.position.y = 0.05;
+    pondRim.receiveShadow = true;
+
+    const pondWater = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.05, 0.16, 24), waterMat);
+    pondWater.scale.set(1.25, 1, 0.82);
+    pondWater.position.y = 0.06;
+    pondWater.receiveShadow = true;
+
+    // Cute lily pads
+    const lilyMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.65 });
+    const lily1 = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.04, 12), lilyMat);
+    lily1.position.set(-1.1, 0.16, 0.3);
+    const lily2 = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.04, 12), lilyMat);
+    lily2.position.set(0.95, 0.16, -0.45);
+    const flower = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xdb2777, emissiveIntensity: 0.3 }));
+    flower.position.set(-1.1, 0.22, 0.3);
+
+    // Little wooden fishing dock on the north edge of the pond
+    const dockMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.7 });
+    const dock = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.14, 1.25), dockMat);
+    dock.position.set(0, 0.18, -1.65);
+    dock.castShadow = true;
+
+    const label = createFloatingLabelSprite('🎣 Fishing Pond', '#0369a1', '#7dd3fc');
+    label.position.set(0, 1.75, 0);
+
+    pondGroup.add(pondRim, pondWater, lily1, lily2, flower, dock, label);
+    threeCtx.worldGroup.add(pondGroup);
+    threeCtx.houseStations.pond = { x: px, z: pz - 1.85 };
+  }
+
+  // Furniture Placement Pads in the Main Living Room (scales with House Level!)
+  const padGeo = new THREE.RingGeometry(0.65, 0.92, 24);
+  for (const slot of activeSlots) {
+    const px = slot.col * TILE_3D;
+    const pz = slot.row * TILE_3D;
+    const padMat = new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+    const pad = new THREE.Mesh(padGeo, padMat);
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set(px, 0.08, pz);
+    pad.visible = false;
+    threeCtx.worldGroup.add(pad);
+    threeCtx.houseSlotPads.push({ slotId: slot.id, mesh: pad, x: px, z: pz });
+  }
+
+  // Placed Furniture Group
+  const furnGroup = new THREE.Group();
+  threeCtx.worldGroup.add(furnGroup);
+  threeCtx.houseFurnitureGroup = furnGroup;
+  rebuildHouseFurniture();
+
+  // Spawn Hero in center of the Main Living Room
+  worldState.player.x = dims.livingCenterCol * TILE_3D;
+  worldState.player.z = 4.5 * TILE_3D;
+  worldState.player.yaw = 0;
+  worldState.player.targetYaw = 0;
+  worldState.player.moving = false;
+
+  if (threeCtx.heroGroup) {
+    threeCtx.heroGroup.position.set(worldState.player.x, 0, worldState.player.z);
+  }
+  if (threeCtx.camera) {
+    threeCtx.camera.position.set(worldState.player.x, 10.8, worldState.player.z + 9.6);
+    threeCtx.camera.lookAt(worldState.player.x, 0.6, worldState.player.z - 0.2);
+  }
+}
+
 function initLevelWorld(resetPlayerToSpawn = true) {
+  clearChallengerCutscene();
   const mission = getCurrentMission();
   const grid = mission.map;
   const th = mission.theme;
@@ -847,6 +2248,12 @@ function syncWorldVisualStates() {
 }
 
 function isTileSolid(r, c) {
+  if (typeof currentZone !== 'undefined' && currentZone === 'house') {
+    const dims = getHouseDims(gameState ? gameState.houseLevel : 0);
+    if (r <= 0 || r >= dims.rows - 1 || c <= 0 || c >= dims.cols - 1) return true;
+    if ((c === 7 || c === dims.rightWallCol) && (r < 4 || r > 5)) return true;
+    return false;
+  }
   if (r < 0 || r >= MAP_ROWS || c < 0 || c >= MAP_COLS) return true;
   const ch = getCurrentMission().map[r][c];
   if (ch === '#' || ch === '~') return true;
@@ -1014,39 +2421,93 @@ function updateWorld3D(dt, now) {
       }
     }
 
-    // Check collectible gems
-    const mission = getCurrentMission();
-    const mKey = String(mission.id);
-    const collected = gameState.collectedGems[mKey] || [];
-    for (const g of worldState.gems) {
-      if (!collected.includes(g.id)) {
-        if (Math.hypot(p.x - g.x, p.z - g.z) < 1.25) {
-          collected.push(g.id);
-          gameState.collectedGems[mKey] = collected;
-          gameState.stars += 1;
-          playSound('gem');
-          spawnParticles3D(g.x, 0.9, g.z, 0x22d3ee, 16, 6.0);
-          syncWorldVisualStates();
-          saveProgress();
-          updateStatsDisplay();
-          updateGemCounter();
-          syncScoreToTeacher();
-          showToastBanner('💎', '+1 ⭐ Secret Gem Found!', 'bg-cyan-600');
+    if (typeof currentZone !== 'undefined' && currentZone === 'house') {
+      // House proximity triggers (Mirror, Peddler's Cart, Farm Plot, Fishing Pond, World Portal)
+      // Step player well outside trigger radius (+2.2 units) on visit so exiting never re-triggers!
+      if (Date.now() > exploreCooldownUntil && (typeof decorateMode === 'undefined' || !decorateMode)) {
+        const mir = threeCtx.houseStations.mirror;
+        const shp = threeCtx.houseStations.shop;
+        const frm = threeCtx.houseStations.farm;
+        const pnd = threeCtx.houseStations.pond;
+
+        if (mir && Math.hypot(p.x - mir.x, p.z - mir.z) < 1.25) {
+          clearMovementKeys();
+          p.x = mir.x;
+          p.z = mir.z + 2.25;
+          if (threeCtx.heroGroup) threeCtx.heroGroup.position.set(p.x, 0, p.z);
+          if (typeof openMirrorModal === 'function') openMirrorModal();
+        } else if (shp && Math.hypot(p.x - shp.x, p.z - shp.z) < 1.3) {
+          clearMovementKeys();
+          p.x = shp.x;
+          p.z = shp.z + 2.25;
+          if (threeCtx.heroGroup) threeCtx.heroGroup.position.set(p.x, 0, p.z);
+          if (typeof openShopModal === 'function') openShopModal();
+        } else if (frm && Math.hypot(p.x - frm.x, p.z - frm.z) < 1.3) {
+          clearMovementKeys();
+          p.x = frm.x;
+          p.z = frm.z + 2.25;
+          if (threeCtx.heroGroup) threeCtx.heroGroup.position.set(p.x, 0, p.z);
+          if (typeof openFarmingModal === 'function') openFarmingModal();
+        } else if (pnd && Math.hypot(p.x - pnd.x, p.z - pnd.z) < 1.3) {
+          clearMovementKeys();
+          p.x = pnd.x;
+          p.z = pnd.z - 2.25;
+          if (threeCtx.heroGroup) threeCtx.heroGroup.position.set(p.x, 0, p.z);
+          if (typeof openFishingModal === 'function') openFishingModal();
+        } else {
+          for (const hp of threeCtx.housePortals) {
+            const triggerDist = hp.isMaster ? 1.85 : 1.15;
+            if (Math.hypot(p.x - hp.x, p.z - hp.z) < triggerDist) {
+              clearMovementKeys();
+              if (hp.isMaster) {
+                p.x = hp.x - 2.9;
+                p.z = hp.z;
+                if (threeCtx.heroGroup) threeCtx.heroGroup.position.set(p.x, 0, p.z);
+                playSound('encounter');
+                if (typeof openMissionSelect === 'function') openMissionSelect();
+              } else if (typeof enterWorldFromHouse === 'function') {
+                enterWorldFromHouse(hp.missionIndex);
+              }
+              break;
+            }
+          }
         }
       }
-    }
-
-    // Check active gate or portal trigger
-    if (Date.now() > exploreCooldownUntil) {
-      const obj = getActiveObjectiveCenter();
-      if (!obj.isPortal) {
-        const nearGate = obj.tiles.some(t => Math.hypot(p.x - t.x, p.z - t.z) < 1.9);
-        if (nearGate) {
-          enterTypingEncounter();
+    } else {
+      // Check collectible gems
+      const mission = getCurrentMission();
+      const mKey = String(mission.id);
+      const collected = gameState.collectedGems[mKey] || [];
+      for (const g of worldState.gems) {
+        if (!collected.includes(g.id)) {
+          if (Math.hypot(p.x - g.x, p.z - g.z) < 1.25) {
+            collected.push(g.id);
+            gameState.collectedGems[mKey] = collected;
+            gameState.stars += 2;
+            playSound('gem');
+            spawnParticles3D(g.x, 0.9, g.z, 0x22d3ee, 16, 6.0);
+            syncWorldVisualStates();
+            saveProgress();
+            updateStatsDisplay();
+            updateGemCounter();
+            syncScoreToTeacher();
+            showToastBanner('💎', '+2 ⭐ Secret Gem Found!', 'bg-cyan-600');
+          }
         }
-      } else {
-        if (Math.hypot(p.x - obj.x, p.z - obj.z) < 1.35) {
-          triggerPortalVictory();
+      }
+
+      // Check active gate or portal trigger
+      if (Date.now() > exploreCooldownUntil) {
+        const obj = getActiveObjectiveCenter();
+        if (!obj.isPortal) {
+          const nearGate = obj.tiles.some(t => Math.hypot(p.x - t.x, p.z - t.z) < 1.9);
+          if (nearGate) {
+            enterTypingEncounter();
+          }
+        } else {
+          if (Math.hypot(p.x - obj.x, p.z - obj.z) < 1.35) {
+            triggerPortalVictory();
+          }
         }
       }
     }
@@ -1097,14 +2558,18 @@ function updateWorld3D(dt, now) {
       threeCtx.rightFoot.position.z = -stride;
     }
 
-    // Update 3D Quest Compass Arrow
+    // Update 3D Quest Compass Arrow (world mode only)
     if (threeCtx.compassGroup) {
-      const obj = getActiveObjectiveCenter();
-      const dx = obj.x - p.x;
-      const dz = obj.z - p.z;
-      const dist = Math.hypot(dx, dz);
-      threeCtx.compassGroup.visible = dist > 2.1;
-      threeCtx.compassGroup.rotation.y = Math.atan2(dx, dz);
+      if (typeof currentZone !== 'undefined' && currentZone === 'house') {
+        threeCtx.compassGroup.visible = false;
+      } else {
+        const obj = getActiveObjectiveCenter();
+        const dx = obj.x - p.x;
+        const dz = obj.z - p.z;
+        const dist = Math.hypot(dx, dz);
+        threeCtx.compassGroup.visible = dist > 2.1;
+        threeCtx.compassGroup.rotation.y = Math.atan2(dx, dz);
+      }
     }
   }
 
@@ -1185,6 +2650,68 @@ function updateWorld3D(dt, now) {
     }
   }
 
+  // Animate House Portals, Shop Gem & Decorate Pads
+  if (typeof currentZone !== 'undefined' && currentZone === 'house') {
+    for (const hp of threeCtx.housePortals) {
+      hp.outerRing.rotation.z = tSec * 1.6;
+      hp.outerRing.rotation.y = Math.sin(tSec * 0.9) * 0.25;
+      hp.innerRing.rotation.z = -tSec * 2.4;
+      hp.innerRing.rotation.x = tSec * 1.1;
+    }
+    if (threeCtx.houseStations.shop && threeCtx.houseStations.shop.starGem) {
+      threeCtx.houseStations.shop.starGem.rotation.y = tSec * 2.2;
+      threeCtx.houseStations.shop.starGem.position.y = 1.28 + Math.sin(tSec * 3.5) * 0.1;
+    }
+    const isDeco = (typeof decorateMode !== 'undefined' && decorateMode);
+    for (const pad of threeCtx.houseSlotPads) {
+      pad.mesh.visible = isDeco;
+      if (isDeco) {
+        const pulse = 1 + Math.sin(tSec * 5) * 0.1;
+        pad.mesh.scale.set(pulse, pulse, 1);
+      }
+    }
+
+    // Smoothly enlarge Portal Room Trophy Plaques when approached!
+    for (const tp of threeCtx.houseTrophyPlaques) {
+      const dist = Math.hypot(p.x - tp.x, p.z - tp.z);
+      const isNear = dist < 2.8;
+      const targetScale = isNear ? (tp.isEarned ? 1.65 : 1.35) : 1.0;
+      tp.scale += (targetScale - tp.scale) * Math.min(1, dt * 10);
+      tp.group.scale.setScalar(tp.scale);
+      tp.group.position.y = tp.baseY + (tp.scale - 1) * 0.35;
+      if (tp.caption) tp.caption.visible = isNear;
+    }
+
+    // Continually radiating Farm Plot rarity sparkles (Silver / Gold / Hologram Rainbow)
+    for (const sp of threeCtx.houseFarmSparkles) {
+      const u = (sp.phase + tSec * sp.speed) % 1;
+      const r = 0.08 + u * sp.maxRadius;
+      const ang = sp.angle + u * sp.swirl;
+      sp.mesh.position.set(
+        sp.cx + Math.cos(ang) * r,
+        0.52 + u * sp.maxHeight,
+        sp.cz + Math.sin(ang) * r
+      );
+      const env = Math.sin(u * Math.PI);
+      const twinkle = 0.72 + 0.28 * Math.sin(tSec * 10 + sp.phase * 25);
+      const s = Math.max(0.001, env * twinkle * sp.baseScale);
+      sp.mesh.scale.set(s * 0.75, s * 1.45, s * 0.75);
+      sp.mesh.rotation.y = tSec * 3.2 + sp.phase * 10;
+      sp.mesh.rotation.z = tSec * 2.1 + sp.phase * 6;
+      sp.mesh.material.opacity = env * 0.95;
+      if (sp.isRainbow) {
+        sp.mesh.material.color.setHSL((sp.hueOffset + tSec * 0.55 + u * 0.45) % 1, 0.95, 0.68);
+      }
+    }
+    for (const rh of threeCtx.houseFarmRainbowHalos) {
+      const h = (tSec * 0.35 + rh.offset) % 1;
+      rh.haloMat.color.setHSL(h, 0.95, 0.65);
+      rh.budMat.color.setHSL((h + 0.15) % 1, 0.95, 0.7);
+      rh.budMat.emissive.setHSL((h + 0.15) % 1, 0.95, 0.6);
+      if (rh.light) rh.light.color.setHSL(h, 0.95, 0.65);
+    }
+  }
+
   // Animate Portal
   if (threeCtx.portalOuterRing && threeCtx.portalInnerRing) {
     const unlocked = gameState.sentenceIndex >= getCurrentMission().sentences.length;
@@ -1195,11 +2722,92 @@ function updateWorld3D(dt, now) {
     threeCtx.portalInnerRing.rotation.x = tSec * 1.2;
   }
 
-  // Smooth Camera Follow (with subtle gate-rumble shake)
+  // Animate 3D Friendly Challenger Drop-In Cutscene
+  if (threeCtx.cutscene && threeCtx.cutscene.active && threeCtx.challengerMesh) {
+    const cs = threeCtx.cutscene;
+    cs.elapsed += dt;
+    const dropDur = 0.52;
+
+    if (cs.elapsed < dropDur) {
+      // Dramatic accelerating plummet from the sky with spin
+      const t = cs.elapsed / dropDur;
+      threeCtx.challengerMesh.position.y = 15 * (1 - t * t);
+      threeCtx.challengerMesh.rotation.y = cs.faceYaw + (1 - t) * Math.PI * 3;
+      threeCtx.challengerMesh.scale.set(0.88, 1.22, 0.88);
+    } else {
+      if (!cs.landed) {
+        cs.landed = true;
+        threeCtx.challengerMesh.position.y = 0;
+        threeCtx.challengerMesh.rotation.y = cs.faceYaw;
+        threeCtx.cameraShake = 0.42;
+        if (typeof playSound === 'function') {
+          playSound('rumble');
+          playSound('fanfare');
+        }
+        // Massive 3-wave 3D landing particle explosion!
+        spawnParticles3D(cs.x, 0.6, cs.z, cs.color, 26, 8.5);
+        spawnParticles3D(cs.x, 1.0, cs.z, 0xfde047, 20, 7.0);
+        spawnParticles3D(cs.x, 0.4, cs.z, 0xffffff, 14, 6.0);
+        if (threeCtx.challengerShockwave) {
+          threeCtx.challengerShockwave.visible = true;
+          threeCtx.challengerShockwave.scale.set(0.6, 0.6, 1);
+          threeCtx.challengerShockwave.material.opacity = 0.95;
+        }
+      }
+
+      const after = cs.elapsed - dropDur;
+      // Squash-and-stretch impact spring, then lively victory bounce!
+      if (after < 0.35) {
+        const st = after / 0.35;
+        const squash = Math.sin(st * Math.PI);
+        threeCtx.challengerMesh.scale.set(1 + squash * 0.32, 1 - squash * 0.3, 1 + squash * 0.32);
+        threeCtx.challengerMesh.position.y = 0;
+      } else {
+        threeCtx.challengerMesh.scale.set(1, 1, 1);
+        threeCtx.challengerMesh.position.y = Math.abs(Math.sin((after - 0.35) * 6.5)) * 0.32;
+      }
+
+      // Expand & fade ground shockwave ring
+      if (threeCtx.challengerShockwave && threeCtx.challengerShockwave.visible) {
+        const swT = Math.min(1, after / 0.75);
+        const s = 0.6 + swT * 4.4;
+        threeCtx.challengerShockwave.scale.set(s, s, 1);
+        threeCtx.challengerShockwave.material.opacity = Math.max(0, 0.95 * (1 - swT));
+        if (swT >= 1) threeCtx.challengerShockwave.visible = false;
+      }
+    }
+
+    if (cs.elapsed >= cs.duration) {
+      cs.active = false;
+      const banner = document.getElementById('cutscene-banner');
+      if (banner) banner.classList.add('hidden');
+      const cb = cs.onDone;
+      cs.onDone = null;
+      if (typeof cb === 'function') cb();
+    }
+  } else if (threeCtx.challengerMesh) {
+    if (threeCtx.challengerJump > 0) {
+      threeCtx.challengerJump = Math.max(0, threeCtx.challengerJump - dt * 2.4);
+      const jt = 1 - threeCtx.challengerJump; // 0 -> 1
+      const arc = Math.sin(jt * Math.PI);
+      threeCtx.challengerMesh.position.y = arc * 1.75;
+      threeCtx.challengerMesh.scale.set(1 - arc * 0.14, 1 + arc * 0.22, 1 - arc * 0.14);
+    } else {
+      // Gentle idle bounce while standing on the portal during the challenge
+      threeCtx.challengerMesh.scale.set(1, 1, 1);
+      threeCtx.challengerMesh.position.y = Math.abs(Math.sin(tSec * 3.5)) * 0.16;
+    }
+  }
+
+  // Smooth Camera Follow (with cutscene framing, cozy house framing & subtle gate-rumble shake)
   if (threeCtx.camera) {
-    const targetCamX = p.x;
-    const targetCamY = activeMode === 'typing' ? 10.5 : 12.5;
-    const targetCamZ = p.z + (activeMode === 'typing' ? 9.5 : 11.5);
+    const isHouse = (typeof currentZone !== 'undefined' && currentZone === 'house');
+    const isCutscene = !!(threeCtx.cutscene && threeCtx.cutscene.active);
+    const targetCamX = isCutscene ? (p.x * 0.35 + threeCtx.cutscene.x * 0.65) : p.x;
+    const targetCamY = isCutscene ? 8.2 : (isHouse ? 10.8 : (activeMode === 'typing' ? 10.5 : 12.5));
+    const targetCamZ = isCutscene
+      ? (p.z * 0.35 + threeCtx.cutscene.z * 0.65) + 8.6
+      : p.z + (isHouse ? 9.6 : (activeMode === 'typing' ? 9.5 : 11.5));
     threeCtx.camera.position.x += (targetCamX - threeCtx.camera.position.x) * Math.min(1, dt * 6);
     threeCtx.camera.position.y += (targetCamY - threeCtx.camera.position.y) * Math.min(1, dt * 5);
     threeCtx.camera.position.z += (targetCamZ - threeCtx.camera.position.z) * Math.min(1, dt * 6);
@@ -1208,15 +2816,16 @@ function updateWorld3D(dt, now) {
     if (threeCtx.cameraShake > 0.005) {
       shakeX = (Math.random() - 0.5) * 2 * threeCtx.cameraShake;
       shakeY = (Math.random() - 0.5) * 2 * threeCtx.cameraShake * 0.6;
-      threeCtx.cameraShake = Math.max(0, threeCtx.cameraShake - dt * 0.24);
+      threeCtx.cameraShake = Math.max(0, threeCtx.cameraShake - dt * 0.34);
     } else {
       threeCtx.cameraShake = 0;
     }
 
+    const lookOffsetZ = isCutscene ? 8.2 : (isHouse ? 9.2 : (activeMode === 'typing' ? 9.0 : 10.8));
     threeCtx.camera.lookAt(
       threeCtx.camera.position.x + shakeX,
-      0.4 + shakeY,
-      threeCtx.camera.position.z - (activeMode === 'typing' ? 9.0 : 10.8)
+      (isCutscene ? 1.1 : (isHouse ? 0.6 : 0.4)) + shakeY,
+      threeCtx.camera.position.z - lookOffsetZ
     );
   }
 
