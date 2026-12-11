@@ -679,6 +679,7 @@
       farmingDaily: { date: '', actionsUsed: 0 },
       farmingCleanStreak: 0,
       worldTrophies: [],
+      completedEvents: [],
       roomCode: ''
     };
 
@@ -753,6 +754,7 @@
         gameState.farmPlots = Array.from({ length: 9 }, () => ({ plantId: null, stage: 0 }));
       }
       if (!gameState.harvestedPlants || typeof gameState.harvestedPlants !== 'object') gameState.harvestedPlants = {};
+      if (!Array.isArray(gameState.completedEvents)) gameState.completedEvents = [];
       if (!gameState.farmingDaily || typeof gameState.farmingDaily !== 'object') gameState.farmingDaily = { date: '', actionsUsed: 0 };
       if (typeof gameState.farmingCleanStreak !== 'number' || gameState.farmingCleanStreak < 0) gameState.farmingCleanStreak = 0;
       if (!Array.isArray(gameState.worldTrophies)) gameState.worldTrophies = [];
@@ -835,6 +837,7 @@
         farmingDaily: { date: '', actionsUsed: 0 },
         farmingCleanStreak: 0,
         worldTrophies: [],
+        completedEvents: [],
         roomCode: currentRoomCode
       };
       lastKnownLevel = 1;
@@ -866,6 +869,7 @@
       if (p.fishingDaily && typeof p.fishingDaily === 'object') gameState.fishingDaily = p.fishingDaily;
       if (typeof p.fishingCleanStreak === 'number') gameState.fishingCleanStreak = p.fishingCleanStreak;
       if (Array.isArray(p.farmPlots) && p.farmPlots.length === 9) gameState.farmPlots = p.farmPlots;
+      if (Array.isArray(p.completedEvents)) gameState.completedEvents = p.completedEvents;
       if (p.harvestedPlants && typeof p.harvestedPlants === 'object') gameState.harvestedPlants = p.harvestedPlants;
       if (p.farmingDaily && typeof p.farmingDaily === 'object') gameState.farmingDaily = p.farmingDaily;
       if (typeof p.farmingCleanStreak === 'number') gameState.farmingCleanStreak = p.farmingCleanStreak;
@@ -1054,7 +1058,8 @@
         fishingDaily: gameState.fishingDaily, fishingCleanStreak: gameState.fishingCleanStreak,
         farmPlots: gameState.farmPlots, harvestedPlants: gameState.harvestedPlants,
         farmingDaily: gameState.farmingDaily, farmingCleanStreak: gameState.farmingCleanStreak,
-        worldTrophies: gameState.worldTrophies
+        worldTrophies: gameState.worldTrophies,
+        completedEvents: gameState.completedEvents
       };
     }
 
@@ -1522,6 +1527,47 @@
       maxChances: 6
     };
 
+    function triggerSantaBossEncounter(tx, tz) {
+      if (typeof SANTA_CHALLENGER === 'undefined') return;
+      if (Array.isArray(gameState.completedEvents) && gameState.completedEvents.includes(SANTA_CHALLENGER.eventId)) return;
+      clearMovementKeys();
+      setMode('cutscene');
+      if (typeof startSantaChallengerCutscene === 'function') {
+        startSantaChallengerCutscene(tx, tz, () => startSantaBossChallenge(tx, tz));
+      } else {
+        startSantaBossChallenge(tx, tz);
+      }
+    }
+
+    function startSantaBossChallenge(tx, tz) {
+      const ch = SANTA_CHALLENGER;
+      const shuffled = [...ch.words].sort(() => Math.random() - 0.5).slice(0, 6);
+
+      challengerState = {
+        phase: 'active',
+        challenger: ch,
+        words: shuffled,
+        wordIndex: 0,
+        charIndex: 0,
+        chancesLeft: ch.chances,
+        maxChances: ch.chances,
+        isSantaEvent: true,
+        targetPos: { x: tx, z: tz }
+      };
+
+      document.getElementById('challenger-avatar').textContent = ch.icon;
+      document.getElementById('challenger-name').textContent = ch.name;
+      document.getElementById('challenger-speech').textContent = `"${ch.greeting}"`;
+      document.getElementById('challenger-feedback').textContent = 'No timer — type the festive words to win a 🎄 Christmas Tree & 🎅 Santa Suit!';
+      document.getElementById('challenger-result-actions').classList.add('hidden');
+      document.getElementById('btn-challenger-home').classList.add('hidden');
+      document.getElementById('challenger-word-box').classList.remove('hidden');
+      setMode('challenger');
+      renderChallengerUI();
+      playSound('encounter');
+      focusTypingInput();
+    }
+
     function startFriendlyChallenger() {
       const m = getCurrentMission();
       const ch = WORLD_CHALLENGERS.find(c => c.missionId === m.id) || WORLD_CHALLENGERS[0];
@@ -1593,7 +1639,10 @@
           challengerState.charIndex = 0;
           playSound('pop');
           const ch = challengerState.challenger;
-          spawnParticles3D(worldState.portal.x, 1.6, worldState.portal.z, ch ? ch.trophyColor : 0xfde047, 14, 5.5);
+          const burstPos = challengerState.isSantaEvent && challengerState.targetPos
+            ? challengerState.targetPos
+            : worldState.portal;
+          spawnParticles3D(burstPos.x, 1.6, burstPos.z, ch ? ch.trophyColor : 0xfde047, 14, 5.5);
           if (challengerState.wordIndex >= challengerState.words.length) {
             winFriendlyChallenger();
           } else {
@@ -1624,6 +1673,33 @@
       const ch = challengerState.challenger;
       challengerState.phase = 'won';
       gameState.stars += ch.rewardStars;
+
+      if (challengerState.isSantaEvent) {
+        if (!Array.isArray(gameState.completedEvents)) gameState.completedEvents = [];
+        if (!gameState.completedEvents.includes(ch.eventId)) gameState.completedEvents.push(ch.eventId);
+        if (!gameState.ownedFurniture.includes('xmas_tree')) gameState.ownedFurniture.push('xmas_tree');
+        if (!gameState.ownedBodyColors.includes('santa_suit')) gameState.ownedBodyColors.push('santa_suit');
+
+        const bp = challengerState.targetPos || worldState.player;
+        playSound('fanfare');
+        spawnParticles3D(bp.x, 1.5, bp.z, 0xfde047, 30, 7.5);
+        spawnParticles3D(bp.x, 1.8, bp.z, 0xdc2626, 26, 6.8);
+        spawnParticles3D(bp.x, 2.0, bp.z, 0x22c55e, 24, 6.5);
+        saveProgress();
+        updateStatsDisplay();
+        syncScoreToTeacher();
+        renderChallengerUI();
+
+        document.getElementById('challenger-word-box').classList.add('hidden');
+        document.getElementById('challenger-speech').textContent = `"${ch.winLine}"`;
+        document.getElementById('challenger-feedback').innerHTML =
+          `<span class="text-emerald-700 text-sm">🎉 +${ch.rewardStars} ⭐ • Unlocked 🎄 <b>Christmas Tree</b> (in 🔨 Decorate) & 🎅 <b>Santa Suit</b> (in 🪞 Mirror)!</span>`;
+        document.getElementById('btn-challenger-primary').textContent = 'Awesome! Back to House 🎄';
+        document.getElementById('btn-challenger-home').classList.add('hidden');
+        document.getElementById('challenger-result-actions').classList.remove('hidden');
+        return;
+      }
+
       const isNewTrophy = !gameState.worldTrophies.includes(ch.missionId);
       if (isNewTrophy) gameState.worldTrophies.push(ch.missionId);
 
@@ -1647,6 +1723,20 @@
     function softResetFromChallenger() {
       const ch = challengerState.challenger;
       challengerState.phase = 'softreset';
+      if (challengerState.isSantaEvent) {
+        saveProgress();
+        updateStatsDisplay();
+        syncScoreToTeacher();
+        renderChallengerUI();
+        document.getElementById('challenger-word-box').classList.add('hidden');
+        document.getElementById('challenger-speech').textContent =
+          `"Ho ho ho! Great effort! Walk back up to the Christmas Tree whenever you want to try again!"`;
+        document.getElementById('challenger-feedback').textContent = 'You kept all your stars & XP! The festive tree will wait for you.';
+        document.getElementById('btn-challenger-primary').textContent = 'Back to House 🎄';
+        document.getElementById('btn-challenger-home').classList.add('hidden');
+        document.getElementById('challenger-result-actions').classList.remove('hidden');
+        return;
+      }
       // Gentle soft reset: step back 2 gates for quick warm-up practice, keeping all stars & XP!
       gameState.sentenceIndex = Math.max(0, getCurrentMission().sentences.length - 2);
       gameState.charIndex = 0;
@@ -1667,6 +1757,21 @@
 
     function handleChallengerPrimaryAction() {
       document.getElementById('panel-challenger').classList.add('hidden');
+      if (challengerState.isSantaEvent) {
+        const wasWon = challengerState.phase === 'won';
+        challengerState.isSantaEvent = false;
+        if (typeof clearChallengerCutscene === 'function') clearChallengerCutscene();
+        if (!wasWon && threeCtx.houseStations && threeCtx.houseStations.santaTree) {
+          threeCtx.houseStations.santaTree.active = true;
+          if (threeCtx.houseStations.santaTree.group) threeCtx.houseStations.santaTree.group.visible = true;
+        }
+        exploreCooldownUntil = Date.now() + 900;
+        setMode('explore');
+        if (wasWon) {
+          showToastBanner('🎄', 'Check 🔨 Decorate for your Christmas Tree & 🪞 Mirror for your Santa Suit!', 'bg-red-600');
+        }
+        return;
+      }
       if (challengerState.phase === 'softreset') {
         setMode('explore');
         initLevelWorld(true);
@@ -1862,10 +1967,15 @@
       }
       if (isHouse) {
         const hCfg = getHouseConfig(gameState.houseLevel);
-        document.getElementById('mission-icon').textContent = hCfg.icon;
-        document.getElementById('mission-badge').textContent = `${hCfg.name} • ${hCfg.maxSlots} Spots`;
+        const ev = (typeof getActiveSeasonalEvent === 'function') ? getActiveSeasonalEvent() : null;
+        document.getElementById('mission-icon').textContent = ev ? ev.icon : hCfg.icon;
+        document.getElementById('mission-badge').textContent = ev
+          ? `${hCfg.name} • ${ev.badge}`
+          : `${hCfg.name} • ${hCfg.maxSlots} Spots`;
         document.getElementById('mission-title').textContent = gameState.studentName ? `${gameState.studentName}'s House` : 'My House';
-        document.getElementById('mission-subtitle').textContent = 'Left: Garden, Market, Farm & Pond • Center: Living Room & Mirror • Right: World Portal';
+        document.getElementById('mission-subtitle').textContent = ev
+          ? `${ev.icon} ${ev.name} • Left: Winter Garden, Market, Farm & Pond • Center: Living Room • Right: World Portal`
+          : 'Left: Garden, Market, Farm & Pond • Center: Living Room & Mirror • Right: World Portal';
       }
       updateStatsDisplay();
     }
@@ -2098,7 +2208,7 @@
               ? 'bg-slate-50 hover:bg-amber-50 border-slate-200 cursor-pointer'
               : 'bg-slate-100 border-slate-200 opacity-55 cursor-not-allowed'
         }`;
-        btn.innerHTML = `<span class="w-7 h-7 rounded-full border-2 border-white shadow-sm flex items-center justify-center text-xs" style="background:${col.swatch}">${owned ? '' : '🔒'}</span><span class="text-[11px] font-bold text-slate-700">${col.name}</span><span class="text-[10px] font-bold ${equipped ? 'text-amber-700' : 'text-slate-400'}">${equipped ? 'Equipped' : (owned ? 'Owned' : col.price + ' ⭐')}</span>`;
+        btn.innerHTML = `<span class="w-7 h-7 rounded-full border-2 border-white shadow-sm flex items-center justify-center text-xs" style="background:${col.swatch}">${owned ? '' : '🔒'}</span><span class="text-[11px] font-bold text-slate-700">${col.name}</span><span class="text-[10px] font-bold ${equipped ? 'text-amber-700' : 'text-slate-400'}">${equipped ? 'Equipped' : (owned ? 'Owned' : (col.eventOnly ? '🎄 Event' : col.price + ' ⭐'))}</span>`;
         colorsGrid.appendChild(btn);
       });
     }
@@ -2174,7 +2284,7 @@
       if (balEl) balEl.textContent = balance;
 
       if (activeShopTab === 'furniture') {
-        FURNITURE_CATALOG.forEach(item => {
+        FURNITURE_CATALOG.filter(item => !item.eventOnly).forEach(item => {
           const owned = gameState.ownedFurniture.includes(item.id);
           const canAfford = balance >= item.price;
           const card = document.createElement('div');
@@ -2272,7 +2382,7 @@
           grid.appendChild(card);
         });
       } else {
-        BODY_COLORS.forEach(col => {
+        BODY_COLORS.filter(col => !col.eventOnly).forEach(col => {
           const owned = gameState.ownedBodyColors.includes(col.id);
           const canAfford = balance >= col.price;
           const card = document.createElement('div');

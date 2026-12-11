@@ -437,8 +437,9 @@ const BODY_COLORS = [
   { id: 'amber',   name: 'Sunny Gold',    hex: 0xd97706, swatch: '#d97706', price: 20 },
   { id: 'violet',  name: 'Royal Purple',  hex: 0x7c3aed, swatch: '#7c3aed', price: 25 },
   { id: 'coral',   name: 'Coral Orange',  hex: 0xea580c, swatch: '#ea580c', price: 25 },
-  { id: 'teal',    name: 'Ocean Teal',    hex: 0x0d9488, swatch: '#0d9488', price: 30 },
-  { id: 'midnight',name: 'Starlight Navy',hex: 0x1e293b, swatch: '#1e293b', price: 40 }
+  { id: 'teal',      name: 'Ocean Teal',      hex: 0x0d9488, swatch: '#0d9488', price: 30 },
+  { id: 'midnight',  name: 'Starlight Navy',  hex: 0x1e293b, swatch: '#1e293b', price: 40 },
+  { id: 'santa_suit',name: '🎅 Santa Suit',   hex: 0xdc2626, swatch: 'linear-gradient(135deg, #dc2626 52%, #f8fafc 52%, #f8fafc 76%, #facc15 76%)', price: 0, eventOnly: true }
 ];
 
 const CARPET_COLORS = [
@@ -472,7 +473,8 @@ const FURNITURE_CATALOG = [
   { id: 'aquarium',    name: 'Mini Aquarium',  icon: '🐠', price: 75,  desc: 'A glowing blue fish tank with little fish.' },
   { id: 'piano_mini',  name: 'Upright Piano',  icon: '🎹', price: 85,  desc: 'A classic dark-wood piano with bench.' },
   { id: 'telescope',   name: 'Star Telescope', icon: '🔭', price: 95,  desc: 'A shiny brass telescope for stargazing.' },
-  { id: 'arcade_cab',  name: 'Arcade Machine', icon: '🕹️', price: 110, desc: 'A retro glowing arcade cabinet!' }
+  { id: 'arcade_cab',  name: 'Arcade Machine', icon: '🕹️', price: 110, desc: 'A retro glowing arcade cabinet!' },
+  { id: 'xmas_tree',   name: 'Christmas Tree', icon: '🎄', price: 0,   eventOnly: true, desc: 'Festive glowing pine tree won from Giant Santa!' }
 ];
 
 // Animal Crossing-style House Size Progression (cozy, well-proportioned rooms!)
@@ -789,3 +791,42 @@ const WORLD_CHALLENGERS = [
     words: ['wizard', 'potion', 'crystal', 'lantern', 'spell', 'mystic', 'feather', 'unicorn']
   }
 ];
+
+// ============================================================================
+// SEASONAL EVENTS CONFIGURATION
+// Set ACTIVE_SEASONAL_EVENT to 'christmas' (or null for standard season)
+// ============================================================================
+const ACTIVE_SEASONAL_EVENT = 'christmas';
+
+const SEASONAL_EVENTS = {
+  christmas: {
+    id: 'christmas',
+    name: 'Winter Wonderland',
+    badge: '🎄 Christmas Event',
+    icon: '🎄'
+  }
+};
+
+function getActiveSeasonalEvent() {
+  return (ACTIVE_SEASONAL_EVENT && SEASONAL_EVENTS[ACTIVE_SEASONAL_EVENT])
+    ? SEASONAL_EVENTS[ACTIVE_SEASONAL_EVENT]
+    : null;
+}
+
+function isSeasonalEvent(id) {
+  return ACTIVE_SEASONAL_EVENT === id;
+}
+
+const SANTA_CHALLENGER = {
+  eventId: 'christmas_santa',
+  name: 'Giant Santa',
+  icon: '🎅',
+  trophyName: 'Christmas Tree & Santa Suit',
+  trophyIcon: '🎄',
+  trophyColor: 0xdc2626,
+  rewardStars: 15,
+  chances: 6,
+  greeting: "HO HO HO! Surprise! Finish my festive typing challenge for a special Christmas gift!",
+  winLine: "HO HO HO! Wonderful typing! This Christmas Tree & Santa Suit are yours to keep!",
+  words: ['santa', 'reindeer', 'sleigh', 'present', 'snowman', 'jingle', 'holiday', 'gingerbread']
+};
