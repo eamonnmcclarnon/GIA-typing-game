@@ -1013,6 +1013,16 @@
               if (input) input.select();
               return;
             }
+            if (data.invalidRoom) {
+              if (btn) { btn.disabled = false; btn.textContent = 'Enter My House! 🏠'; }
+              if (errEl) {
+                errEl.textContent = 'That classroom does not exist. Please pick a valid classroom from the list.';
+                errEl.classList.remove('hidden');
+              }
+              playSound('error');
+              populateStudentRoomDropdown();
+              return;
+            }
             resumeData = data;
           }
         } catch (err) {}
