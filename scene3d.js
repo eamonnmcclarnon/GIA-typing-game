@@ -38,6 +38,9 @@ let threeCtx = {
   housePortals: [],
   houseStations: { mirror: null, shop: null },
   houseFurnitureGroup: null,
+  houseDisplayGroup: null,
+  houseDisplays: [],
+  houseDisplaySparkles: [],
   houseFarmCropsGroup: null,
   houseFarmSparkles: [],
   houseFarmRainbowHalos: [],
@@ -1149,6 +1152,236 @@ function rebuildHouseFurniture() {
     mesh.position.set(sx, baseY, sz);
     threeCtx.houseFurnitureGroup.add(mesh);
   }
+}
+
+function createDioramaFallbackTexture(emoji) {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 256, 256);
+  ctx.font = '150px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(emoji, 128, 134);
+  const tex = new THREE.CanvasTexture(c);
+  tex.encoding = THREE.sRGBEncoding;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function buildDioramaCutoutSprite(kind, item, loader) {
+  const isLegendary = item.rarity === 'legendary';
+  const folder = kind === 'fish' ? 'fish' : 'plants';
+  const dataKey = `${kind}:${item.id}`;
+  const embeddedUri = (typeof window !== 'undefined' && window.DISPLAY_ART_DATA && window.DISPLAY_ART_DATA[dataKey])
+    ? window.DISPLAY_ART_DATA[dataKey]
+    : null;
+  const imgUrl = embeddedUri || `./${folder}/cutouts/${item.id}.png`;
+
+  const fallbackTex = createDioramaFallbackTexture(item.icon || (kind === 'fish' ? '🐠' : '🌿'));
+  const mat = new THREE.SpriteMaterial({
+    map: fallbackTex,
+    transparent: true,
+    alphaTest: 0.08,
+    depthWrite: true
+  });
+  const sprite = new THREE.Sprite(mat);
+  const sz = kind === 'fish' ? (isLegendary ? 1.0 : 0.94) : (isLegendary ? 1.18 : 1.12);
+  sprite.scale.set(sz, sz, 1);
+
+  const img = new Image();
+  img.onload = () => {
+    const tex = new THREE.Texture(img);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.needsUpdate = true;
+    mat.map = tex;
+    mat.needsUpdate = true;
+  };
+  img.onerror = () => {
+    // Fallback to emoji texture if image cannot load
+  };
+  img.src = imgUrl;
+
+  return sprite;
+}
+
+function rebuildHouseDisplays() {
+  if (!threeCtx.houseDisplayGroup) return;
+  while (threeCtx.houseDisplayGroup.children.length > 0) {
+    threeCtx.houseDisplayGroup.remove(threeCtx.houseDisplayGroup.children[0]);
+  }
+  threeCtx.houseDisplays = [];
+  threeCtx.houseDisplaySparkles = [];
+
+  const dims = getHouseDims(gameState ? gameState.houseLevel : 0);
+  const fishId = (gameState && gameState.displayedFish) ? gameState.displayedFish : null;
+  const plantId = (gameState && gameState.displayedPlant) ? gameState.displayedPlant : null;
+  const fishObj = (fishId && typeof FISH_CATALOG !== 'undefined') ? FISH_CATALOG.find(f => f.id === fishId) : null;
+  const plantObj = (plantId && typeof PLANT_CATALOG !== 'undefined') ? PLANT_CATALOG.find(p => p.id === plantId) : null;
+
+  const configs = [
+    {
+      kind: 'fish',
+      item: fishObj,
+      x: 7.75 * TILE_3D,
+      z: 6.35 * TILE_3D,
+      rotY: 0.48,
+      pedestalCol: 0x0f766e,
+      stepDx: 1.85,
+      stepDz: 0.6
+    },
+    {
+      kind: 'plant',
+      item: plantObj,
+      x: (dims.rightWallCol - 0.75) * TILE_3D,
+      z: 6.35 * TILE_3D,
+      rotY: -0.48,
+      pedestalCol: 0x78350f,
+      stepDx: -1.85,
+      stepDz: 0.6
+    }
+  ];
+
+  const loader = new THREE.TextureLoader();
+  const sparkleGeo = new THREE.OctahedronGeometry(0.075, 0);
+
+  configs.forEach((cfg, cIdx) => {
+    const g = new THREE.Group();
+    g.position.set(cfg.x, 0.01, cfg.z);
+    g.rotation.y = cfg.rotY;
+
+    const rarity = cfg.item ? cfg.item.rarity : 'none';
+    const isRare = rarity === 'rare';
+    const isLegendary = rarity === 'legendary';
+    const trimHex = isLegendary ? 0xe879f9 : (isRare ? 0xfacc15 : (rarity === 'uncommon' ? 0x34d399 : 0x92400e));
+
+    // Sturdy showcase pedestal
+    const ped = new THREE.Mesh(
+      new THREE.BoxGeometry(1.24, 0.78, 0.86),
+      new THREE.MeshStandardMaterial({ color: cfg.pedestalCol, roughness: 0.68 })
+    );
+    ped.position.y = 0.39; ped.castShadow = true; ped.receiveShadow = true;
+    const pedTop = new THREE.Mesh(
+      new THREE.BoxGeometry(1.36, 0.1, 0.96),
+      new THREE.MeshStandardMaterial({
+        color: isRare || isLegendary ? trimHex : 0x78350f,
+        emissive: isRare || isLegendary ? trimHex : 0x000000,
+        emissiveIntensity: isLegendary ? 0.45 : (isRare ? 0.3 : 0),
+        roughness: 0.4
+      })
+    );
+    pedTop.position.y = 0.82;
+    g.add(ped, pedTop);
+
+    // 3D Showcase Container (Open-top Crystal Glass Tank or Ceramic Planter Pot) + 2.5D Cutout Illustration!
+    const artGroup = new THREE.Group();
+    artGroup.position.set(0, 0.88, 0);
+    let modelHolder = null;
+
+    if (cfg.kind === 'fish') {
+      const sand = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.08, 0.76), new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.9 }));
+      sand.position.y = 0.04;
+      const water = new THREE.Mesh(
+        new THREE.BoxGeometry(1.12, 0.92, 0.76),
+        new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          emissive: 0x0284c7,
+          emissiveIntensity: 0.12,
+          transparent: true,
+          opacity: 0.2,
+          roughness: 0.06,
+          depthWrite: false
+        })
+      );
+      water.position.y = 0.5;
+      const lid = new THREE.Mesh(
+        new THREE.BoxGeometry(1.16, 0.04, 0.8),
+        new THREE.MeshStandardMaterial({
+          color: 0xe0f2fe,
+          transparent: true,
+          opacity: 0.16,
+          roughness: 0.05,
+          depthWrite: false
+        })
+      );
+      lid.position.y = 0.97;
+      artGroup.add(sand, water, lid);
+
+      if (cfg.item) {
+        modelHolder = buildDioramaCutoutSprite('fish', cfg.item, loader);
+        modelHolder.position.set(0, 0.52, 0);
+        artGroup.add(modelHolder);
+      }
+    } else {
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.44, 0.32, 0.4, 16),
+        new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.65 })
+      );
+      pot.position.y = 0.2; pot.castShadow = true;
+      const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.06, 16), new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.95 }));
+      soil.position.y = 0.39;
+      artGroup.add(pot, soil);
+
+      if (cfg.item) {
+        modelHolder = buildDioramaCutoutSprite('plant', cfg.item, loader);
+        modelHolder.position.set(0, 0.82, 0);
+        artGroup.add(modelHolder);
+      }
+    }
+
+    g.add(artGroup);
+
+    // Continually radiating sparkle particles & glow light for Rare (Gold) & Legendary (Hologram Rainbow)!
+    let rainbowLight = null;
+    if (isRare || isLegendary) {
+      const goldPalette = [0xfef08a, 0xfacc15, 0xf59e0b, 0xfffbeb];
+      const count = isLegendary ? 16 : 11;
+      for (let s = 0; s < count; s++) {
+        const spMat = new THREE.MeshBasicMaterial({
+          color: isLegendary ? 0xffffff : goldPalette[s % goldPalette.length],
+          transparent: true,
+          opacity: 0.95,
+          depthWrite: false
+        });
+        const spMesh = new THREE.Mesh(sparkleGeo, spMat);
+        spMesh.position.set(0, 1.2, 0);
+        g.add(spMesh);
+        threeCtx.houseDisplaySparkles.push({
+          mesh: spMesh,
+          phase: s / count + Math.random() * 0.15,
+          speed: (isLegendary ? 0.58 : 0.48) + Math.random() * 0.2,
+          angle: (s / count) * Math.PI * 2 + Math.random() * 0.6,
+          swirl: (Math.random() > 0.5 ? 1 : -1) * (0.9 + Math.random() * 1.0),
+          maxHeight: isLegendary ? 1.55 : 1.15,
+          maxRadius: isLegendary ? 0.85 : 0.68,
+          baseScale: (isLegendary ? 1.15 : 0.95) * (0.75 + Math.random() * 0.5),
+          isRainbow: isLegendary,
+          hueOffset: s / count
+        });
+      }
+      const pLight = new THREE.PointLight(trimHex, isLegendary ? 2.1 : 1.4, 5.2);
+      pLight.position.set(0, 1.55, 0.45);
+      g.add(pLight);
+      if (isLegendary) rainbowLight = pLight;
+    }
+
+    threeCtx.houseDisplayGroup.add(g);
+    threeCtx.houseDisplays.push({
+      kind: cfg.kind,
+      x: cfg.x,
+      z: cfg.z,
+      stepDx: cfg.stepDx,
+      stepDz: cfg.stepDz,
+      artGroup,
+      modelHolder,
+      modelBaseY: cfg.kind === 'fish' ? 0.52 : 0.82,
+      baseY: 0.88,
+      scale: 1.0,
+      rainbowLight,
+      pedTopMat: isLegendary ? pedTop.material : null,
+      offset: cIdx * 0.35
+    });
+  });
 }
 
 function rebuildGardenFarmCrops() {
@@ -2357,6 +2590,12 @@ function initHouseWorld() {
   threeCtx.houseFurnitureGroup = furnGroup;
   rebuildHouseFurniture();
 
+  // Fish & Plant Showcase Display Stands (1 caught fish + 1 harvested plant at a time!)
+  const dispGroup = new THREE.Group();
+  threeCtx.worldGroup.add(dispGroup);
+  threeCtx.houseDisplayGroup = dispGroup;
+  rebuildHouseDisplays();
+
   // Seasonal Event 3D House Decorations
   if (isChristmas) {
     buildChristmasHouseDecor(dims);
@@ -3247,20 +3486,38 @@ function updateWorld3D(dt, now) {
           if (threeCtx.heroGroup) threeCtx.heroGroup.position.set(p.x, 0, p.z);
           if (typeof openFishingModal === 'function') openFishingModal();
         } else {
-          for (const hp of threeCtx.housePortals) {
-            const triggerDist = hp.isMaster ? 1.85 : 1.15;
-            if (Math.hypot(p.x - hp.x, p.z - hp.z) < triggerDist) {
+          let triggeredDisplay = false;
+          for (const dp of (threeCtx.houseDisplays || [])) {
+            if (Math.hypot(p.x - dp.x, p.z - dp.z) < 1.35) {
               clearMovementKeys();
-              if (hp.isMaster) {
-                p.x = hp.x - 2.9;
-                p.z = hp.z;
-                if (threeCtx.heroGroup) threeCtx.heroGroup.position.set(p.x, 0, p.z);
-                playSound('encounter');
-                if (typeof openMissionSelect === 'function') openMissionSelect();
-              } else if (typeof enterWorldFromHouse === 'function') {
-                enterWorldFromHouse(hp.missionIndex);
+              p.x = dp.x + dp.stepDx;
+              p.z = dp.z + dp.stepDz;
+              if (threeCtx.heroGroup) threeCtx.heroGroup.position.set(p.x, 0, p.z);
+              if (dp.kind === 'fish' && typeof openFishingModal === 'function') {
+                openFishingModal(true);
+              } else if (dp.kind === 'plant' && typeof openFarmingModal === 'function') {
+                openFarmingModal(true);
               }
+              triggeredDisplay = true;
               break;
+            }
+          }
+          if (!triggeredDisplay) {
+            for (const hp of threeCtx.housePortals) {
+              const triggerDist = hp.isMaster ? 1.85 : 1.15;
+              if (Math.hypot(p.x - hp.x, p.z - hp.z) < triggerDist) {
+                clearMovementKeys();
+                if (hp.isMaster) {
+                  p.x = hp.x - 2.9;
+                  p.z = hp.z;
+                  if (threeCtx.heroGroup) threeCtx.heroGroup.position.set(p.x, 0, p.z);
+                  playSound('encounter');
+                  if (typeof openMissionSelect === 'function') openMissionSelect();
+                } else if (typeof enterWorldFromHouse === 'function') {
+                  enterWorldFromHouse(hp.missionIndex);
+                }
+                break;
+              }
             }
           }
         }
@@ -3527,6 +3784,51 @@ function updateWorld3D(dt, now) {
       tp.group.scale.setScalar(tp.scale);
       tp.group.position.y = tp.baseY + (tp.scale - 1) * 0.35;
       if (tp.caption) tp.caption.visible = isNear;
+    }
+
+    // Animate 3D Fish & Plant Display Showcases (gentle swim/spin, enlarge on approach & Rare/Legendary sparkles!)
+    for (const dp of (threeCtx.houseDisplays || [])) {
+      const dist = Math.hypot(p.x - dp.x, p.z - dp.z);
+      const targetScale = dist < 2.9 ? 1.24 : 1.0;
+      dp.scale += (targetScale - dp.scale) * Math.min(1, dt * 10);
+      dp.artGroup.scale.setScalar(dp.scale);
+      if (dp.modelHolder) {
+        if (dp.kind === 'fish') {
+          dp.modelHolder.position.x = Math.sin(tSec * 1.4) * 0.11;
+          dp.modelHolder.position.y = dp.modelBaseY + Math.sin(tSec * 2.6) * 0.055;
+          if (dp.modelHolder.material) dp.modelHolder.material.rotation = Math.sin(tSec * 1.7) * 0.06;
+        } else {
+          dp.modelHolder.position.y = dp.modelBaseY + Math.sin(tSec * 1.9) * 0.025;
+          if (dp.modelHolder.material) dp.modelHolder.material.rotation = Math.sin(tSec * 1.5) * 0.04;
+        }
+      }
+      if (dp.rainbowLight || dp.pedTopMat) {
+        const h = (tSec * 0.35 + dp.offset) % 1;
+        if (dp.rainbowLight) dp.rainbowLight.color.setHSL(h, 0.95, 0.65);
+        if (dp.pedTopMat) {
+          dp.pedTopMat.color.setHSL(h, 0.9, 0.6);
+          dp.pedTopMat.emissive.setHSL(h, 0.95, 0.55);
+        }
+      }
+    }
+    for (const sp of (threeCtx.houseDisplaySparkles || [])) {
+      const u = (sp.phase + tSec * sp.speed) % 1;
+      const r = 0.25 + u * sp.maxRadius;
+      const ang = sp.angle + u * sp.swirl;
+      sp.mesh.position.set(
+        Math.cos(ang) * r,
+        0.95 + u * sp.maxHeight,
+        Math.sin(ang) * r
+      );
+      const env = Math.sin(u * Math.PI);
+      const twinkle = 0.72 + 0.28 * Math.sin(tSec * 10 + sp.phase * 25);
+      const s = Math.max(0.001, env * twinkle * sp.baseScale);
+      sp.mesh.scale.set(s * 0.75, s * 1.45, s * 0.75);
+      sp.mesh.rotation.y = tSec * 3.2 + sp.phase * 10;
+      sp.mesh.material.opacity = env * 0.95;
+      if (sp.isRainbow) {
+        sp.mesh.material.color.setHSL((sp.hueOffset + tSec * 0.55 + u * 0.45) % 1, 0.95, 0.68);
+      }
     }
 
     // Continually radiating Farm Plot rarity sparkles (Silver / Gold / Hologram Rainbow)

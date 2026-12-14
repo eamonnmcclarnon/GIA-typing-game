@@ -99,10 +99,15 @@ declare
   v_reset boolean := false;
   v_blocked boolean := false;
 begin
-  -- Ensure room row exists
-  insert into public.classroom_state (room_code, class_active)
-  values (v_room, true)
-  on conflict (room_code) do nothing;
+  -- Only allow existing teacher-created rooms (never auto-create rooms from student RPCs!)
+  if not exists (select 1 from public.classroom_state where room_code = v_room) then
+    return jsonb_build_object(
+      'classActive', true,
+      'reset', false,
+      'blocked', false,
+      'invalidRoom', true
+    );
+  end if;
 
   select class_active into v_active
   from public.classroom_state
@@ -159,9 +164,10 @@ begin
     return jsonb_build_object('found', false, 'reset', false, 'blocked', true);
   end if;
 
-  insert into public.classroom_state (room_code, class_active)
-  values (v_room, true)
-  on conflict (room_code) do nothing;
+  -- Only allow existing teacher-created rooms
+  if not exists (select 1 from public.classroom_state where room_code = v_room) then
+    return jsonb_build_object('found', false, 'reset', false, 'blocked', false, 'invalidRoom', true);
+  end if;
 
   select * into v_row
   from public.student_scores
@@ -218,9 +224,10 @@ begin
     return jsonb_build_object('ok', false, 'reset', false, 'blocked', true);
   end if;
 
-  insert into public.classroom_state (room_code, class_active)
-  values (v_room, true)
-  on conflict (room_code) do nothing;
+  -- Only allow existing teacher-created rooms
+  if not exists (select 1 from public.classroom_state where room_code = v_room) then
+    return jsonb_build_object('ok', false, 'reset', false, 'blocked', false, 'invalidRoom', true);
+  end if;
 
   select reset_requested into v_reset
   from public.student_scores

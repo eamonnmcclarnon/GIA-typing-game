@@ -8,10 +8,11 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.148.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./supabase-config.js?v=20261211"></script>
-  <script src="./worlds.js?v=20261211"></script>
-  <script src="./logo-data.js?v=20261211"></script>
-  <script src="./scene3d.js?v=20261211"></script>
+  <script src="./supabase-config.js?v=20261214d"></script>
+  <script src="./worlds.js?v=20261214d"></script>
+  <script src="./logo-data.js?v=20261214d"></script>
+  <script src="./display-art-data.js?v=20261214d"></script>
+  <script src="./scene3d.js?v=20261214d"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -498,6 +499,7 @@
           <p id="fish-lightbox-desc" class="text-sm text-slate-600"></p>
           <div id="fish-lightbox-meta" class="text-xs font-bold text-cyan-700 pt-1"></div>
         </div>
+        <button id="fish-lightbox-display-btn" type="button" onclick="handleLightboxDisplayClick()" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs px-4 py-2 rounded-2xl cursor-pointer mt-1">🖼️ Display in House</button>
       </div>
     </div>
 
@@ -676,6 +678,8 @@
       ownedFurniture: ['bed_basic', 'table_basic'],
       ownedPets: [],
       equippedPet: null,
+      displayedFish: null,
+      displayedPlant: null,
       houseLayout: { slot_0: 'bed_basic', slot_1: 'table_basic' },
       houseLevel: 0,
       keyMistakes: {},
@@ -752,6 +756,8 @@
       if (!gameState.ownedCarpets.includes(gameState.equippedCarpet)) gameState.equippedCarpet = 'cream';
       if (!Array.isArray(gameState.ownedPets)) gameState.ownedPets = [];
       if (gameState.equippedPet && !gameState.ownedPets.includes(gameState.equippedPet)) gameState.equippedPet = null;
+      if (typeof gameState.displayedFish !== 'string') gameState.displayedFish = null;
+      if (typeof gameState.displayedPlant !== 'string') gameState.displayedPlant = null;
       gameState.characterId = gameState.equippedHead;
       if (typeof gameState.starsSpent !== 'number' || gameState.starsSpent < 0) gameState.starsSpent = 0;
       if (typeof gameState.houseLevel !== 'number' || gameState.houseLevel < 0) gameState.houseLevel = 0;
@@ -838,6 +844,8 @@
         ownedFurniture: ['bed_basic', 'table_basic'],
         ownedPets: [],
         equippedPet: null,
+        displayedFish: null,
+        displayedPlant: null,
         houseLayout: { slot_0: 'bed_basic', slot_1: 'table_basic' },
         houseLevel: 0,
         keyMistakes: {},
@@ -876,6 +884,8 @@
       if (Array.isArray(p.ownedFurniture)) gameState.ownedFurniture = p.ownedFurniture;
       if (Array.isArray(p.ownedPets)) gameState.ownedPets = p.ownedPets;
       if (typeof p.equippedPet === 'string' || p.equippedPet === null) gameState.equippedPet = p.equippedPet;
+      if (typeof p.displayedFish === 'string' || p.displayedFish === null) gameState.displayedFish = p.displayedFish;
+      if (typeof p.displayedPlant === 'string' || p.displayedPlant === null) gameState.displayedPlant = p.displayedPlant;
       if (p.houseLayout && typeof p.houseLayout === 'object') gameState.houseLayout = p.houseLayout;
       if (typeof p.houseLevel === 'number') gameState.houseLevel = p.houseLevel;
       if (p.keyMistakes && typeof p.keyMistakes === 'object') gameState.keyMistakes = p.keyMistakes;
@@ -1077,7 +1087,8 @@
         minigameRotation: gameState.minigameRotation,
         equippedHead: gameState.equippedHead, equippedBodyColor: gameState.equippedBodyColor, equippedCarpet: gameState.equippedCarpet,
         ownedHeads: gameState.ownedHeads, ownedBodyColors: gameState.ownedBodyColors, ownedCarpets: gameState.ownedCarpets,
-        ownedFurniture: gameState.ownedFurniture, ownedPets: gameState.ownedPets, equippedPet: gameState.equippedPet, houseLayout: gameState.houseLayout, houseLevel: gameState.houseLevel,
+        ownedFurniture: gameState.ownedFurniture, ownedPets: gameState.ownedPets, equippedPet: gameState.equippedPet,
+        displayedFish: gameState.displayedFish, displayedPlant: gameState.displayedPlant, houseLayout: gameState.houseLayout, houseLevel: gameState.houseLevel,
         keyMistakes: gameState.keyMistakes, caughtFish: gameState.caughtFish,
         fishingDaily: gameState.fishingDaily, fishingCleanStreak: gameState.fishingCleanStreak,
         farmPlots: gameState.farmPlots, harvestedPlants: gameState.harvestedPlants,
@@ -2677,16 +2688,16 @@
       return pool[Math.floor(Math.random() * pool.length)] || FISH_CATALOG[0];
     }
 
-    function openFishingModal() {
+    function openFishingModal(openBookFirst = false) {
       clearMovementKeys();
-      if (typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('pond');
+      if (!openBookFirst && typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('pond');
       ensureFishingDaily();
       activeMode = 'fishing';
       fishingState.phase = 'idle';
       fishingState.fish = null;
       fishingState.prompt = '';
       fishingState.charIndex = 0;
-      setFishingTab('play');
+      setFishingTab(openBookFirst ? 'book' : 'play');
       updateFishingHeaderUI();
       document.getElementById('fishing-typing-area').classList.add('hidden');
       document.getElementById('fishing-scene-icon').textContent = '🎣';
@@ -2921,6 +2932,7 @@
       FISH_CATALOG.forEach(fish => {
         const rec = (gameState.caughtFish || {})[fish.id];
         const caught = rec && rec.count > 0;
+        const isDisplayed = gameState.displayedFish === fish.id;
         const rCfg = FISHING_RARITY_CONFIG[fish.rarity];
         const card = document.createElement('div');
         card.className = `p-3 rounded-2xl border-2 flex items-center gap-3 ${
@@ -2929,6 +2941,9 @@
         const thumbHtml = caught && fish.image
           ? `<img src="${fish.image}" alt="${fish.name}" onclick="openFishLightbox('${fish.id}')" onerror="this.outerHTML='<div class=\\'w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shrink-0 bg-cyan-50 border border-cyan-200\\'>${fish.icon}</div>'" title="Click to enlarge" class="w-16 h-16 rounded-2xl object-cover border-2 border-cyan-200 hover:border-cyan-500 bg-[#fcfaf2] shrink-0 shadow-sm cursor-pointer hover:scale-105 transition-transform" />`
           : `<div class="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shrink-0 ${caught ? 'bg-cyan-50 border border-cyan-200' : 'bg-slate-200 text-slate-400'}">${caught ? fish.icon : '❓'}</div>`;
+        const dispBtn = caught
+          ? `<button type="button" onclick="toggleDisplayFish('${fish.id}')" class="mt-1.5 text-[10px] font-bold px-2.5 py-1 rounded-xl cursor-pointer transition-colors ${isDisplayed ? 'bg-emerald-500 text-white' : 'bg-sky-100 hover:bg-sky-200 text-sky-800'}">${isDisplayed ? '✅ Displayed in House' : '🖼️ Display in House'}</button>`
+          : '';
         card.innerHTML = `
           ${thumbHtml}
           <div class="flex-1 min-w-0">
@@ -2942,15 +2957,74 @@
               ${caught ? `<span>• Caught: ${rec.count}</span>` : ''}
               ${caught && rec.bestClean ? '<span class="text-amber-600">• ✨ Perfect</span>' : ''}
             </div>
+            ${dispBtn}
           </div>
         `;
         grid.appendChild(card);
       });
     }
 
+    let activeLightboxItem = { kind: null, id: null };
+
+    function updateLightboxDisplayButton() {
+      const btn = document.getElementById('fish-lightbox-display-btn');
+      if (!btn || !activeLightboxItem.id) return;
+      const isDisp = activeLightboxItem.kind === 'fish'
+        ? gameState.displayedFish === activeLightboxItem.id
+        : gameState.displayedPlant === activeLightboxItem.id;
+      btn.textContent = isDisp ? '✅ Displayed in House (Remove)' : '🖼️ Display in House';
+      btn.className = isDisp
+        ? 'btn-3d bg-slate-500 hover:bg-slate-600 text-white font-bold text-xs px-4 py-2 rounded-2xl cursor-pointer mt-1'
+        : 'btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs px-4 py-2 rounded-2xl cursor-pointer mt-1';
+    }
+
+    function handleLightboxDisplayClick() {
+      if (!activeLightboxItem.id) return;
+      if (activeLightboxItem.kind === 'fish') toggleDisplayFish(activeLightboxItem.id);
+      else if (activeLightboxItem.kind === 'plant') toggleDisplayPlant(activeLightboxItem.id);
+      updateLightboxDisplayButton();
+    }
+
+    function toggleDisplayFish(fishId) {
+      const rec = (gameState.caughtFish || {})[fishId];
+      if (!rec || rec.count <= 0) return;
+      const fish = FISH_CATALOG.find(f => f.id === fishId);
+      if (gameState.displayedFish === fishId) {
+        gameState.displayedFish = null;
+        showToastBanner('🐠', 'Cleared your House Fish Display.', 'bg-slate-600');
+      } else {
+        gameState.displayedFish = fishId;
+        showToastBanner(fish ? fish.icon : '🐠', `Now displaying ${fish ? fish.name : 'fish'} in your House!`, 'bg-cyan-600');
+      }
+      saveProgress();
+      if (typeof rebuildHouseDisplays === 'function') rebuildHouseDisplays();
+      renderFishBook();
+      syncScoreToTeacher();
+      playSound('pop');
+    }
+
+    function toggleDisplayPlant(plantId) {
+      const rec = (gameState.harvestedPlants || {})[plantId];
+      if (!rec || rec.count <= 0) return;
+      const plant = PLANT_CATALOG.find(p => p.id === plantId);
+      if (gameState.displayedPlant === plantId) {
+        gameState.displayedPlant = null;
+        showToastBanner('🌿', 'Cleared your House Plant Display.', 'bg-slate-600');
+      } else {
+        gameState.displayedPlant = plantId;
+        showToastBanner(plant ? plant.icon : '🌿', `Now displaying ${plant ? plant.name : 'plant'} in your House!`, 'bg-emerald-600');
+      }
+      saveProgress();
+      if (typeof rebuildHouseDisplays === 'function') rebuildHouseDisplays();
+      renderPlantBook();
+      syncScoreToTeacher();
+      playSound('pop');
+    }
+
     function openFishLightbox(fishId) {
       const fish = FISH_CATALOG.find(f => f.id === fishId);
       if (!fish || !fish.image) return;
+      activeLightboxItem = { kind: 'fish', id: fish.id };
       const rec = (gameState.caughtFish || {})[fish.id];
       const rCfg = FISHING_RARITY_CONFIG[fish.rarity];
       document.getElementById('fish-lightbox-img').src = fish.image;
@@ -2963,6 +3037,7 @@
       const count = rec ? rec.count : 0;
       document.getElementById('fish-lightbox-meta').textContent =
         `⭐ ${fish.stars} Stars • Caught: ${count}${rec && rec.bestClean ? ' • ✨ Perfect Catch' : ''}`;
+      updateLightboxDisplayButton();
       document.getElementById('modal-fish-lightbox').classList.remove('hidden');
       playSound('click');
     }
@@ -2974,6 +3049,7 @@
     function openPlantLightbox(plantId) {
       const plant = PLANT_CATALOG.find(p => p.id === plantId);
       if (!plant || !plant.image) return;
+      activeLightboxItem = { kind: 'plant', id: plant.id };
       const rec = (gameState.harvestedPlants || {})[plant.id];
       const rCfg = FISHING_RARITY_CONFIG[plant.rarity];
       document.getElementById('fish-lightbox-img').src = plant.image;
@@ -2986,6 +3062,7 @@
       const count = rec ? rec.count : 0;
       document.getElementById('fish-lightbox-meta').textContent =
         `⭐ ${plant.stars} Stars • Harvested: ${count}${rec && rec.bestClean ? ' • ✨ Perfect Harvest' : ''}`;
+      updateLightboxDisplayButton();
       document.getElementById('modal-fish-lightbox').classList.remove('hidden');
       playSound('click');
     }
@@ -3037,9 +3114,9 @@
       return pool[Math.floor(Math.random() * pool.length)] || PLANT_CATALOG[0];
     }
 
-    function openFarmingModal() {
+    function openFarmingModal(openBookFirst = false) {
       clearMovementKeys();
-      if (typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('farm');
+      if (!openBookFirst && typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('farm');
       ensureFarmingDaily();
       if (farmingState.reopenTimer) { clearTimeout(farmingState.reopenTimer); farmingState.reopenTimer = null; }
       activeMode = 'farming';
@@ -3047,7 +3124,7 @@
       farmingState.plotIdx = -1;
       document.getElementById('modal-farming-typing').classList.add('hidden');
       document.getElementById('farm-reveal-banner').classList.add('hidden');
-      setFarmingTab('play');
+      setFarmingTab(openBookFirst ? 'book' : 'play');
       updateFarmingHeaderUI();
       renderFarmPlotGrid();
       document.getElementById('modal-farming').classList.remove('hidden');
@@ -3404,6 +3481,7 @@
       PLANT_CATALOG.forEach(plant => {
         const rec = (gameState.harvestedPlants || {})[plant.id];
         const harvested = rec && rec.count > 0;
+        const isDisplayed = gameState.displayedPlant === plant.id;
         const rCfg = FISHING_RARITY_CONFIG[plant.rarity];
         const card = document.createElement('div');
         card.className = `p-3 rounded-2xl border-2 flex items-center gap-3 ${
@@ -3412,6 +3490,9 @@
         const thumbHtml = harvested && plant.image
           ? `<img src="${plant.image}" alt="${plant.name}" onclick="openPlantLightbox('${plant.id}')" onerror="this.outerHTML='<div class=\\'w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shrink-0 bg-lime-50 border border-lime-300\\'>${plant.icon}</div>'" title="Click to enlarge" class="w-16 h-16 rounded-2xl object-cover border-2 ${plant.rarity === 'legendary' ? 'border-fuchsia-400 ring-2 ring-amber-300' : 'border-lime-200 hover:border-lime-500'} bg-[#f8f5ec] shrink-0 shadow-sm cursor-pointer hover:scale-105 transition-transform" />`
           : `<div class="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl shrink-0 ${harvested ? 'bg-lime-50 border border-lime-300' : 'bg-slate-200 text-slate-400'}">${harvested ? plant.icon : '❓'}</div>`;
+        const dispBtn = harvested
+          ? `<button type="button" onclick="toggleDisplayPlant('${plant.id}')" class="mt-1.5 text-[10px] font-bold px-2.5 py-1 rounded-xl cursor-pointer transition-colors ${isDisplayed ? 'bg-emerald-500 text-white' : 'bg-lime-100 hover:bg-lime-200 text-emerald-800'}">${isDisplayed ? '✅ Displayed in House' : '🖼️ Display in House'}</button>`
+          : '';
         card.innerHTML = `
           ${thumbHtml}
           <div class="flex-1 min-w-0">
@@ -3425,6 +3506,7 @@
               ${harvested ? `<span>• Harvested: ${rec.count}</span>` : ''}
               ${harvested && rec.bestClean ? '<span class="text-amber-600">• ✨ Perfect</span>' : ''}
             </div>
+            ${dispBtn}
           </div>
         `;
         grid.appendChild(card);
