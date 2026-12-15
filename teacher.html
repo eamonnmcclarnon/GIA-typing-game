@@ -197,6 +197,28 @@
     </div>
   </div>
 
+  <!-- MOVE STUDENT TO ANOTHER CLASSROOM MODAL -->
+  <div id="modal-move-student" onclick="if (event.target === this) closeMoveStudentModal()" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl border-4 border-indigo-400 max-w-md w-full p-6 shadow-2xl flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b-2 border-slate-100 pb-3">
+        <div>
+          <h2 class="text-xl font-bold text-indigo-800">📦 Move Student Account</h2>
+          <p id="move-student-subtitle" class="text-xs text-slate-500 mt-0.5">Transfer all progress, stars, pets, house &amp; books to another classroom.</p>
+        </div>
+        <button type="button" onclick="closeMoveStudentModal()" class="bg-slate-100 hover:bg-slate-200 w-8 h-8 rounded-full font-bold text-slate-600 cursor-pointer">✕</button>
+      </div>
+      <div class="flex flex-col gap-2">
+        <label for="move-room-select" class="text-xs font-bold uppercase text-slate-600">Destination Classroom</label>
+        <select id="move-room-select" class="bg-white border-2 border-indigo-300 focus:border-indigo-500 focus:outline-none rounded-xl px-3 py-2 text-sm font-bold text-slate-800 cursor-pointer"></select>
+        <p id="move-student-hint" class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 font-semibold"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeMoveStudentModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl text-sm cursor-pointer">Cancel</button>
+        <button type="button" id="btn-confirm-move" onclick="confirmMoveStudent()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-2 rounded-xl text-sm shadow cursor-pointer">Move Student →</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     let sb = null;
     let currentRoom = 'class1';
@@ -693,6 +715,14 @@
                 </button>
                 <button
                   type="button"
+                  onclick="openMoveStudentModal('${encodeURIComponent(s.name)}', '${studentKey}')"
+                  class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-2.5 py-1.5 rounded-xl text-xs transition-all shadow-sm cursor-pointer inline-flex items-center gap-1 border border-indigo-200 hover:border-indigo-300"
+                  title="Move this student and all their progress to another classroom"
+                >
+                  📦 Move
+                </button>
+                <button
+                  type="button"
                   onclick="resetStudent('${encodeURIComponent(s.name)}', '${studentKey}')"
                   class="bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold px-2.5 py-1.5 rounded-xl text-xs transition-all shadow-sm cursor-pointer inline-flex items-center gap-1 border border-amber-200 hover:border-amber-300"
                   title="Remove from dashboard and reset progress to 0"
@@ -873,6 +903,149 @@
         .eq('room_code', currentRoom);
       if (error) console.error('Failed to clear scores:', error);
       fetchScores();
+    }
+
+    let pendingMoveStudent = null;
+
+    async function openMoveStudentModal(encodedName, encodedKey) {
+      const name = decodeURIComponent(encodedName);
+      const nameLower = decodeURIComponent(encodedKey);
+      pendingMoveStudent = { name, nameLower, fromRoom: currentRoom };
+
+      const subtitle = document.getElementById('move-student-subtitle');
+      const select = document.getElementById('move-room-select');
+      const hint = document.getElementById('move-student-hint');
+      const confirmBtn = document.getElementById('btn-confirm-move');
+      if (subtitle) subtitle.textContent = `Move "${name}" from "${currentRoom}" to another classroom (keeps all XP, items, pets & books).`;
+
+      // Populate destination rooms from classroom_state (excluding currentRoom)
+      const { data: roomsData, error } = await sb
+        .from('classroom_state')
+        .select('room_code')
+        .order('room_code', { ascending: true });
+
+      const otherRooms = (!error && Array.isArray(roomsData))
+        ? roomsData.map(r => r.room_code).filter(rc => rc !== currentRoom)
+        : [];
+
+      select.innerHTML = '';
+      if (otherRooms.length === 0) {
+        select.disabled = true;
+        confirmBtn.disabled = true;
+        confirmBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        hint.textContent = 'No other classrooms exist yet. Create a second classroom in the top bar first!';
+        hint.classList.remove('hidden');
+      } else {
+        select.disabled = false;
+        confirmBtn.disabled = false;
+        confirmBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        hint.classList.add('hidden');
+        otherRooms.forEach(rc => {
+          const opt = document.createElement('option');
+          opt.value = rc;
+          opt.textContent = rc;
+          select.appendChild(opt);
+        });
+      }
+
+      document.getElementById('modal-move-student').classList.remove('hidden');
+    }
+
+    function closeMoveStudentModal() {
+      pendingMoveStudent = null;
+      document.getElementById('modal-move-student').classList.add('hidden');
+    }
+
+    async function confirmMoveStudent() {
+      if (!pendingMoveStudent || !sb) return;
+      const targetRoom = document.getElementById('move-room-select').value;
+      if (!targetRoom || targetRoom === pendingMoveStudent.fromRoom) return;
+
+      const { name, nameLower, fromRoom } = pendingMoveStudent;
+      const btn = document.getElementById('btn-confirm-move');
+      btn.disabled = true;
+      btn.textContent = 'Moving...';
+      showDashboardError('');
+
+      try {
+        // 1. Fetch full student record from source room
+        const { data: srcRow, error: fetchErr } = await sb
+          .from('student_scores')
+          .select('*')
+          .eq('room_code', fromRoom)
+          .eq('name_lower', nameLower)
+          .maybeSingle();
+
+        if (fetchErr || !srcRow) {
+          showDashboardError(`Could not find "${name}" in "${fromRoom}".`);
+          btn.disabled = false;
+          btn.textContent = 'Move Student →';
+          return;
+        }
+
+        // 2. Check for name conflict in destination room
+        const { data: existingTarget } = await sb
+          .from('student_scores')
+          .select('name, stars')
+          .eq('room_code', targetRoom)
+          .eq('name_lower', nameLower)
+          .maybeSingle();
+
+        if (existingTarget) {
+          const ok = confirm(`A student named "${existingTarget.name}" already exists in "${targetRoom}" (Lv. ${computeStudentLevel(existingTarget.stars)}). Overwrite their record with "${name}" from "${fromRoom}"?`);
+          if (!ok) {
+            btn.disabled = false;
+            btn.textContent = 'Move Student →';
+            return;
+          }
+        }
+
+        // 3. Upsert full record (including progress JSON) into target room
+        const nextProgress = (srcRow.progress && typeof srcRow.progress === 'object')
+          ? { ...srcRow.progress, roomCode: targetRoom }
+          : { roomCode: targetRoom };
+
+        const { error: upsertErr } = await sb
+          .from('student_scores')
+          .upsert({
+            room_code: targetRoom,
+            name_lower: srcRow.name_lower,
+            name: srcRow.name,
+            wpm: srcRow.wpm,
+            accuracy: srcRow.accuracy,
+            stars: srcRow.stars,
+            mission: srcRow.mission,
+            progress: nextProgress,
+            reset_requested: false,
+            updated_at: srcRow.updated_at || new Date().toISOString()
+          }, { onConflict: 'room_code,name_lower' });
+
+        if (upsertErr) {
+          showDashboardError(`Failed to move "${name}" to "${targetRoom}": ${upsertErr.message}`);
+          btn.disabled = false;
+          btn.textContent = 'Move Student →';
+          return;
+        }
+
+        // 4. Delete old record from source room only after upsert succeeded
+        const { error: delErr } = await sb
+          .from('student_scores')
+          .delete()
+          .eq('room_code', fromRoom)
+          .eq('name_lower', nameLower);
+
+        if (delErr) {
+          showDashboardError(`Copied "${name}" to "${targetRoom}", but could not remove old entry from "${fromRoom}": ${delErr.message}`);
+        } else {
+          setSyncStatus(`Moved "${name}" → ${targetRoom}`);
+        }
+
+        closeMoveStudentModal();
+        fetchScores();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Move Student →';
+      }
     }
 
     async function resetStudent(encodedName, encodedKey) {
