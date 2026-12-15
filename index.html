@@ -610,13 +610,17 @@
         <h2 class="text-2xl font-bold text-indigo-700">Welcome, Adventurer!</h2>
         <div class="w-full flex items-center gap-2 bg-sky-50 border-2 border-sky-200 rounded-2xl px-3 py-2">
           <label for="student-room-select" class="text-xs font-bold uppercase tracking-wide text-sky-800 shrink-0">🏫 Classroom:</label>
-          <select id="student-room-select" class="flex-1 bg-white border-2 border-sky-300 focus:border-indigo-500 focus:outline-none rounded-xl px-2.5 py-1.5 text-sm font-bold text-slate-800 cursor-pointer">
+          <select id="student-room-select" onchange="hideOtherRoomPrompt()" class="flex-1 bg-white border-2 border-sky-300 focus:border-indigo-500 focus:outline-none rounded-xl px-2.5 py-1.5 text-sm font-bold text-slate-800 cursor-pointer">
             <option value="class1">class1</option>
           </select>
         </div>
-        <input type="text" id="student-name-input" required maxlength="24" placeholder="Your First Name..." oninput="document.getElementById('student-name-error').classList.add('hidden')" class="w-full text-center text-xl font-bold border-4 border-sky-300 focus:border-indigo-500 focus:outline-none rounded-2xl py-2.5 px-4 text-slate-800" />
+        <input type="text" id="student-name-input" required maxlength="24" placeholder="Your First Name..." oninput="document.getElementById('student-name-error').classList.add('hidden'); hideOtherRoomPrompt();" class="w-full text-center text-xl font-bold border-4 border-sky-300 focus:border-indigo-500 focus:outline-none rounded-2xl py-2.5 px-4 text-slate-800" />
         <div id="student-name-error" class="hidden w-full bg-rose-50 border-2 border-rose-300 text-rose-700 text-xs sm:text-sm font-bold px-3 py-2 rounded-xl">
           That name is unavailable. Please choose another name.
+        </div>
+        <div id="student-other-room-prompt" class="hidden w-full bg-amber-50 border-2 border-amber-400 rounded-2xl p-3 text-left flex flex-col gap-2">
+          <div id="student-other-room-msg" class="text-xs sm:text-sm font-bold text-amber-900"></div>
+          <div id="student-other-room-buttons" class="flex flex-col gap-1.5"></div>
         </div>
         <div class="w-full bg-amber-50 border-2 border-amber-200 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-amber-900 flex items-center gap-2 text-left">
           <span class="text-2xl">🦊</span>
@@ -992,13 +996,34 @@
       if (prevName) showToastBanner('👋', `Signed out ${prevName}! Your stars are saved.`, 'bg-sky-600');
     }
 
-    async function submitStudentName(e) {
-      e.preventDefault();
+    function hideOtherRoomPrompt() {
+      const box = document.getElementById('student-other-room-prompt');
+      if (box) box.classList.add('hidden');
+    }
+
+    function switchToSuggestedRoom(targetRoom) {
+      const roomSelect = document.getElementById('student-room-select');
+      if (roomSelect) {
+        if (!Array.from(roomSelect.options).some(o => o.value === targetRoom)) {
+          const opt = document.createElement('option');
+          opt.value = targetRoom;
+          opt.textContent = targetRoom;
+          roomSelect.appendChild(opt);
+        }
+        roomSelect.value = targetRoom;
+      }
+      hideOtherRoomPrompt();
+      submitStudentName(null, true);
+    }
+
+    async function submitStudentName(e, bypassOtherRoomCheck = false) {
+      if (e) e.preventDefault();
       const input = document.getElementById('student-name-input');
       const roomSelect = document.getElementById('student-room-select');
       const errEl = document.getElementById('student-name-error');
       const btn = document.getElementById('btn-student-submit');
       if (errEl) errEl.classList.add('hidden');
+      hideOtherRoomPrompt();
       const name = input.value.trim();
       if (!name) return;
 
@@ -1030,8 +1055,37 @@
                 errEl.classList.remove('hidden');
               }
               playSound('error');
-              populateStudentRoomDropdown();
+              if (typeof loadAvailableRooms === 'function') loadAvailableRooms();
               return;
+            }
+            // If name wasn't found in selectedRoom, but DOES exist in another classroom, prompt them to switch!
+            if (!bypassOtherRoomCheck && !data.found && Array.isArray(data.otherRooms) && data.otherRooms.length > 0) {
+              if (btn) { btn.disabled = false; btn.textContent = 'Enter My House! 🏠'; }
+              const promptBox = document.getElementById('student-other-room-prompt');
+              const promptMsg = document.getElementById('student-other-room-msg');
+              const promptBtns = document.getElementById('student-other-room-buttons');
+              if (promptBox && promptMsg && promptBtns) {
+                const roomsList = data.otherRooms.map(r => `"${r}"`).join(', ');
+                promptMsg.textContent = `👋 We found "${name}" in classroom ${roomsList}! Did you pick the wrong room?`;
+                promptBtns.innerHTML = '';
+                data.otherRooms.forEach(rm => {
+                  const swBtn = document.createElement('button');
+                  swBtn.type = 'button';
+                  swBtn.onclick = () => switchToSuggestedRoom(rm);
+                  swBtn.className = 'btn-3d w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm py-2 px-3 rounded-xl cursor-pointer';
+                  swBtn.textContent = `🏫 Switch to "${rm}" & Continue My Progress!`;
+                  promptBtns.appendChild(swBtn);
+                });
+                const newBtn = document.createElement('button');
+                newBtn.type = 'button';
+                newBtn.onclick = () => { hideOtherRoomPrompt(); submitStudentName(null, true); };
+                newBtn.className = 'w-full bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 font-bold text-xs py-1.5 px-3 rounded-xl cursor-pointer';
+                newBtn.textContent = `No, I'm a different student — start new in "${selectedRoom}"`;
+                promptBtns.appendChild(newBtn);
+                promptBox.classList.remove('hidden');
+                playSound('encounter');
+                return;
+              }
             }
             resumeData = data;
           }
