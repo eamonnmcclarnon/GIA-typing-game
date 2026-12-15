@@ -155,6 +155,7 @@ declare
   v_name text := left(trim(coalesce(p_name, '')), 24);
   v_name_lower text := lower(v_name);
   v_row public.student_scores%rowtype;
+  v_other_rooms text[];
 begin
   if v_name_lower = '' then
     return jsonb_build_object('found', false, 'reset', false, 'blocked', false);
@@ -174,7 +175,18 @@ begin
   where room_code = v_room and name_lower = v_name_lower;
 
   if not found then
-    return jsonb_build_object('found', false, 'reset', false, 'blocked', false);
+    select array_agg(room_code order by updated_at desc) into v_other_rooms
+    from public.student_scores
+    where name_lower = v_name_lower
+      and room_code <> v_room
+      and not coalesce(reset_requested, false);
+
+    return jsonb_build_object(
+      'found', false,
+      'reset', false,
+      'blocked', false,
+      'otherRooms', coalesce(to_jsonb(v_other_rooms), '[]'::jsonb)
+    );
   end if;
 
   if coalesce(v_row.reset_requested, false) then

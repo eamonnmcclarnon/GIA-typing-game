@@ -181,6 +181,8 @@ function initThreeEngine() {
           handleHouseSlotClick(closestSlot);
           return;
         }
+        // Clicked elsewhere on the floor to walk -> cancel Decorate Mode cleanly
+        if (typeof cancelDecorateMode === 'function') cancelDecorateMode();
       }
       worldState.moveTarget = { x: hit.x, z: hit.z };
       if (typeof dismissNavHint === 'function') dismissNavHint();

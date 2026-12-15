@@ -8,11 +8,11 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.148.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./supabase-config.js?v=20261214d"></script>
-  <script src="./worlds.js?v=20261214d"></script>
-  <script src="./logo-data.js?v=20261214d"></script>
-  <script src="./display-art-data.js?v=20261214d"></script>
-  <script src="./scene3d.js?v=20261214d"></script>
+  <script src="./supabase-config.js?v=20261215"></script>
+  <script src="./worlds.js?v=20261215"></script>
+  <script src="./logo-data.js?v=20261215"></script>
+  <script src="./display-art-data.js?v=20261215"></script>
+  <script src="./scene3d.js?v=20261215"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -50,7 +50,7 @@
     @keyframes popIn { 0% { transform: scale(0.7); opacity: 0; } 80% { transform: scale(1.05); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
     .pop-in { animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
 
-    .kb-key { border-radius: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 rgba(0,0,0,0.18); transition: all 0.08s ease; border: 2px solid rgba(255,255,255,0.6); position: relative; }
+    .kb-key { border-radius: 7px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 0 rgba(0,0,0,0.18); transition: all 0.08s ease; border: 1.5px solid rgba(255,255,255,0.65); position: relative; }
     .zone-pinky  { background-color: #fbcfe8; color: #831843; }
     .zone-ring   { background-color: #fed7aa; color: #7c2d12; }
     .zone-middle { background-color: #fef08a; color: #713f12; }
@@ -67,123 +67,26 @@
     .shooting-star { position: absolute; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; font-size: 1.75rem; font-weight: 700; color: #1e293b; background: radial-gradient(circle, #fef08a 35%, #f59e0b 100%); border-radius: 50%; border: 4px solid #ffffff; box-shadow: 0 0 24px #fde047; animation: popIn 0.25s ease; }
   </style>
 </head>
-<body class="flex flex-col items-center p-2 sm:p-4">
+<body class="w-screen h-screen overflow-hidden m-0 p-0 bg-slate-900">
 
   <!-- Hidden input for mobile/tablet soft keyboard support -->
   <input type="text" id="mobile-capture-input" class="opacity-0 fixed -top-20 left-0 pointer-events-none" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
 
-  <!-- TOP STATS & NAVIGATION BAR -->
-  <header class="w-full max-w-5xl bg-white/95 backdrop-blur rounded-3xl shadow-lg border-4 border-sky-300 p-2.5 sm:p-3.5 mb-3 flex flex-wrap items-center justify-between gap-2">
-    <div class="flex items-center gap-2.5">
-      <div class="bg-white border-2 border-red-200 rounded-2xl px-2.5 py-1.5 shadow-sm flex items-center justify-center">
-        <img src="./logo.png" alt="GIA Micro Lab Logo" class="h-8 sm:h-9 w-auto object-contain" />
-      </div>
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="text-lg sm:text-2xl font-bold text-sky-700 leading-tight">Super Typer Adventure</h1>
-        </div>
-        <p class="text-[11px] sm:text-xs text-slate-500 font-medium">GIA Micro Lab • Typing Quest</p>
-      </div>
-    </div>
+  <!-- FULL-SCREEN GAME CONTAINER -->
+  <main class="relative w-screen h-screen overflow-hidden">
 
-    <div class="flex flex-wrap items-center gap-2">
-      <button id="btn-student-user" onclick="openStudentSwitchModal()" class="hidden bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-200 px-2.5 py-1.5 rounded-2xl flex items-center gap-1.5 shadow-sm text-xs sm:text-sm font-bold text-indigo-800 cursor-pointer transition-colors" title="Click to switch student, room, or character">
-        <span id="header-student-avatar" class="text-base">🦊</span>
-        <span id="header-student-name">Student</span>
-      </button>
-
-      <div class="bg-violet-100 border-2 border-violet-300 px-2.5 py-1 rounded-2xl flex items-center gap-2 shadow-sm min-w-[118px]" title="Earn XP from every star to level up!">
-        <span class="text-lg">🏆</span>
-        <div class="flex-1">
-          <div class="flex items-center justify-between gap-1.5 leading-none">
-            <span id="stat-level" class="text-xs sm:text-sm font-bold text-violet-900">Lv. 1</span>
-            <span id="stat-xp-text" class="text-[9px] font-bold text-violet-700">0/100 XP</span>
-          </div>
-          <div class="w-full h-2 bg-violet-200 rounded-full overflow-hidden mt-1">
-            <div id="stat-xp-bar" class="h-full bg-gradient-to-r from-violet-500 to-fuchsia-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="bg-emerald-100 border-2 border-emerald-300 px-2.5 py-1 rounded-2xl flex items-center gap-1.5 shadow-sm">
-        <span class="text-lg">⚡</span>
-        <div>
-          <div class="text-[9px] uppercase font-bold text-emerald-700 leading-none">Avg WPM</div>
-          <div id="stat-wpm" class="text-sm sm:text-base font-bold text-emerald-900 leading-tight">0</div>
-        </div>
-      </div>
-
-      <div class="bg-sky-100 border-2 border-sky-300 px-2.5 py-1 rounded-2xl flex items-center gap-1.5 shadow-sm">
-        <span class="text-lg">🎯</span>
-        <div>
-          <div class="text-[9px] uppercase font-bold text-sky-700 leading-none">Accuracy</div>
-          <div id="stat-accuracy" class="text-sm sm:text-base font-bold text-sky-900 leading-tight">100%</div>
-        </div>
-      </div>
-
-      <button id="btn-sound" onclick="toggleSound()" class="btn-3d bg-indigo-500 hover:bg-indigo-600 text-white p-2 rounded-2xl text-lg cursor-pointer" title="Toggle Sound Effects">🔊</button>
-      <button id="btn-go-home" onclick="enterHouse()" class="hidden btn-3d bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-2xl text-xs sm:text-sm font-bold cursor-pointer">🏠 My House</button>
-      <button onclick="openMissionSelect()" class="btn-3d bg-pink-500 hover:bg-pink-600 text-white px-3 py-2 rounded-2xl text-xs sm:text-sm font-bold cursor-pointer">🗺️ Worlds</button>
-      <button id="btn-student-signout" onclick="signOutStudent()" class="hidden btn-3d bg-slate-200 hover:bg-rose-100 text-slate-700 hover:text-rose-700 px-3 py-2 rounded-2xl text-xs sm:text-sm font-bold cursor-pointer transition-colors">🚪 Sign Out</button>
-    </div>
-  </header>
-
-  <!-- MAIN GAME CONTAINER -->
-  <main class="w-full max-w-5xl flex-1 flex flex-col gap-3">
-
-    <!-- VIEW 1: 3D ADVENTURE + TYPING ENCOUNTER SCREEN -->
-    <section id="view-adventure" class="bg-white/95 rounded-3xl shadow-xl border-4 border-indigo-300 p-3 sm:p-4 flex flex-col gap-3">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-100 pb-2">
-        <div class="flex items-center gap-2.5">
-          <span id="mission-icon" class="text-3xl bg-indigo-100 p-1.5 rounded-2xl">🚀</span>
-          <div>
-            <div class="flex items-center gap-2">
-              <span id="mission-badge" class="bg-indigo-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full">World 1 of 9</span>
-              <h2 id="mission-title" class="text-lg sm:text-xl font-bold text-slate-800">Space Adventure</h2>
-            </div>
-            <p id="mission-subtitle" class="text-xs text-slate-500">Explore the world &amp; unlock gates by typing!</p>
-          </div>
-        </div>
-
-        <div id="world-progress-stats" class="flex items-center gap-3">
-          <div class="bg-cyan-50 border-2 border-cyan-200 px-2.5 py-1 rounded-xl flex items-center gap-1 text-xs font-bold text-cyan-800">
-            <span>💎</span>
-            <span id="gem-counter">0 / 3</span>
-          </div>
-          <div class="w-36 sm:w-48">
-            <div class="flex justify-between text-[11px] font-bold text-slate-600 mb-0.5">
-              <span>Gates Cleared</span>
-              <span id="sentence-counter">0 / 6</span>
-            </div>
-            <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden p-0.5">
-              <div id="mission-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
-            </div>
-          </div>
-        </div>
-
-        <div id="house-header-actions" class="hidden flex flex-wrap items-center gap-2">
-          <div class="bg-amber-50 border-2 border-amber-300 px-3 py-1 rounded-xl flex items-center gap-1.5 text-xs font-bold text-amber-900">
-            <span>⭐</span>
-            <span>Spendable: <span id="house-spendable-stars">0</span></span>
-          </div>
-          <button type="button" onclick="openMirrorModal()" class="btn-3d bg-sky-500 hover:bg-sky-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🪞 Mirror</button>
-          <button type="button" onclick="openShopModal()" class="btn-3d bg-rose-500 hover:bg-rose-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🛒 Shop</button>
-          <button type="button" onclick="openFishingModal()" class="btn-3d bg-cyan-600 hover:bg-cyan-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🎣 Fish</button>
-          <button type="button" onclick="openFarmingModal()" class="btn-3d bg-lime-600 hover:bg-lime-700 text-white px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🌱 Farm</button>
-          <button type="button" id="btn-toggle-decorate" onclick="if (typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('decorate'); openDecorateModal();" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer">🔨 Decorate</button>
-        </div>
-      </div>
-
-      <!-- THREE.JS 3D VIEWPORT -->
-      <div class="relative w-full rounded-2xl overflow-hidden border-4 border-slate-800 bg-slate-900 shadow-inner">
-        <div id="adventure-3d-container" class="w-full h-[420px] sm:h-[520px] transition-all duration-200"></div>
+    <!-- VIEW 1: FULL-SCREEN 3D WORLD + FLOATING HUD + FLOATING TYPING PANELS -->
+    <section id="view-adventure" class="relative w-full h-full overflow-hidden">
+      <!-- FULL-SCREEN THREE.JS 3D VIEWPORT -->
+      <div class="absolute inset-0 w-full h-full bg-slate-900">
+        <div id="adventure-3d-container" class="w-full h-full"></div>
         <!-- Floating Navigation Hint (shown only until first movement key or click) -->
-        <div id="floating-nav-hint" class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-20 bg-slate-900/85 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-full border-2 border-amber-300/80 shadow-xl whitespace-nowrap flex items-center gap-2 animate-bounce">
+        <div id="floating-nav-hint" class="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 z-20 bg-slate-900/85 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-full border-2 border-amber-300/80 shadow-xl whitespace-nowrap flex items-center gap-2 animate-bounce">
           <span>🧭</span>
           <span>Move with <strong>Arrow Keys</strong>, <strong>WASD</strong>, or <strong>click the floor</strong>!</span>
         </div>
         <!-- Dramatic Challenger Drop-In Cutscene Banner -->
-        <div id="cutscene-banner" class="hidden pointer-events-none absolute bottom-5 left-1/2 -translate-x-1/2 z-30 bg-gradient-to-r from-indigo-950/95 via-slate-900/95 to-indigo-950/95 text-white px-6 py-3 rounded-2xl border-4 border-amber-400 shadow-2xl flex items-center gap-3.5 pop-in max-w-[92%]">
+        <div id="cutscene-banner" class="hidden pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 z-30 bg-gradient-to-r from-indigo-950/95 via-slate-900/95 to-indigo-950/95 text-white px-6 py-3 rounded-2xl border-4 border-amber-400 shadow-2xl flex items-center gap-3.5 pop-in max-w-[92%]">
           <span id="cutscene-icon" class="text-4xl sm:text-5xl mascot-float">👽</span>
           <div class="text-left">
             <div id="cutscene-title" class="text-base sm:text-xl font-bold text-amber-300 tracking-wide leading-tight">CAPTAIN ZORP HAS ARRIVED!</div>
@@ -191,59 +94,187 @@
           </div>
         </div>
         <!-- Floating Furniture Placement Banner (shown while clicking a spot on the floor) -->
-        <div id="decorate-place-banner" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 z-30 bg-emerald-900/92 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-full border-2 border-emerald-300 shadow-xl flex items-center gap-3 whitespace-nowrap">
+        <div id="decorate-place-banner" class="hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-30 bg-emerald-900/92 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-full border-2 border-emerald-300 shadow-xl flex items-center gap-3 whitespace-nowrap">
           <span id="decorate-place-text">🔨 Click any glowing green spot on the floor!</span>
           <button type="button" onclick="openDecorateModal()" class="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-2.5 py-0.5 rounded-full cursor-pointer">↩ Inventory</button>
         </div>
       </div>
 
-      <!-- PANEL B: TYPING ENCOUNTER PANEL -->
-      <div id="panel-typing" class="hidden flex flex-col gap-2.5 pop-in">
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50 border-2 border-amber-200 rounded-2xl px-3.5 py-1.5">
-          <div class="flex items-center gap-2">
-            <span id="helper-emoji" class="text-xl">🌟</span>
-            <span id="encouragement-text" class="text-xs sm:text-sm font-bold text-amber-900">Type the magic spell to unlock the gate!</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <div class="hidden sm:flex items-center gap-1.5 text-xs font-bold text-slate-500">
-              <span>Speed:</span>
-              <span id="live-sentence-wpm" class="bg-white px-2 py-0.5 rounded-lg border border-slate-200 text-emerald-600">0 WPM</span>
+      <!-- FLOATING TOP HUD BAR -->
+      <div class="fixed top-3 inset-x-3 sm:top-4 sm:inset-x-4 flex flex-wrap items-start justify-between gap-2 z-40 pointer-events-none">
+        <!-- Top-Left: Compact Floating Zone Pill -->
+        <div class="pointer-events-auto bg-white/92 backdrop-blur-md rounded-2xl shadow-xl border-2 border-white/90 px-2.5 py-1.5 flex items-center gap-2 max-w-[65vw] sm:max-w-md">
+          <img src="./logo.png" alt="GIA Micro Lab Logo" class="h-7 w-auto object-contain shrink-0" />
+          <span id="mission-icon" class="text-xl sm:text-2xl bg-indigo-100 p-1 rounded-xl shrink-0">🚀</span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="mission-badge" class="bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0">World 1 of 9</span>
+              <h2 id="mission-title" class="text-sm sm:text-base font-bold text-slate-800 truncate">Space Adventure</h2>
             </div>
-            <button type="button" onclick="stepBackFromEncounter()" class="bg-white hover:bg-slate-100 text-slate-600 text-xs font-bold px-2.5 py-1 rounded-xl border border-slate-300 cursor-pointer">🚶 Explore (Esc)</button>
+            <p id="mission-subtitle" class="hidden sm:block text-[10px] text-slate-500 truncate">Explore the world &amp; unlock gates by typing!</p>
           </div>
         </div>
 
-        <div id="sentence-box" onclick="focusTypingInput()" class="typing-font bg-slate-50 border-4 border-sky-200 hover:border-sky-400 rounded-2xl p-3 sm:p-4 text-xl sm:text-2xl md:text-3xl text-center leading-relaxed tracking-wide shadow-inner cursor-text min-h-[76px] flex flex-wrap items-center justify-center transition-colors"></div>
+        <!-- Top-Right: Floating Zone Progress / Home Menu / Main Menu -->
+        <div class="pointer-events-auto flex items-center gap-2 shrink-0">
+          <!-- World Progress (only shown in Adventure Worlds) -->
+          <div id="world-progress-stats" class="bg-white/92 backdrop-blur-md rounded-2xl shadow-xl border-2 border-white/90 px-3 py-1.5 flex items-center gap-2.5">
+            <div class="bg-cyan-50 border border-cyan-200 px-2 py-0.5 rounded-xl flex items-center gap-1 text-xs font-bold text-cyan-800">
+              <span>💎</span>
+              <span id="gem-counter">0 / 3</span>
+            </div>
+            <div class="w-24 sm:w-36">
+              <div class="flex justify-between text-[10px] font-bold text-slate-600 mb-0.5">
+                <span>Gates</span>
+                <span id="sentence-counter">0 / 6</span>
+              </div>
+              <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                <div id="mission-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
 
-        <div class="flex flex-wrap items-center justify-center gap-2.5 text-xs sm:text-sm font-bold">
-          <div class="bg-slate-100 px-3 py-1 rounded-full flex items-center gap-2 text-slate-700">
-            <span>Next Key:</span>
-            <span id="next-key-badge" class="bg-amber-400 text-slate-900 px-2.5 py-0.5 rounded-lg text-sm shadow-sm">A</span>
-          </div>
-          <div id="shift-hint-badge" class="hidden bg-rose-100 border-2 border-rose-300 text-rose-700 px-3 py-1 rounded-full animate-bounce">
-            ⬆️ Hold <strong>SHIFT</strong> + key!
-          </div>
-          <div class="bg-purple-100 text-purple-800 px-3 py-1 rounded-full flex items-center gap-1.5">
-            <span>✋ Finger:</span>
-            <span id="finger-hint-text">Left Pinky</span>
-          </div>
-        </div>
+          <!-- Home Condensed Controls (only shown at House) -->
+          <div id="house-header-actions" class="hidden relative flex items-center gap-2">
+            <div class="bg-amber-50/95 backdrop-blur-md border-2 border-amber-300 px-3 py-1.5 rounded-2xl shadow-xl flex items-center gap-1 text-xs sm:text-sm font-bold text-amber-900">
+              <span>⭐</span>
+              <span id="house-spendable-stars">0</span>
+            </div>
+            <button type="button" id="btn-home-menu" onclick="toggleHomeMenu(event)" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold cursor-pointer shadow-xl flex items-center gap-1.5">
+              <span>🏡</span>
+              <span>Home</span>
+              <span class="text-[10px]">▾</span>
+            </button>
 
-        <div class="bg-slate-200/80 p-2 sm:p-2.5 rounded-2xl border-2 border-slate-300 shadow-inner">
-          <div id="visual-keyboard" class="flex flex-col gap-1 max-w-3xl mx-auto"></div>
-          <div class="flex flex-wrap justify-center gap-2 sm:gap-4 mt-1.5 text-[10px] sm:text-xs font-bold text-slate-600">
-            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block zone-pinky"></i> Pinky</span>
-            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block zone-ring"></i> Ring</span>
-            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block zone-middle"></i> Middle</span>
-            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block zone-indexL"></i> Left Index</span>
-            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block zone-indexR"></i> Right Index</span>
-            <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full inline-block zone-thumb"></i> Thumbs</span>
+            <!-- Pop-out Home Menu -->
+            <div id="home-menu-popover" class="hidden absolute right-0 top-full mt-2 w-56 bg-white/98 backdrop-blur-md rounded-3xl border-4 border-emerald-400 shadow-2xl p-2.5 flex flex-col gap-1.5 z-50 pop-in">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 px-2 pt-0.5">🏡 House Activities</div>
+              <button type="button" onclick="closeAllPopoutMenus(); openMirrorModal();" class="w-full text-left bg-sky-50 hover:bg-sky-100 text-sky-900 font-bold text-sm px-3 py-2 rounded-2xl flex items-center gap-2.5 cursor-pointer transition-colors">
+                <span class="text-lg">🪞</span><span>Magic Mirror</span>
+              </button>
+              <button type="button" onclick="closeAllPopoutMenus(); openShopModal();" class="w-full text-left bg-rose-50 hover:bg-rose-100 text-rose-900 font-bold text-sm px-3 py-2 rounded-2xl flex items-center gap-2.5 cursor-pointer transition-colors">
+                <span class="text-lg">🛒</span><span>Market Shop</span>
+              </button>
+              <button type="button" onclick="closeAllPopoutMenus(); openFishingModal();" class="w-full text-left bg-cyan-50 hover:bg-cyan-100 text-cyan-900 font-bold text-sm px-3 py-2 rounded-2xl flex items-center gap-2.5 cursor-pointer transition-colors">
+                <span class="text-lg">🎣</span><span>Fishing Pond</span>
+              </button>
+              <button type="button" onclick="closeAllPopoutMenus(); openFarmingModal();" class="w-full text-left bg-lime-50 hover:bg-lime-100 text-lime-900 font-bold text-sm px-3 py-2 rounded-2xl flex items-center gap-2.5 cursor-pointer transition-colors">
+                <span class="text-lg">🌱</span><span>Mystery Farm</span>
+              </button>
+              <button type="button" id="btn-toggle-decorate" onclick="closeAllPopoutMenus(); if (typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('decorate'); openDecorateModal();" class="w-full text-left bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold text-sm px-3 py-2 rounded-2xl flex items-center gap-2.5 cursor-pointer transition-colors">
+                <span class="text-lg">🔨</span><span>Decorate House</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Pop-out Main Menu Button (always visible) -->
+          <div class="relative">
+            <button type="button" id="btn-main-menu" onclick="toggleMainMenu(event)" class="btn-3d bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-bold cursor-pointer shadow-xl flex items-center gap-1.5" title="Open Main Menu">
+              <span>☰</span>
+              <span>Menu</span>
+            </button>
+
+            <!-- Pop-out Main Menu Panel -->
+            <div id="main-menu-popover" class="hidden absolute right-0 top-full mt-2 w-72 bg-white/98 backdrop-blur-md rounded-3xl border-4 border-sky-400 shadow-2xl p-3.5 flex flex-col gap-3 z-50 pop-in">
+              <!-- Student Profile Card -->
+              <button id="btn-student-user" type="button" onclick="closeAllPopoutMenus(); openStudentSwitchModal();" class="hidden w-full bg-indigo-50 hover:bg-indigo-100 border-2 border-indigo-200 px-3 py-2 rounded-2xl flex items-center justify-between gap-2 text-sm font-bold text-indigo-900 cursor-pointer transition-colors" title="Click to switch student or classroom">
+                <span class="flex items-center gap-2 min-w-0">
+                  <span id="header-student-avatar" class="text-xl">🦊</span>
+                  <span id="header-student-name" class="truncate">Student</span>
+                </span>
+                <span class="text-[10px] bg-white px-2 py-0.5 rounded-full text-indigo-600 border border-indigo-200 shrink-0">Switch</span>
+              </button>
+
+              <!-- Stats Summary: Level/XP, Avg WPM, Accuracy -->
+              <div class="flex flex-col gap-2">
+                <div class="bg-violet-50 border-2 border-violet-200 px-3 py-2 rounded-2xl flex items-center gap-2.5" title="Earn XP from every star to level up!">
+                  <span class="text-2xl">🏆</span>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between gap-1.5 leading-none">
+                      <span id="stat-level" class="text-sm font-bold text-violet-900">Lv. 1</span>
+                      <span id="stat-xp-text" class="text-[10px] font-bold text-violet-700">0/100 XP</span>
+                    </div>
+                    <div class="w-full h-2.5 bg-violet-200 rounded-full overflow-hidden mt-1.5">
+                      <div id="stat-xp-bar" class="h-full bg-gradient-to-r from-violet-500 to-fuchsia-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="bg-emerald-50 border-2 border-emerald-200 px-2.5 py-1.5 rounded-2xl flex items-center gap-2">
+                    <span class="text-lg">⚡</span>
+                    <div>
+                      <div class="text-[9px] uppercase font-bold text-emerald-700 leading-none">Avg WPM</div>
+                      <div id="stat-wpm" class="text-base font-bold text-emerald-900 leading-tight">0</div>
+                    </div>
+                  </div>
+                  <div class="bg-sky-50 border-2 border-sky-200 px-2.5 py-1.5 rounded-2xl flex items-center gap-2">
+                    <span class="text-lg">🎯</span>
+                    <div>
+                      <div class="text-[9px] uppercase font-bold text-sky-700 leading-none">Accuracy</div>
+                      <div id="stat-accuracy" class="text-base font-bold text-sky-900 leading-tight">100%</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Navigation & Controls -->
+              <div class="flex flex-col gap-1.5 pt-2 border-t-2 border-slate-100">
+                <button id="btn-go-home" type="button" onclick="closeAllPopoutMenus(); enterHouse();" class="hidden btn-3d w-full bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 rounded-2xl text-sm font-bold cursor-pointer">🏠 My House</button>
+                <button type="button" onclick="closeAllPopoutMenus(); openMissionSelect();" class="btn-3d w-full bg-pink-500 hover:bg-pink-600 text-white px-3 py-2 rounded-2xl text-sm font-bold cursor-pointer">🗺️ Worlds</button>
+                <button id="btn-sound" type="button" onclick="toggleSound()" class="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border-2 border-indigo-200 px-3 py-2 rounded-2xl text-sm font-bold cursor-pointer transition-colors">🔊 Sound: On</button>
+                <button type="button" onclick="closeAllPopoutMenus(); toggleBrowserFullscreen();" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-2xl text-sm font-bold cursor-pointer transition-colors">⛶ Full Screen</button>
+                <button id="btn-student-signout" type="button" onclick="closeAllPopoutMenus(); signOutStudent();" class="hidden w-full bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 px-3 py-2 rounded-2xl text-sm font-bold cursor-pointer transition-colors">🚪 Sign Out</button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
-      <!-- PANEL C: FRIENDLY WORLD CHALLENGER PANEL (Docked directly below 3D viewport) -->
-      <div id="panel-challenger" class="hidden flex flex-col gap-2.5 bg-gradient-to-b from-amber-50/90 to-white border-4 border-amber-400 rounded-2xl p-3.5 sm:p-4 pop-in">
+      <!-- PANEL B: FLOATING COMPACT BOTTOM TYPING ENCOUNTER PANEL -->
+      <div id="panel-typing" class="hidden fixed inset-x-0 bottom-3 z-30 flex justify-center px-3 pointer-events-none">
+        <div class="pointer-events-auto w-full max-w-2xl bg-white/95 backdrop-blur-md border-4 border-sky-400 rounded-3xl shadow-2xl p-2.5 flex flex-col gap-1.5 pop-in">
+          <!-- Hidden compatibility hooks for helper/WPM updates -->
+          <span id="helper-emoji" class="hidden">🌟</span>
+          <span id="encouragement-text" class="hidden"></span>
+          <span id="live-sentence-wpm" class="hidden">0 WPM</span>
+
+          <div id="sentence-box" onclick="focusTypingInput()" class="typing-font bg-slate-50 border-2 border-sky-200 hover:border-sky-400 rounded-2xl px-3 py-2 text-lg sm:text-xl text-center leading-snug tracking-wide shadow-inner cursor-text min-h-[48px] flex flex-wrap items-center justify-center transition-colors"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-bold px-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <div class="bg-slate-100 px-2.5 py-0.5 rounded-full flex items-center gap-1.5 text-slate-700">
+                <span>Next:</span>
+                <span id="next-key-badge" class="bg-amber-400 text-slate-900 px-2 py-0.5 rounded-md text-xs shadow-sm">A</span>
+              </div>
+              <div id="shift-hint-badge" class="hidden bg-rose-100 border border-rose-300 text-rose-700 px-2.5 py-0.5 rounded-full animate-bounce">
+                ⬆️ Hold <strong>SHIFT</strong>
+              </div>
+              <div class="bg-purple-100 text-purple-800 px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                <span>✋</span>
+                <span id="finger-hint-text">Left Pinky</span>
+              </div>
+            </div>
+            <button type="button" onclick="stepBackFromEncounter()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-bold px-2.5 py-0.5 rounded-xl border border-slate-300 cursor-pointer">🚶 Esc</button>
+          </div>
+
+          <div class="bg-slate-200/80 p-1.5 rounded-2xl border border-slate-300 shadow-inner">
+            <div id="visual-keyboard" class="flex flex-col gap-0.5 sm:gap-1 max-w-xl mx-auto"></div>
+            <div class="flex flex-wrap justify-center gap-2 sm:gap-3 mt-1 text-[9px] sm:text-[10px] font-bold text-slate-600">
+              <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block zone-pinky"></i> Pinky</span>
+              <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block zone-ring"></i> Ring</span>
+              <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block zone-middle"></i> Middle</span>
+              <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block zone-indexL"></i> L.Index</span>
+              <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block zone-indexR"></i> R.Index</span>
+              <span class="flex items-center gap-1"><i class="w-2 h-2 rounded-full inline-block zone-thumb"></i> Thumbs</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL C: FLOATING BOTTOM FRIENDLY WORLD CHALLENGER PANEL -->
+      <div id="panel-challenger" class="hidden fixed inset-x-0 bottom-3 z-30 flex justify-center px-3 pointer-events-none">
+        <div class="pointer-events-auto w-full max-w-3xl flex flex-col gap-2.5 bg-gradient-to-b from-amber-50/95 to-white/95 backdrop-blur-md border-4 border-amber-400 rounded-3xl shadow-2xl p-3.5 sm:p-4 pop-in">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2.5">
             <span id="challenger-avatar" class="text-3xl bg-white p-1.5 rounded-2xl border-2 border-amber-200 shadow-sm">👽</span>
@@ -284,6 +315,7 @@
           <button id="btn-challenger-home" onclick="closeChallengerToHouse()" class="hidden btn-3d bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 px-4 rounded-2xl text-sm cursor-pointer">
             🏠 Admire Trophy at Home
           </button>
+        </div>
         </div>
       </div>
     </section>
@@ -1320,10 +1352,66 @@
       } catch (e) {}
     }
 
+    function closeAllPopoutMenus() {
+      const m = document.getElementById('main-menu-popover');
+      const h = document.getElementById('home-menu-popover');
+      if (m) m.classList.add('hidden');
+      if (h) h.classList.add('hidden');
+    }
+
+    function toggleMainMenu(e) {
+      if (e) e.stopPropagation();
+      const m = document.getElementById('main-menu-popover');
+      const h = document.getElementById('home-menu-popover');
+      if (h) h.classList.add('hidden');
+      if (m) {
+        const opening = m.classList.contains('hidden');
+        m.classList.toggle('hidden');
+        if (opening) {
+          clearMovementKeys();
+          updateStatsDisplay();
+          playSound('click');
+        }
+      }
+    }
+
+    function toggleHomeMenu(e) {
+      if (e) e.stopPropagation();
+      const m = document.getElementById('main-menu-popover');
+      const h = document.getElementById('home-menu-popover');
+      if (m) m.classList.add('hidden');
+      if (h) {
+        const opening = h.classList.contains('hidden');
+        h.classList.toggle('hidden');
+        if (opening) {
+          clearMovementKeys();
+          playSound('click');
+        }
+      }
+    }
+
+    document.addEventListener('click', (e) => {
+      const m = document.getElementById('main-menu-popover');
+      const h = document.getElementById('home-menu-popover');
+      if (m && !m.classList.contains('hidden') && !m.contains(e.target) && !e.target.closest('#btn-main-menu')) {
+        m.classList.add('hidden');
+      }
+      if (h && !h.classList.contains('hidden') && !h.contains(e.target) && !e.target.closest('#btn-home-menu')) {
+        h.classList.add('hidden');
+      }
+    });
+
+    function toggleBrowserFullscreen() {
+      try {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+      } catch (e) {}
+    }
+
     function toggleSound() {
       gameState.soundEnabled = !gameState.soundEnabled;
       const btn = document.getElementById('btn-sound');
-      btn.textContent = gameState.soundEnabled ? '🔊' : '🔇';
+      btn.textContent = gameState.soundEnabled ? '🔊 Sound: On' : '🔇 Sound: Off';
       btn.blur(); saveProgress();
       if (gameState.soundEnabled) playSound('click');
     }
@@ -1335,12 +1423,6 @@
       const isChallenger = mode === 'challenger';
       document.getElementById('panel-typing').classList.toggle('hidden', !isTyping);
       document.getElementById('panel-challenger').classList.toggle('hidden', !isChallenger);
-      const viewport = document.getElementById('adventure-3d-container');
-      if (viewport) {
-        viewport.className = (isTyping || isChallenger)
-          ? 'w-full h-[240px] sm:h-[280px] transition-all duration-200'
-          : 'w-full h-[420px] sm:h-[520px] transition-all duration-200';
-      }
       const navHint = document.getElementById('floating-nav-hint');
       if (navHint) navHint.classList.toggle('hidden', hasMovedOnce || isTyping || isChallenger);
       updateExploreBanner();
@@ -1401,10 +1483,13 @@
       kb.innerHTML = '';
       KEYBOARD_ROWS.forEach(row => {
         const rDiv = document.createElement('div');
-        rDiv.className = 'flex justify-center gap-1 sm:gap-1.5';
+        rDiv.className = 'flex justify-center gap-0.5 sm:gap-1';
         row.forEach(item => {
           const el = document.createElement('div');
-          el.className = `kb-key h-8 sm:h-10 ${item.wide || 'w-7 sm:w-10 md:w-11 text-xs sm:text-base'} ${item.zone}`;
+          const sizeCls = item.key === ' '
+            ? 'w-36 sm:w-48 text-[10px]'
+            : (item.wide ? 'w-11 sm:w-14 text-[10px]' : 'w-6 sm:w-8 text-[11px] sm:text-xs');
+          el.className = `kb-key h-6 sm:h-7 ${sizeCls} ${item.zone}`;
           el.dataset.key = item.key;
           el.textContent = item.label || item.key;
           rDiv.appendChild(el);
@@ -1481,7 +1566,7 @@
       document.getElementById('stat-wpm').textContent = avgWpm;
       const acc = gameState.totalKeystrokes > 0 ? Math.round((gameState.correctKeystrokes / gameState.totalKeystrokes) * 100) : 100;
       document.getElementById('stat-accuracy').textContent = `${acc}%`;
-      document.getElementById('btn-sound').textContent = gameState.soundEnabled ? '🔊' : '🔇';
+      document.getElementById('btn-sound').textContent = gameState.soundEnabled ? '🔊 Sound: On' : '🔇 Sound: Off';
       const userBtn = document.getElementById('btn-student-user');
       const signOutBtn = document.getElementById('btn-student-signout');
       if (gameState.studentName) {
@@ -2106,6 +2191,15 @@
       renderDecorateTray();
       document.getElementById('modal-decorate').classList.remove('hidden');
       playSound('click');
+    }
+
+    function cancelDecorateMode() {
+      if (!decorateMode) return;
+      decorateMode = false;
+      const pb = document.getElementById('decorate-place-banner');
+      if (pb) pb.classList.add('hidden');
+      const dm = document.getElementById('modal-decorate');
+      if (dm) dm.classList.add('hidden');
     }
 
     function closeDecorateModal() {
@@ -3637,11 +3731,20 @@
           return;
         }
         const dir = mapExploreKey(e);
-        if (dir) { e.preventDefault(); dismissNavHint(); keysHeld[dir] = true; worldState.moveTarget = null; return; }
+        if (dir) { e.preventDefault(); if (decorateMode) cancelDecorateMode(); dismissNavHint(); keysHeld[dir] = true; worldState.moveTarget = null; return; }
+      }
+      if (e.key === 'Escape') {
+        const mPop = document.getElementById('main-menu-popover');
+        const hPop = document.getElementById('home-menu-popover');
+        if ((mPop && !mPop.classList.contains('hidden')) || (hPop && !hPop.classList.contains('hidden'))) {
+          e.preventDefault(); closeAllPopoutMenus(); return;
+        }
       }
       if (activeMode === 'typing' && e.key === 'Escape') { e.preventDefault(); stepBackFromEncounter(); return; }
       if (e.key === 'Escape' && decorateMode) { e.preventDefault(); openDecorateModal(); return; }
       if (e.key === 'Escape' && !document.getElementById('modal-decorate').classList.contains('hidden')) { e.preventDefault(); closeDecorateModal(); return; }
+      if (e.key === 'Escape' && !document.getElementById('modal-shop').classList.contains('hidden')) { e.preventDefault(); closeShopModal(); return; }
+      if (e.key === 'Escape' && !document.getElementById('modal-mirror').classList.contains('hidden')) { e.preventDefault(); closeMirrorModal(); return; }
       if (e.key === 'Escape' && !document.getElementById('modal-fish-lightbox').classList.contains('hidden')) { e.preventDefault(); closeFishLightbox(); return; }
       if (activeMode === 'fishing' && e.key === 'Escape' && fishingState.phase !== 'reeling') { e.preventDefault(); closeFishingModal(); return; }
       if (activeMode === 'farming' && e.key === 'Escape') { e.preventDefault(); if (farmingState.phase === 'typing') cancelFarmingAction(); else closeFarmingModal(); return; }
