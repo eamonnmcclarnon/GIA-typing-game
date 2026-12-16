@@ -8,11 +8,11 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.148.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./supabase-config.js?v=20261216c"></script>
-  <script src="./worlds.js?v=20261216c"></script>
-  <script src="./logo-data.js?v=20261216c"></script>
-  <script src="./display-art-data.js?v=20261216c"></script>
-  <script src="./scene3d.js?v=20261216c"></script>
+  <script src="./supabase-config.js?v=20261216f"></script>
+  <script src="./worlds.js?v=20261216f"></script>
+  <script src="./logo-data.js?v=20261216f"></script>
+  <script src="./display-art-data.js?v=20261216f"></script>
+  <script src="./scene3d.js?v=20261216f"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -463,7 +463,7 @@
             <div class="bg-cyan-50 border-2 border-cyan-300 px-3 py-1 rounded-2xl text-xs sm:text-sm font-bold text-cyan-900">
               🎣 <span id="fishing-casts-left">10 / 10</span> Left Today
             </div>
-            <button onclick="closeFishingModal()" class="bg-slate-100 hover:bg-slate-200 w-9 h-9 rounded-full font-bold text-slate-600 cursor-pointer">✕</button>
+            <button onclick="closeFishBookModal()" class="bg-slate-100 hover:bg-slate-200 w-9 h-9 rounded-full font-bold text-slate-600 cursor-pointer">✕</button>
           </div>
         </div>
 
@@ -512,9 +512,57 @@
         <div id="fish-panel-book" class="hidden flex flex-col gap-3">
           <div id="fish-book-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
           <div class="flex justify-end pt-1">
-            <button onclick="setFishingTab('play')" class="btn-3d bg-cyan-500 text-white font-bold px-5 py-2 rounded-2xl text-sm cursor-pointer">🎣 Back to Pond</button>
+            <button onclick="closeFishBookModal()" class="btn-3d bg-cyan-500 text-white font-bold px-5 py-2 rounded-2xl text-sm cursor-pointer">🎣 Back to Pond</button>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- FLOATING CATCH REVEAL CARD (appears above the live Fishing HUD when catching a fish!) -->
+    <div id="fish-live-reveal" class="hidden fixed inset-x-0 bottom-24 sm:bottom-24 z-40 flex justify-center px-4 pointer-events-none">
+      <div id="fish-live-reveal-card" class="pointer-events-auto relative rounded-3xl bg-gradient-to-r from-sky-100 via-cyan-50 to-amber-50 border-4 border-cyan-400 max-w-xl w-full p-3.5 sm:p-4 flex items-center gap-3.5 pop-in shadow-2xl">
+        <button type="button" onclick="hideFishLiveReveal()" class="absolute top-2 right-2 bg-white/90 hover:bg-slate-200 w-7 h-7 rounded-full font-bold text-slate-600 text-xs shadow cursor-pointer">✕</button>
+        <div id="fish-live-reveal-icon" class="shrink-0 text-4xl">🐟</div>
+        <div class="flex-1 min-w-0 pr-5">
+          <div id="fish-live-reveal-title" class="text-sm sm:text-base font-bold text-slate-800 leading-snug">Caught a Fish!</div>
+          <div id="fish-live-reveal-sub" class="text-xs text-slate-600 mt-0.5 leading-snug">Added to your Fish Book!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLOATING LIVE FISHING HUD BAR (click swimming fish shadows directly in the pond!) -->
+    <div id="fish-live-bar" class="hidden fixed inset-x-0 bottom-3 sm:bottom-4 z-40 flex justify-center px-3 pointer-events-none">
+      <div class="pointer-events-auto bg-white/92 backdrop-blur-md border-4 border-cyan-400 rounded-3xl shadow-2xl px-4 py-2.5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 max-w-4xl pop-in">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 text-center sm:text-left">
+          <span class="text-sm font-bold text-cyan-800">🎣 Click any fish shadow in the pond to cast!</span>
+          <span class="text-[11px] font-bold text-slate-500">Calm typing • No timer</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-1.5">
+          <span class="bg-cyan-100 border border-cyan-300 text-cyan-900 font-bold text-xs px-2.5 py-1 rounded-full">
+            🎣 <span id="fish-live-casts-left">10 / 10</span> Left
+          </span>
+          <span id="fish-live-odds" class="bg-amber-50 border border-amber-200 text-amber-800 font-bold text-xs px-2.5 py-1 rounded-full">
+            ✨ Rare: 8% • 👑 2.5%
+          </span>
+          <button type="button" onclick="openFishBookFromPond()" class="btn-3d bg-cyan-500 hover:bg-cyan-600 text-white font-bold text-xs px-3 py-1.5 rounded-xl cursor-pointer">
+            📖 Fish Book (<span id="fish-live-book-count">0 / 26</span>)
+          </button>
+          <button type="button" onclick="closeFishingModal()" class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs px-3 py-1.5 rounded-xl cursor-pointer">
+            ✕ Done
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPACT BOTTOM FISHING TYPING MODAL (keeps the Pond & bobber clearly visible above!) -->
+    <div id="modal-fishing-typing" class="hidden fixed inset-x-0 bottom-3 sm:bottom-5 z-50 flex justify-center px-4 pointer-events-none">
+      <div class="pointer-events-auto flex flex-col gap-2 bg-sky-50/95 backdrop-blur-sm border-4 border-cyan-500 rounded-3xl max-w-2xl w-full p-4 shadow-2xl pop-in">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+          <span id="fishing-live-rarity-pill" class="px-3 py-1 rounded-full bg-cyan-600 text-white">🐟 Fish on the line!</span>
+          <span id="fishing-live-mistakes-left" class="text-rose-600">❤️❤️❤️❤️❤️ 5 mistakes left</span>
+        </div>
+        <div id="fishing-live-prompt-box" onclick="focusTypingInput()" class="typing-font bg-white border-2 border-cyan-300 rounded-2xl p-3 text-2xl sm:text-3xl text-center leading-relaxed tracking-wide shadow-inner cursor-text min-h-[64px] flex flex-wrap items-center justify-center"></div>
+        <div id="fishing-live-feedback" class="text-center text-xs font-bold text-cyan-800">Type calmly to reel it in!</div>
       </div>
     </div>
 
@@ -1041,6 +1089,10 @@
       document.getElementById('modal-mirror').classList.add('hidden');
       document.getElementById('modal-shop').classList.add('hidden');
       document.getElementById('modal-fishing').classList.add('hidden');
+      document.getElementById('modal-fishing-typing').classList.add('hidden');
+      document.getElementById('fish-live-bar').classList.add('hidden');
+      document.getElementById('fish-live-reveal').classList.add('hidden');
+      if (typeof setPondFishingHook === 'function') setPondFishingHook(-1, false);
       document.getElementById('modal-fish-lightbox').classList.add('hidden');
       document.getElementById('modal-farming').classList.add('hidden');
       document.getElementById('modal-farming-typing').classList.add('hidden');
@@ -2206,6 +2258,10 @@
       document.getElementById('modal-mirror').classList.add('hidden');
       document.getElementById('modal-shop').classList.add('hidden');
       document.getElementById('modal-fishing').classList.add('hidden');
+      document.getElementById('modal-fishing-typing').classList.add('hidden');
+      document.getElementById('fish-live-bar').classList.add('hidden');
+      document.getElementById('fish-live-reveal').classList.add('hidden');
+      if (typeof setPondFishingHook === 'function') setPondFishingHook(-1, false);
       document.getElementById('modal-farming').classList.add('hidden');
       document.getElementById('modal-farming-typing').classList.add('hidden');
       document.getElementById('farm-live-bar').classList.add('hidden');
@@ -2780,14 +2836,16 @@
     // PEACEFUL ADAPTIVE FISHING MINIGAME (WEAK-KEY TARGETING + FISH BOOK)
     // ========================================================================
     let fishingState = {
-      phase: 'idle', // 'idle' | 'reeling' | 'result'
+      phase: 'idle', // 'idle' | 'reeling' | 'book'
       fish: null,
+      shadowIdx: -1,
       prompt: '',
       charIndex: 0,
       mistakes: 0,
       maxMistakes: 5,
       usedWords: [],
-      tab: 'play'
+      tab: 'play',
+      returnToLiveFish: false
     };
 
     function getTodayDateKey() {
@@ -2876,31 +2934,75 @@
       return pool[Math.floor(Math.random() * pool.length)] || FISH_CATALOG[0];
     }
 
+    function hideFishLiveReveal() {
+      const el = document.getElementById('fish-live-reveal');
+      if (el) el.classList.add('hidden');
+    }
+
     function openFishingModal(openBookFirst = false) {
       clearMovementKeys();
       if (!openBookFirst && typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('pond');
       ensureFishingDaily();
       activeMode = 'fishing';
-      fishingState.phase = 'idle';
       fishingState.fish = null;
+      fishingState.shadowIdx = -1;
       fishingState.prompt = '';
       fishingState.charIndex = 0;
-      setFishingTab(openBookFirst ? 'book' : 'play');
+      fishingState.returnToLiveFish = false;
+      document.getElementById('modal-fishing-typing').classList.add('hidden');
+      hideFishLiveReveal();
+      if (typeof setPondFishingHook === 'function') setPondFishingHook(-1, false);
       updateFishingHeaderUI();
-      document.getElementById('fishing-typing-area').classList.add('hidden');
-      document.getElementById('fishing-scene-icon').textContent = '🎣';
-      const left = getFishingCastsLeft();
-      document.getElementById('fishing-status-title').textContent = left > 0 ? 'Ready to cast your line?' : 'All 10 casts used today!';
-      document.getElementById('fishing-status-sub').textContent = left > 0
-        ? 'No timer! Type calmly & accurately to boost your Rare Fish chance.'
-        : 'Great fishing today! Check your Fish Book or come back tomorrow for 10 fresh casts.';
+
+      if (openBookFirst) {
+        // Opened from Fish Tank Display Stand -> show Fish Book modal directly
+        fishingState.phase = 'book';
+        document.getElementById('fish-live-bar').classList.add('hidden');
+        setFishingTab('book');
+        document.getElementById('modal-fishing').classList.remove('hidden');
+      } else {
+        // Direct live fishing on the garden pond!
+        fishingState.phase = 'idle';
+        document.getElementById('modal-fishing').classList.add('hidden');
+        document.getElementById('fish-live-bar').classList.remove('hidden');
+      }
+      playSound('click');
+    }
+
+    function openFishBookFromPond() {
+      if (fishingState.phase === 'reeling') return;
+      fishingState.phase = 'book';
+      fishingState.returnToLiveFish = true;
+      document.getElementById('fish-live-bar').classList.add('hidden');
+      hideFishLiveReveal();
+      updateFishingHeaderUI();
+      setFishingTab('book');
       document.getElementById('modal-fishing').classList.remove('hidden');
       playSound('click');
     }
 
+    function closeFishBookModal() {
+      if (fishingState.phase === 'book' && fishingState.returnToLiveFish) {
+        document.getElementById('modal-fishing').classList.add('hidden');
+        fishingState.phase = 'idle';
+        fishingState.returnToLiveFish = false;
+        updateFishingHeaderUI();
+        document.getElementById('fish-live-bar').classList.remove('hidden');
+        playSound('click');
+        return;
+      }
+      closeFishingModal();
+    }
+
     function closeFishingModal() {
       document.getElementById('modal-fishing').classList.add('hidden');
+      document.getElementById('modal-fishing-typing').classList.add('hidden');
+      document.getElementById('fish-live-bar').classList.add('hidden');
+      hideFishLiveReveal();
+      if (typeof setPondFishingHook === 'function') setPondFishingHook(-1, false);
       fishingState.phase = 'idle';
+      fishingState.shadowIdx = -1;
+      fishingState.returnToLiveFish = false;
       exploreCooldownUntil = Date.now() + 700;
       activeMode = 'explore';
     }
@@ -2924,10 +3026,14 @@
       const left = getFishingCastsLeft();
       const castsEl = document.getElementById('fishing-casts-left');
       if (castsEl) castsEl.textContent = `${left} / ${FISHING_MAX_DAILY_CASTS}`;
+      const liveCastsEl = document.getElementById('fish-live-casts-left');
+      if (liveCastsEl) liveCastsEl.textContent = `${left} / ${FISHING_MAX_DAILY_CASTS}`;
 
       const discovered = Object.keys(gameState.caughtFish || {}).filter(id => (gameState.caughtFish[id]?.count || 0) > 0).length;
       const bookCountEl = document.getElementById('fish-book-count');
       if (bookCountEl) bookCountEl.textContent = `${discovered} / ${FISH_CATALOG.length}`;
+      const liveBookEl = document.getElementById('fish-live-book-count');
+      if (liveBookEl) liveBookEl.textContent = `${discovered} / ${FISH_CATALOG.length}`;
 
       const weakKeys = getTopWeakKeys(4);
       const weakEl = document.getElementById('fishing-weak-keys-badge');
@@ -2944,30 +3050,20 @@
           ? `✨ Streak (${streak}) • Rare: ${rarePct}% • 👑 Legendary: ${legendaryPct}%`
           : `✨ Rare: ${rarePct}% • 👑 Legendary: ${legendaryPct}%`;
       }
-
-      const castBtn = document.getElementById('btn-fishing-cast');
-      if (castBtn) {
-        if (fishingState.phase === 'reeling') {
-          castBtn.disabled = true;
-          castBtn.textContent = '🐟 Reeling in... Type the words above!';
-          castBtn.className = 'btn-3d flex-1 bg-slate-200 text-slate-500 font-bold py-3 px-5 rounded-2xl text-base cursor-not-allowed';
-        } else if (left <= 0) {
-          castBtn.disabled = true;
-          castBtn.textContent = '🌙 Out of Casts for Today (10/10)';
-          castBtn.className = 'btn-3d flex-1 bg-slate-200 text-slate-400 font-bold py-3 px-5 rounded-2xl text-base cursor-not-allowed';
-        } else {
-          castBtn.disabled = false;
-          castBtn.textContent = `🎣 Cast Line! (${left} left)`;
-          castBtn.className = 'btn-3d flex-1 bg-gradient-to-r from-cyan-500 to-sky-600 hover:from-cyan-600 hover:to-sky-700 text-white font-bold py-3 px-5 rounded-2xl text-base cursor-pointer';
-        }
+      const liveOddsEl = document.getElementById('fish-live-odds');
+      if (liveOddsEl) {
+        liveOddsEl.textContent = streak > 0
+          ? `🔥 ${streak} • Rare: ${rarePct}% • 👑 ${legendaryPct}%`
+          : `✨ Rare: ${rarePct}% • 👑 ${legendaryPct}%`;
       }
     }
 
-    function startFishingCast() {
+    function startFishingCast(shadowIdx = 0) {
       if (fishingState.phase === 'reeling') return;
       ensureFishingDaily();
       if (getFishingCastsLeft() <= 0) {
         updateFishingHeaderUI();
+        showToastBanner('🌙', 'All 10 fishing casts used today! Come back tomorrow!', 'bg-slate-700');
         return;
       }
 
@@ -2978,36 +3074,38 @@
 
       fishingState.phase = 'reeling';
       fishingState.fish = fish;
+      fishingState.shadowIdx = shadowIdx;
       fishingState.prompt = prompt;
       fishingState.charIndex = 0;
       fishingState.mistakes = 0;
       fishingState.maxMistakes = rCfg.maxMistakes;
 
+      if (typeof setPondFishingHook === 'function') setPondFishingHook(shadowIdx, true, fish.rarity);
       playSound('encounter');
       saveProgress();
       syncScoreToTeacher();
       updateFishingHeaderUI();
 
-      document.getElementById('fishing-scene-icon').textContent = fish.rarity === 'legendary' ? '🌟' : '🫧';
-      document.getElementById('fishing-status-title').textContent = fish.rarity === 'legendary'
-        ? '👑 A LEGENDARY creature is on the line!!'
-        : `A ${rCfg.label} fish is nibbling!`;
-      document.getElementById('fishing-status-sub').textContent = fish.rarity === 'legendary'
+      hideFishLiveReveal();
+      document.getElementById('modal-fishing').classList.add('hidden');
+      document.getElementById('fish-live-bar').classList.add('hidden');
+
+      const pill = document.getElementById('fishing-live-rarity-pill');
+      pill.textContent = fish.rarity === 'legendary'
+        ? `👑 LEGENDARY Creature on the line! (${rCfg.wordCount} words)`
+        : `🎣 ${rCfg.label} Bite • ${rCfg.wordCount} words`;
+      pill.className = `px-3 py-1 rounded-full font-bold ${rCfg.badgeClass}`;
+
+      document.getElementById('fishing-live-feedback').textContent = fish.rarity === 'legendary'
         ? 'Stay calm & type super carefully — only 2 mistakes allowed!'
         : 'Type calmly — no timer! Keep mistakes low to reel it in.';
-
-      const pill = document.getElementById('fishing-fish-rarity-pill');
-      pill.textContent = `${rCfg.label} Bite • ${rCfg.wordCount} words`;
-      pill.className = `px-2.5 py-1 rounded-full font-bold ${rCfg.badgeClass}`;
-
-      document.getElementById('fishing-typing-area').classList.remove('hidden');
-      document.getElementById('fishing-feedback').textContent = 'Type the highlighted letter carefully!';
+      document.getElementById('modal-fishing-typing').classList.remove('hidden');
       renderFishingPrompt();
       focusTypingInput();
     }
 
     function renderFishingPrompt() {
-      const box = document.getElementById('fishing-prompt-box');
+      const box = document.getElementById('fishing-live-prompt-box');
       if (!box) return;
       box.innerHTML = '';
       const text = fishingState.prompt;
@@ -3023,7 +3121,7 @@
 
       const rem = Math.max(0, fishingState.maxMistakes - fishingState.mistakes);
       const hearts = '❤️'.repeat(rem) + '🤍'.repeat(fishingState.mistakes);
-      document.getElementById('fishing-mistakes-left').textContent = `${hearts} ${rem} mistake${rem === 1 ? '' : 's'} left`;
+      document.getElementById('fishing-live-mistakes-left').textContent = `${hearts} ${rem} mistake${rem === 1 ? '' : 's'} left`;
     }
 
     function handleFishingKeypress(rawKey) {
@@ -3039,7 +3137,7 @@
         playSound('click');
         gameState.correctKeystrokes++;
         fishingState.charIndex++;
-        document.getElementById('fishing-feedback').textContent = 'Nice and steady! Keep going...';
+        document.getElementById('fishing-live-feedback').textContent = 'Nice and steady! Keep going...';
         if (fishingState.charIndex >= text.length) {
           completeFishingCatch();
         } else {
@@ -3051,22 +3149,24 @@
         recordKeyMistake(expected);
         const span = document.getElementById(`fish-char-${fishingState.charIndex}`);
         if (span) { span.classList.remove('char-error'); void span.offsetWidth; span.classList.add('char-error'); }
-        document.getElementById('fishing-feedback').textContent = expected === ' '
+        document.getElementById('fishing-live-feedback').textContent = expected === ' '
           ? 'Oops! Press SPACEBAR between words.'
           : `Careful! Next letter is "${expected}".`;
 
         if (fishingState.mistakes >= fishingState.maxMistakes) {
-          // Fish slips away gently
-          fishingState.phase = 'result';
+          // Fish slips away gently with a splash
+          if (typeof spawnPondSplash === 'function') spawnPondSplash(fishingState.shadowIdx, 0xbae6fd, 16);
+          if (typeof setPondFishingHook === 'function') setPondFishingHook(-1, false);
+          fishingState.phase = 'idle';
+          fishingState.shadowIdx = -1;
           gameState.fishingCleanStreak = 0;
           saveProgress();
           updateStatsDisplay();
-          document.getElementById('fishing-typing-area').classList.add('hidden');
-          document.getElementById('fishing-scene-icon').textContent = '💦';
-          document.getElementById('fishing-status-title').textContent = 'Splash! The fish slipped away.';
-          document.getElementById('fishing-status-sub').textContent = 'No worries! Take a deep breath and try another calm cast.';
+          document.getElementById('modal-fishing-typing').classList.add('hidden');
           updateFishingHeaderUI();
+          document.getElementById('fish-live-bar').classList.remove('hidden');
           syncScoreToTeacher();
+          showToastBanner('💦', 'Splash! The fish slipped away. Click another shadow to try again!', 'bg-sky-600');
         } else {
           renderFishingPrompt();
         }
@@ -3075,12 +3175,26 @@
 
     function completeFishingCatch() {
       const fish = fishingState.fish;
+      const rCfg = FISHING_RARITY_CONFIG[fish.rarity];
       const isPerfect = fishingState.mistakes === 0;
       const isCareful = fishingState.mistakes <= 1;
       const bonusStar = isPerfect ? 1 : 0;
       const totalReward = fish.stars + bonusStar;
 
-      fishingState.phase = 'result';
+      const splashCol = fish.rarity === 'legendary'
+        ? 0xe879f9
+        : fish.rarity === 'rare'
+          ? 0xfacc15
+          : fish.rarity === 'uncommon'
+            ? 0xe2e8f0
+            : 0x38bdf8;
+      if (typeof spawnPondSplash === 'function') {
+        spawnPondSplash(fishingState.shadowIdx, splashCol, fish.rarity === 'legendary' ? 28 : 18);
+      }
+      if (typeof setPondFishingHook === 'function') setPondFishingHook(-1, false);
+
+      fishingState.phase = 'idle';
+      fishingState.shadowIdx = -1;
       gameState.stars += totalReward;
       gameState.fishingCleanStreak = isCareful ? (gameState.fishingCleanStreak || 0) + 1 : 0;
 
@@ -3096,19 +3210,34 @@
       updateStatsDisplay();
       syncScoreToTeacher();
 
-      document.getElementById('fishing-typing-area').classList.add('hidden');
-      const sceneIcon = document.getElementById('fishing-scene-icon');
-      if (fish.image) {
-        sceneIcon.innerHTML = `<img src="${fish.image}" alt="${fish.name}" onclick="openFishLightbox('${fish.id}')" onerror="this.outerHTML='<div class=\\'text-6xl\\'>${fish.icon}</div>'" title="Click to enlarge" class="w-28 h-28 rounded-2xl object-cover border-4 ${fish.rarity === 'legendary' ? 'border-fuchsia-400 ring-4 ring-amber-300' : 'border-white'} shadow-lg bg-[#fcfaf2] cursor-pointer hover:scale-105 transition-transform" />`;
-      } else {
-        sceneIcon.textContent = fish.icon;
+      document.getElementById('modal-fishing-typing').classList.add('hidden');
+
+      // Show floating Catch Reveal Card right above the live Fishing HUD!
+      const liveRevWrap = document.getElementById('fish-live-reveal');
+      const liveRevCard = document.getElementById('fish-live-reveal-card');
+      if (liveRevWrap && liveRevCard) {
+        liveRevCard.className = fish.rarity === 'legendary'
+          ? 'pointer-events-auto relative rounded-3xl bg-gradient-to-r from-fuchsia-100 via-amber-100 to-sky-100 border-4 border-fuchsia-400 max-w-xl w-full p-3.5 sm:p-4 flex items-center gap-3.5 pop-in shadow-2xl'
+          : 'pointer-events-auto relative rounded-3xl bg-gradient-to-r from-sky-100 via-cyan-50 to-amber-50 border-4 border-cyan-400 max-w-xl w-full p-3.5 sm:p-4 flex items-center gap-3.5 pop-in shadow-2xl';
+        const revIcon = document.getElementById('fish-live-reveal-icon');
+        if (fish.image) {
+          revIcon.className = 'shrink-0';
+          revIcon.innerHTML = `<img src="${fish.image}" alt="${fish.name}" onclick="openFishLightbox('${fish.id}')" onerror="this.outerHTML='<div class=\\'text-4xl bg-white p-2 rounded-2xl border-2 border-cyan-200 shadow-sm\\'>${fish.icon}</div>'" title="Click to enlarge" class="w-20 h-20 rounded-2xl object-cover border-4 ${fish.rarity === 'legendary' ? 'border-fuchsia-400 ring-4 ring-amber-300' : 'border-white'} shadow-lg bg-[#fcfaf2] cursor-pointer hover:scale-105 transition-transform" />`;
+        } else {
+          revIcon.className = 'text-4xl bg-white p-2 rounded-2xl border-2 border-cyan-200 shadow-sm shrink-0';
+          revIcon.textContent = fish.icon;
+        }
+        document.getElementById('fish-live-reveal-title').textContent =
+          `${fish.rarity === 'legendary' ? '👑 LEGENDARY! ' : (isNewDiscovery ? '✨ NEW! ' : '')}Caught ${fish.name}! (+${totalReward} ⭐)`;
+        document.getElementById('fish-live-reveal-sub').textContent =
+          `${rCfg.label} • ${fish.desc}${isPerfect ? ' 🌟 Perfect 0-mistake (+1 bonus ⭐)!' : ''} (Click image to enlarge!)`;
+        liveRevWrap.classList.remove('hidden');
       }
-      document.getElementById('fishing-status-title').textContent =
-        `${fish.rarity === 'legendary' ? '👑 LEGENDARY! ' : (isNewDiscovery ? '✨ NEW! ' : '')}Caught ${fish.name}! (+${totalReward} ⭐)`;
-      document.getElementById('fishing-status-sub').textContent =
-        `${fish.desc}${isPerfect ? ' 🌟 Perfect 0-mistake catch (+1 bonus ⭐)!' : ''}`;
 
       updateFishingHeaderUI();
+      if (activeMode === 'fishing') {
+        document.getElementById('fish-live-bar').classList.remove('hidden');
+      }
       const toastBg = fish.rarity === 'legendary' ? 'bg-fuchsia-600' : (fish.rarity === 'rare' ? 'bg-amber-500' : 'bg-cyan-600');
       showToastBanner(fish.icon, `${fish.rarity === 'legendary' ? '👑 LEGENDARY! ' : ''}Caught ${fish.name}! +${totalReward} ⭐`, toastBg);
     }
@@ -3790,6 +3919,10 @@
       document.getElementById('modal-missions').classList.add('hidden');
       document.getElementById('farm-live-bar').classList.add('hidden');
       document.getElementById('farm-live-reveal').classList.add('hidden');
+      document.getElementById('fish-live-bar').classList.add('hidden');
+      document.getElementById('fish-live-reveal').classList.add('hidden');
+      document.getElementById('modal-fishing-typing').classList.add('hidden');
+      if (typeof setPondFishingHook === 'function') setPondFishingHook(-1, false);
       updateZoneChrome();
       setMode('explore'); initLevelWorld(true); renderMissionUI(); syncScoreToTeacher();
     }
@@ -3837,6 +3970,17 @@
           return;
         }
       }
+      if (activeMode === 'fishing' && fishingState.phase === 'idle') {
+        const dir = mapExploreKey(e);
+        if (dir) {
+          e.preventDefault();
+          closeFishingModal();
+          dismissNavHint();
+          keysHeld[dir] = true;
+          worldState.moveTarget = null;
+          return;
+        }
+      }
       if (e.key === 'Escape') {
         const mPop = document.getElementById('main-menu-popover');
         const hPop = document.getElementById('home-menu-popover');
@@ -3850,7 +3994,7 @@
       if (e.key === 'Escape' && !document.getElementById('modal-shop').classList.contains('hidden')) { e.preventDefault(); closeShopModal(); return; }
       if (e.key === 'Escape' && !document.getElementById('modal-mirror').classList.contains('hidden')) { e.preventDefault(); closeMirrorModal(); return; }
       if (e.key === 'Escape' && !document.getElementById('modal-fish-lightbox').classList.contains('hidden')) { e.preventDefault(); closeFishLightbox(); return; }
-      if (activeMode === 'fishing' && e.key === 'Escape' && fishingState.phase !== 'reeling') { e.preventDefault(); closeFishingModal(); return; }
+      if (activeMode === 'fishing' && e.key === 'Escape' && fishingState.phase !== 'reeling') { e.preventDefault(); if (fishingState.phase === 'book') closeFishBookModal(); else closeFishingModal(); return; }
       if (activeMode === 'farming' && e.key === 'Escape') { e.preventDefault(); if (farmingState.phase === 'typing') cancelFarmingAction(); else if (farmingState.phase === 'book') closePlantBookModal(); else closeFarmingModal(); return; }
       if (e.key === ' ' && activeMode !== 'modal') {
         e.preventDefault();

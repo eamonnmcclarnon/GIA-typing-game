@@ -45,6 +45,9 @@ let threeCtx = {
   houseFarmSlotPads: [],
   houseFarmSparkles: [],
   houseFarmRainbowHalos: [],
+  housePondShadows: [],
+  housePondCenter: null,
+  housePondBobber: null,
   houseSeasonalLights: [],
   houseSnowflakes: [],
   houseTreeStar: null,
@@ -157,13 +160,15 @@ function initThreeEngine() {
   rebuildHeroMesh();
   rebuildPetMesh();
 
-  // Pointer click/tap-to-walk via 3D raycast (or place furniture in Decorate Mode / click 3D Farm Plots)
+  // Pointer click/tap-to-walk via 3D raycast (or place furniture in Decorate Mode / click 3D Farm Plots / Pond Fish Shadows)
   const farmBedPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.36);
+  const pondWaterPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.16);
 
   renderer.domElement.addEventListener('pointermove', (e) => {
     if (typeof currentZone === 'undefined' || currentZone !== 'house') return;
     const isLiveFarm = (typeof activeMode !== 'undefined' && activeMode === 'farming' && typeof farmingState !== 'undefined' && farmingState.phase === 'idle');
-    if (!isLiveFarm) {
+    const isLiveFish = (typeof activeMode !== 'undefined' && activeMode === 'fishing' && typeof fishingState !== 'undefined' && fishingState.phase === 'idle');
+    if (!isLiveFarm && !isLiveFish) {
       renderer.domElement.style.cursor = '';
       return;
     }
@@ -174,15 +179,30 @@ function initThreeEngine() {
     );
     threeCtx.raycaster.setFromCamera(ndc, threeCtx.camera);
     const hit = new THREE.Vector3();
-    if (threeCtx.raycaster.ray.intersectPlane(farmBedPlane, hit)) {
-      const overPad = (threeCtx.houseFarmSlotPads || []).some(pad => Math.hypot(hit.x - pad.x, hit.z - pad.z) < 0.72);
-      renderer.domElement.style.cursor = overPad ? 'pointer' : '';
+    if (isLiveFarm) {
+      if (threeCtx.raycaster.ray.intersectPlane(farmBedPlane, hit)) {
+        const overPad = (threeCtx.houseFarmSlotPads || []).some(pad => Math.hypot(hit.x - pad.x, hit.z - pad.z) < 0.72);
+        renderer.domElement.style.cursor = overPad ? 'pointer' : '';
+      }
+    } else if (isLiveFish) {
+      if (threeCtx.raycaster.ray.intersectPlane(pondWaterPlane, hit)) {
+        const pc = threeCtx.housePondCenter;
+        let overPond = false;
+        if (pc) {
+          const ndx = (hit.x - pc.x) / 2.55;
+          const ndz = (hit.z - pc.z) / 1.68;
+          overPond = (ndx * ndx + ndz * ndz) <= 1.05;
+        }
+        const overShadow = (threeCtx.housePondShadows || []).some(sh => Math.hypot(hit.x - sh.wx, hit.z - sh.wz) < 0.78);
+        renderer.domElement.style.cursor = (overShadow || overPond) ? 'pointer' : '';
+      }
     }
   });
 
   renderer.domElement.addEventListener('pointerdown', (e) => {
     const isLiveFarm = (typeof activeMode !== 'undefined' && activeMode === 'farming' && typeof farmingState !== 'undefined' && farmingState.phase === 'idle' && typeof currentZone !== 'undefined' && currentZone === 'house');
-    if (activeMode !== 'explore' && !isLiveFarm) return;
+    const isLiveFish = (typeof activeMode !== 'undefined' && activeMode === 'fishing' && typeof fishingState !== 'undefined' && fishingState.phase === 'idle' && typeof currentZone !== 'undefined' && currentZone === 'house');
+    if (activeMode !== 'explore' && !isLiveFarm && !isLiveFish) return;
     const rect = renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
@@ -209,6 +229,40 @@ function initThreeEngine() {
       }
       // Clicked outside the 3D farm bed -> exit Farm Mode cleanly and walk there!
       if (typeof closeFarmingModal === 'function') closeFarmingModal();
+    } else if (isLiveFish) {
+      const pHit = new THREE.Vector3();
+      if (threeCtx.raycaster.ray.intersectPlane(pondWaterPlane, pHit)) {
+        const shadows = threeCtx.housePondShadows || [];
+        let closestIdx = -1;
+        let closestDist = 0.85;
+        for (let i = 0; i < shadows.length; i++) {
+          const sh = shadows[i];
+          const d = Math.hypot(pHit.x - sh.wx, pHit.z - sh.wz);
+          if (d < closestDist) {
+            closestDist = d;
+            closestIdx = i;
+          }
+        }
+        // If clicked anywhere inside the pond water, cast toward the nearest fish shadow!
+        if (closestIdx < 0 && threeCtx.housePondCenter && shadows.length > 0) {
+          const pc = threeCtx.housePondCenter;
+          const ndx = (pHit.x - pc.x) / 2.55;
+          const ndz = (pHit.z - pc.z) / 1.68;
+          if ((ndx * ndx + ndz * ndz) <= 1.05) {
+            let bestD = Infinity;
+            for (let i = 0; i < shadows.length; i++) {
+              const d = Math.hypot(pHit.x - shadows[i].wx, pHit.z - shadows[i].wz);
+              if (d < bestD) { bestD = d; closestIdx = i; }
+            }
+          }
+        }
+        if (closestIdx >= 0 && typeof startFishingCast === 'function') {
+          startFishingCast(closestIdx);
+          return;
+        }
+      }
+      // Clicked outside the pond -> exit Fishing Mode cleanly and walk there!
+      if (typeof closeFishingModal === 'function') closeFishingModal();
     }
 
     const hit = new THREE.Vector3();
@@ -1638,6 +1692,47 @@ function spawnFarmPlotBurst(plotIdx, hexColor = 0x4ade80, count = 18) {
   spawnParticles3D(fx + colIdx * 1.1, 0.75, fz + rowIdx * 0.95, hexColor, count, 4.8);
 }
 
+function setPondFishingHook(shadowIdx, active, rarity = 'common') {
+  const bob = threeCtx.housePondBobber;
+  const shadows = threeCtx.housePondShadows || [];
+  shadows.forEach(s => { s.hooked = false; });
+  if (!bob) return;
+  if (!active) {
+    if (bob.shadowIdx >= 0 && shadows[bob.shadowIdx]) {
+      shadows[bob.shadowIdx].phase += Math.PI * 0.85;
+    }
+    bob.active = false;
+    bob.shadowIdx = -1;
+    bob.group.visible = false;
+    bob.line.visible = false;
+    return;
+  }
+  const sh = shadows[shadowIdx] || shadows[0];
+  if (!sh) return;
+  sh.hooked = true;
+  bob.active = true;
+  bob.shadowIdx = sh.idx;
+  bob.rarity = rarity || 'common';
+  bob.wx = sh.wx;
+  bob.wz = sh.wz;
+  bob.group.position.set(sh.wx, 0.19, sh.wz);
+  bob.ring.material.color.setHex(
+    rarity === 'legendary' ? 0xe879f9 : (rarity === 'rare' ? 0xfacc15 : 0x7dd3fc)
+  );
+  bob.group.visible = true;
+  bob.line.visible = true;
+  spawnParticles3D(sh.wx, 0.22, sh.wz, 0xbae6fd, 12, 3.6);
+}
+
+function spawnPondSplash(shadowIdx, colorHex = 0x38bdf8, count = 18) {
+  const shadows = threeCtx.housePondShadows || [];
+  const bob = threeCtx.housePondBobber;
+  const sh = (shadowIdx >= 0 && shadows[shadowIdx]) ? shadows[shadowIdx] : null;
+  const wx = sh ? sh.wx : (bob ? bob.wx : (threeCtx.housePondCenter ? threeCtx.housePondCenter.x : 0));
+  const wz = sh ? sh.wz : (bob ? bob.wz : (threeCtx.housePondCenter ? threeCtx.housePondCenter.z : 0));
+  spawnParticles3D(wx, 0.28, wz, colorHex, count, 4.8);
+}
+
 function teleportPlayerToHouseStation(stationKey) {
   if (typeof currentZone === 'undefined' || currentZone !== 'house') return;
   const p = worldState.player;
@@ -2080,8 +2175,12 @@ function initHouseWorld() {
   threeCtx.housePortals = [];
   threeCtx.houseTrophyPlaques = [];
   threeCtx.houseSlotPads = [];
+  threeCtx.houseFarmSlotPads = [];
   threeCtx.houseFarmSparkles = [];
   threeCtx.houseFarmRainbowHalos = [];
+  threeCtx.housePondShadows = [];
+  threeCtx.housePondCenter = null;
+  threeCtx.housePondBobber = null;
   threeCtx.houseSeasonalLights = [];
   threeCtx.houseSnowflakes = [];
   threeCtx.houseTreeStar = null;
@@ -2676,6 +2775,127 @@ function initHouseWorld() {
     label.position.set(0, 1.75, 0);
 
     pondGroup.add(pondRim, pondWater, lily1, lily2, flower, dock, label);
+
+    // 4 Swimming Fish Shadows (always gently swimming; clickable with pulsing water ripples in Fishing Mode!)
+    threeCtx.housePondCenter = { x: px, z: pz };
+    const shadowMat = new THREE.MeshBasicMaterial({
+      color: 0x082f49,
+      transparent: true,
+      opacity: 0.62,
+      depthWrite: false
+    });
+    const shadowConfigs = [
+      { rx: 1.45, rz: 0.85, speed: 0.42, phase: 0.2, scale: 0.95, dir: 1 },
+      { rx: 1.05, rz: 0.65, speed: 0.55, phase: 2.1, scale: 0.78, dir: -1 },
+      { rx: 1.65, rz: 0.95, speed: 0.34, phase: 4.0, scale: 1.12, dir: 1 },
+      { rx: 0.85, rz: 0.52, speed: 0.48, phase: 5.3, scale: 0.88, dir: -1 }
+    ];
+    for (let i = 0; i < shadowConfigs.length; i++) {
+      const cfg = shadowConfigs[i];
+      const shGroup = new THREE.Group();
+
+      // Sleek fish shadow body
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 8), shadowMat);
+      body.scale.set(0.68, 0.14, 1.55);
+      shGroup.add(body);
+
+      // Tail fin that wags as it swims
+      const tailPivot = new THREE.Group();
+      tailPivot.position.set(0, 0, -0.24);
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.24, 3), shadowMat);
+      tail.rotation.x = Math.PI / 2;
+      tail.scale.set(1.0, 1.0, 0.16);
+      tail.position.z = -0.09;
+      tailPivot.add(tail);
+      shGroup.add(tailPivot);
+
+      // Subtle side fins
+      const finL = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 3), shadowMat);
+      finL.rotation.z = Math.PI / 2;
+      finL.scale.set(0.2, 1.0, 0.8);
+      finL.position.set(-0.12, 0, 0.04);
+      const finR = finL.clone();
+      finR.rotation.z = -Math.PI / 2;
+      finR.position.x = 0.12;
+      shGroup.add(finL, finR);
+
+      // Pulsing water ripple ring (shown in Live Fishing Mode so shadows are inviting & easy to click!)
+      const rippleMat = new THREE.MeshBasicMaterial({
+        color: 0xe0f2fe,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.78,
+        depthWrite: false
+      });
+      const rippleRing = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.37, 24), rippleMat);
+      rippleRing.rotation.x = -Math.PI / 2;
+      rippleRing.position.y = 0.02;
+      rippleRing.visible = false;
+      shGroup.add(rippleRing);
+
+      shGroup.scale.setScalar(cfg.scale);
+      const initX = Math.cos(cfg.phase) * cfg.rx;
+      const initZ = Math.sin(cfg.phase) * cfg.rz;
+      shGroup.position.set(initX, 0.155, initZ);
+      pondGroup.add(shGroup);
+
+      threeCtx.housePondShadows.push({
+        idx: i,
+        group: shGroup,
+        tailPivot,
+        rippleRing,
+        rx: cfg.rx,
+        rz: cfg.rz,
+        speed: cfg.speed,
+        phase: cfg.phase,
+        dir: cfg.dir,
+        scale: cfg.scale,
+        wx: px + initX,
+        wz: pz + initZ,
+        hooked: false
+      });
+    }
+
+    // 3D Fishing Bobber + Expanding Splash Ring + Fishing Line (visible while reeling!)
+    const bobberGroup = new THREE.Group();
+    const bobRed = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 12, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3 })
+    );
+    const bobWhite = new THREE.Mesh(
+      new THREE.SphereGeometry(0.11, 12, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 })
+    );
+    const bobRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.16, 0.25, 22),
+      new THREE.MeshBasicMaterial({ color: 0x7dd3fc, side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false })
+    );
+    bobRing.rotation.x = -Math.PI / 2;
+    bobRing.position.y = -0.02;
+    bobberGroup.add(bobRed, bobWhite, bobRing);
+    bobberGroup.visible = false;
+    threeCtx.worldGroup.add(bobberGroup);
+
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(px, 1.2, pz - 1.8),
+      new THREE.Vector3(px, 0.2, pz)
+    ]);
+    const lineMat = new THREE.LineBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.85 });
+    const lineMesh = new THREE.Line(lineGeo, lineMat);
+    lineMesh.visible = false;
+    threeCtx.worldGroup.add(lineMesh);
+
+    threeCtx.housePondBobber = {
+      group: bobberGroup,
+      ring: bobRing,
+      line: lineMesh,
+      active: false,
+      shadowIdx: -1,
+      rarity: 'common',
+      wx: px,
+      wz: pz
+    };
+
     threeCtx.worldGroup.add(pondGroup);
     threeCtx.houseStations.pond = { x: px, z: pz - 1.85 };
   }
@@ -3893,6 +4113,56 @@ function updateWorld3D(dt, now) {
       }
     }
 
+    // Animate Swimming Pond Fish Shadows & Live Fishing Bobber
+    const isLiveFish = (typeof activeMode !== 'undefined' && activeMode === 'fishing' && typeof fishingState !== 'undefined' && fishingState.phase === 'idle');
+    const pc = threeCtx.housePondCenter;
+    for (const sh of (threeCtx.housePondShadows || [])) {
+      if (sh.hooked && threeCtx.housePondBobber && threeCtx.housePondBobber.active) {
+        // Hooked fish darts/tugs excitedly right under the bobber!
+        const tugAng = tSec * 7.5 + sh.idx;
+        const lx = (threeCtx.housePondBobber.wx - pc.x) + Math.cos(tugAng) * 0.22;
+        const lz = (threeCtx.housePondBobber.wz - pc.z) + Math.sin(tugAng) * 0.18;
+        sh.group.position.set(lx, 0.155, lz);
+        sh.group.rotation.y = Math.atan2(-Math.sin(tugAng), Math.cos(tugAng));
+        sh.tailPivot.rotation.y = Math.sin(tSec * 22) * 0.55;
+        sh.rippleRing.visible = false;
+      } else {
+        // Calm figure-8 / elliptical swim around the pond
+        sh.phase += dt * sh.speed * sh.dir;
+        const lx = Math.cos(sh.phase) * sh.rx;
+        const lz = Math.sin(sh.phase) * sh.rz;
+        const vx = -Math.sin(sh.phase) * sh.rx * sh.dir;
+        const vz = Math.cos(sh.phase) * sh.rz * sh.dir;
+        sh.group.position.set(lx, 0.155, lz);
+        sh.group.rotation.y = Math.atan2(vx, vz);
+        sh.tailPivot.rotation.y = Math.sin(tSec * 7.5 + sh.idx * 1.7) * 0.35;
+        if (pc) {
+          sh.wx = pc.x + lx;
+          sh.wz = pc.z + lz;
+        }
+        sh.rippleRing.visible = isLiveFish;
+        if (isLiveFish) {
+          const rPulse = 0.9 + ((tSec * 1.1 + sh.idx * 0.35) % 1) * 0.65;
+          sh.rippleRing.scale.set(rPulse, rPulse, 1);
+          sh.rippleRing.material.opacity = 0.85 * (1 - ((tSec * 1.1 + sh.idx * 0.35) % 1) * 0.75);
+        }
+      }
+    }
+    if (threeCtx.housePondBobber && threeCtx.housePondBobber.active) {
+      const bob = threeCtx.housePondBobber;
+      const dip = Math.sin(tSec * 9.5) * 0.045;
+      bob.group.position.set(bob.wx, 0.18 + dip, bob.wz);
+      const bPulse = 0.85 + ((tSec * 1.8) % 1) * 1.1;
+      bob.ring.scale.set(bPulse, bPulse, 1);
+      bob.ring.material.opacity = 0.85 * (1 - ((tSec * 1.8) % 1));
+      const posAttr = bob.line.geometry.attributes.position;
+      if (posAttr) {
+        posAttr.setXYZ(0, p.x, 1.15, p.z + 0.25);
+        posAttr.setXYZ(1, bob.wx, 0.22 + dip, bob.wz);
+        posAttr.needsUpdate = true;
+      }
+    }
+
     // Smoothly enlarge Portal Room Trophy Plaques when approached!
     for (const tp of threeCtx.houseTrophyPlaques) {
       const dist = Math.hypot(p.x - tp.x, p.z - tp.z);
@@ -4089,15 +4359,23 @@ function updateWorld3D(dt, now) {
     }
   }
 
-  // Smooth Camera Follow (with cutscene framing, cozy house framing & subtle gate-rumble shake)
+  // Smooth Camera Follow (with cutscene framing, pond focus in fishing mode, cozy house framing & subtle gate-rumble shake)
   if (threeCtx.camera) {
     const isHouse = (typeof currentZone !== 'undefined' && currentZone === 'house');
     const isCutscene = !!(threeCtx.cutscene && threeCtx.cutscene.active);
-    const targetCamX = isCutscene ? (p.x * 0.35 + threeCtx.cutscene.x * 0.65) : p.x;
+    const isFishingFocus = isHouse && typeof activeMode !== 'undefined' && activeMode === 'fishing' && !!threeCtx.housePondCenter;
+    const isFarmingFocus = isHouse && typeof activeMode !== 'undefined' && activeMode === 'farming' && !!threeCtx.houseFarmCropsGroup;
+    const focusX = isFishingFocus
+      ? threeCtx.housePondCenter.x
+      : (isFarmingFocus ? threeCtx.houseFarmCropsGroup.position.x : p.x);
+    const focusZ = isFishingFocus
+      ? (threeCtx.housePondCenter.z + 0.6)
+      : (isFarmingFocus ? (threeCtx.houseFarmCropsGroup.position.z + 0.6) : p.z);
+    const targetCamX = isCutscene ? (p.x * 0.35 + threeCtx.cutscene.x * 0.65) : focusX;
     const targetCamY = isCutscene ? 8.2 : (isHouse ? 10.8 : (activeMode === 'typing' ? 10.5 : 12.5));
     const targetCamZ = isCutscene
       ? (p.z * 0.35 + threeCtx.cutscene.z * 0.65) + 8.6
-      : p.z + (isHouse ? 9.6 : (activeMode === 'typing' ? 9.5 : 11.5));
+      : focusZ + (isHouse ? 9.6 : (activeMode === 'typing' ? 9.5 : 11.5));
     threeCtx.camera.position.x += (targetCamX - threeCtx.camera.position.x) * Math.min(1, dt * 6);
     threeCtx.camera.position.y += (targetCamY - threeCtx.camera.position.y) * Math.min(1, dt * 5);
     threeCtx.camera.position.z += (targetCamZ - threeCtx.camera.position.z) * Math.min(1, dt * 6);
