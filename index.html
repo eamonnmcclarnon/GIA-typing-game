@@ -8,11 +8,11 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.148.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./supabase-config.js?v=20261216g"></script>
-  <script src="./worlds.js?v=20261216g"></script>
-  <script src="./logo-data.js?v=20261216g"></script>
-  <script src="./display-art-data.js?v=20261216g"></script>
-  <script src="./scene3d.js?v=20261216g"></script>
+  <script src="./supabase-config.js?v=20261216h"></script>
+  <script src="./worlds.js?v=20261216h"></script>
+  <script src="./logo-data.js?v=20261216h"></script>
+  <script src="./display-art-data.js?v=20261216h"></script>
+  <script src="./scene3d.js?v=20261216h"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -94,8 +94,9 @@
           </div>
         </div>
         <!-- Floating Furniture Placement Banner (shown while clicking a spot on the floor) -->
-        <div id="decorate-place-banner" class="hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-30 bg-emerald-900/92 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-full border-2 border-emerald-300 shadow-xl flex items-center gap-3 whitespace-nowrap">
+        <div id="decorate-place-banner" class="hidden absolute bottom-6 left-1/2 -translate-x-1/2 z-30 bg-emerald-900/92 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-full border-2 border-emerald-300 shadow-xl flex items-center gap-2.5 whitespace-nowrap">
           <span id="decorate-place-text">🔨 Click any glowing green spot on the floor!</span>
+          <button id="btn-decorate-rotate" type="button" onclick="cycleDecorRotation()" class="hidden bg-sky-400/90 hover:bg-sky-300 text-slate-900 text-xs font-bold px-2.5 py-0.5 rounded-full cursor-pointer">🔄 Facing: Front (R)</button>
           <button type="button" onclick="openDecorateModal()" class="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-2.5 py-0.5 rounded-full cursor-pointer">↩ Inventory</button>
         </div>
       </div>
@@ -801,6 +802,7 @@
       displayedFish: null,
       displayedPlant: null,
       houseLayout: { slot_0: 'bed_basic', slot_1: 'table_basic' },
+      houseLayoutRotations: {},
       houseLevel: 0,
       keyMistakes: {},
       caughtFish: {},
@@ -817,7 +819,8 @@
 
     let currentZone = 'house'; // 'house' | 'world'
     let decorateMode = false;
-    let selectedDecorItem = 'bed_basic'; // item id or '' to clear slot
+    let selectedDecorItem = 'bed_basic'; // item id, '__rotate__' to turn placed furniture, or '' to clear slot
+    let selectedDecorRotation = 0; // 0: Front, 1: Right, 2: Back, 3: Left
     let activeShopTab = 'furniture';
     let hasMovedOnce = false;
 
@@ -870,6 +873,9 @@
       }
       if (!gameState.houseLayout || typeof gameState.houseLayout !== 'object') {
         gameState.houseLayout = { slot_0: 'bed_basic', slot_1: 'table_basic' };
+      }
+      if (!gameState.houseLayoutRotations || typeof gameState.houseLayoutRotations !== 'object') {
+        gameState.houseLayoutRotations = {};
       }
       if (!gameState.ownedHeads.includes(gameState.equippedHead)) gameState.equippedHead = 'fox';
       if (!gameState.ownedBodyColors.includes(gameState.equippedBodyColor)) gameState.equippedBodyColor = 'emerald';
@@ -967,6 +973,7 @@
         displayedFish: null,
         displayedPlant: null,
         houseLayout: { slot_0: 'bed_basic', slot_1: 'table_basic' },
+        houseLayoutRotations: {},
         houseLevel: 0,
         keyMistakes: {},
         caughtFish: {},
@@ -1007,6 +1014,7 @@
       if (typeof p.displayedFish === 'string' || p.displayedFish === null) gameState.displayedFish = p.displayedFish;
       if (typeof p.displayedPlant === 'string' || p.displayedPlant === null) gameState.displayedPlant = p.displayedPlant;
       if (p.houseLayout && typeof p.houseLayout === 'object') gameState.houseLayout = p.houseLayout;
+      if (p.houseLayoutRotations && typeof p.houseLayoutRotations === 'object') gameState.houseLayoutRotations = p.houseLayoutRotations;
       if (typeof p.houseLevel === 'number') gameState.houseLevel = p.houseLevel;
       if (p.keyMistakes && typeof p.keyMistakes === 'object') gameState.keyMistakes = p.keyMistakes;
       if (p.caughtFish && typeof p.caughtFish === 'object') gameState.caughtFish = p.caughtFish;
@@ -1264,7 +1272,7 @@
         equippedHead: gameState.equippedHead, equippedBodyColor: gameState.equippedBodyColor, equippedCarpet: gameState.equippedCarpet,
         ownedHeads: gameState.ownedHeads, ownedBodyColors: gameState.ownedBodyColors, ownedCarpets: gameState.ownedCarpets,
         ownedFurniture: gameState.ownedFurniture, ownedPets: gameState.ownedPets, equippedPet: gameState.equippedPet,
-        displayedFish: gameState.displayedFish, displayedPlant: gameState.displayedPlant, houseLayout: gameState.houseLayout, houseLevel: gameState.houseLevel,
+        displayedFish: gameState.displayedFish, displayedPlant: gameState.displayedPlant, houseLayout: gameState.houseLayout, houseLayoutRotations: gameState.houseLayoutRotations, houseLevel: gameState.houseLevel,
         keyMistakes: gameState.keyMistakes, caughtFish: gameState.caughtFish,
         fishingDaily: gameState.fishingDaily, fishingCleanStreak: gameState.fishingCleanStreak,
         farmPlots: gameState.farmPlots, harvestedPlants: gameState.harvestedPlants,
@@ -2307,18 +2315,41 @@
       activeMode = 'explore';
     }
 
+    function updateDecorRotateButton() {
+      const btn = document.getElementById('btn-decorate-rotate');
+      if (!btn) return;
+      const showBtn = decorateMode && selectedDecorItem && selectedDecorItem !== '__rotate__';
+      btn.classList.toggle('hidden', !showBtn);
+      if (showBtn) {
+        const labels = ['Front ↓', 'Right →', 'Back ↑', 'Left ←'];
+        btn.textContent = `🔄 Facing: ${labels[selectedDecorRotation % 4]} (R)`;
+      }
+    }
+
+    function cycleDecorRotation() {
+      if (!decorateMode || !selectedDecorItem || selectedDecorItem === '__rotate__') return;
+      selectedDecorRotation = (selectedDecorRotation + 1) % 4;
+      updateDecorRotateButton();
+      playSound('click');
+    }
+
     function selectDecorItem(itemId) {
       selectedDecorItem = itemId;
       document.getElementById('modal-decorate').classList.add('hidden');
       decorateMode = true;
       activeMode = 'explore';
-      const item = itemId ? FURNITURE_CATALOG.find(f => f.id === itemId) : null;
+      const item = (itemId && itemId !== '__rotate__') ? FURNITURE_CATALOG.find(f => f.id === itemId) : null;
       const placeText = document.getElementById('decorate-place-text');
       if (placeText) {
-        placeText.textContent = item
-          ? `${item.icon} Click a glowing green spot on the floor to place ${item.name}!`
-          : '🧹 Click any glowing green spot on the floor to clear it!';
+        if (itemId === '__rotate__') {
+          placeText.textContent = '🔄 Click any placed furniture to turn it 90°!';
+        } else if (item) {
+          placeText.textContent = `${item.icon} Click a glowing green spot on the floor to place ${item.name}!`;
+        } else {
+          placeText.textContent = '🧹 Click any glowing spot on the floor to clear it!';
+        }
       }
+      updateDecorRotateButton();
       const pb = document.getElementById('decorate-place-banner');
       if (pb) pb.classList.remove('hidden');
       playSound('click');
@@ -2347,6 +2378,20 @@
         `;
         invRow.appendChild(btn);
       });
+
+      // Turn placed furniture option
+      const turnBtn = document.createElement('button');
+      turnBtn.type = 'button';
+      turnBtn.onclick = () => selectDecorItem('__rotate__');
+      turnBtn.className = 'p-3 rounded-2xl border-2 border-sky-200 hover:border-sky-400 bg-sky-50/70 hover:bg-sky-100 text-left cursor-pointer transition-all flex items-center gap-2.5';
+      turnBtn.innerHTML = `
+        <span class="text-2xl bg-white p-1.5 rounded-xl border border-sky-200 shrink-0">🔄</span>
+        <div class="min-w-0">
+          <div class="text-xs font-bold text-sky-800">Turn Furniture</div>
+          <div class="text-[10px] font-bold text-sky-600">Rotate placed items 90°</div>
+        </div>
+      `;
+      invRow.appendChild(turnBtn);
 
       // Clear spot option
       const clearBtn = document.createElement('button');
@@ -2387,6 +2432,7 @@
     function handleHouseSlotClick(slotId) {
       if (currentZone !== 'house' || !decorateMode) return;
       if (!gameState.houseLayout) gameState.houseLayout = {};
+      if (!gameState.houseLayoutRotations) gameState.houseLayoutRotations = {};
       const activeSlots = getActiveHouseSlots(gameState.houseLevel);
       const slot = activeSlots.find(s => s.id === slotId);
       if (!slot) return;
@@ -2394,9 +2440,24 @@
       const sx = slot.col * TILE_3D;
       const sz = slot.row * TILE_3D;
 
+      if (selectedDecorItem === '__rotate__') {
+        if (!gameState.houseLayout[slotId]) return;
+        const nextRot = ((Number(gameState.houseLayoutRotations[slotId]) || 0) + 1) % 4;
+        gameState.houseLayoutRotations[slotId] = nextRot;
+        playSound('pop');
+        spawnParticles3D(sx, 0.85, sz, 0x38bdf8, 12, 4.4);
+        spawnParticles3D(sx, 1.05, sz, 0xfde047, 8, 3.8);
+        rebuildHouseFurniture();
+        saveProgress();
+        syncScoreToTeacher();
+        // Stay in Turn Mode so the player can keep clicking to turn 90°/180°/270°!
+        return;
+      }
+
       if (selectedDecorItem === '') {
         const hadItem = !!gameState.houseLayout[slotId];
         delete gameState.houseLayout[slotId];
+        delete gameState.houseLayoutRotations[slotId];
         playSound('click');
         if (hadItem) {
           spawnParticles3D(sx, 0.7, sz, 0xd6d3d1, 16, 4.8);
@@ -2405,9 +2466,13 @@
       } else {
         // Move item if already placed in another slot so each owned piece stays unique
         Object.keys(gameState.houseLayout).forEach(k => {
-          if (gameState.houseLayout[k] === selectedDecorItem) delete gameState.houseLayout[k];
+          if (gameState.houseLayout[k] === selectedDecorItem) {
+            delete gameState.houseLayout[k];
+            delete gameState.houseLayoutRotations[k];
+          }
         });
         gameState.houseLayout[slotId] = selectedDecorItem;
+        gameState.houseLayoutRotations[slotId] = selectedDecorRotation % 4;
         playSound('pop');
         spawnParticles3D(sx, 0.8, sz, 0x34d399, 18, 5.2);
         spawnParticles3D(sx, 1.1, sz, 0xfde047, 12, 4.4);
@@ -3956,10 +4021,20 @@
           showToastBanner('💸', 'Debug: +5,000 Spendable Stars!', 'bg-amber-500');
           return;
         }
+        if (decorateMode && (e.key === 'r' || e.key === 'R')) {
+          e.preventDefault();
+          cycleDecorRotation();
+          return;
+        }
         const dir = mapExploreKey(e);
         if (dir) { e.preventDefault(); if (decorateMode) cancelDecorateMode(); dismissNavHint(); keysHeld[dir] = true; worldState.moveTarget = null; return; }
       }
       if (activeMode === 'farming' && farmingState.phase === 'idle') {
+        if (decorateMode && (e.key === 'r' || e.key === 'R')) {
+          e.preventDefault();
+          cycleDecorRotation();
+          return;
+        }
         const dir = mapExploreKey(e);
         if (dir) {
           e.preventDefault();
@@ -3971,6 +4046,11 @@
         }
       }
       if (activeMode === 'fishing' && fishingState.phase === 'idle') {
+        if (decorateMode && (e.key === 'r' || e.key === 'R')) {
+          e.preventDefault();
+          cycleDecorRotation();
+          return;
+        }
         const dir = mapExploreKey(e);
         if (dir) {
           e.preventDefault();

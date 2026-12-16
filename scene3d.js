@@ -1274,6 +1274,7 @@ function rebuildHouseFurniture() {
     threeCtx.houseFurnitureGroup.remove(threeCtx.houseFurnitureGroup.children[0]);
   }
   const layout = (gameState && gameState.houseLayout) ? gameState.houseLayout : {};
+  const rotations = (gameState && gameState.houseLayoutRotations) ? gameState.houseLayoutRotations : {};
   const dims = getHouseDims(gameState ? gameState.houseLevel : 0);
   const activeSlots = getActiveHouseSlots(dims.level);
   const carpetHalfW = (Math.max(4.6, dims.livingWidth - 1.6) * TILE_3D + 0.8) / 2;
@@ -1291,6 +1292,8 @@ function rebuildHouseFurniture() {
     // Sit cleanly above carpet (y=0.050) + GIA logo (y=0.068) or above wood floor (y=0.0) so nothing ever clips!
     const baseY = onCarpet ? 0.074 : 0.008;
     mesh.position.set(sx, baseY, sz);
+    const rotStep = ((Number(rotations[slot.id]) || 0) % 4 + 4) % 4;
+    mesh.rotation.y = rotStep * (Math.PI / 2);
     threeCtx.houseFurnitureGroup.add(mesh);
   }
 }
@@ -4098,9 +4101,15 @@ function updateWorld3D(dt, now) {
       threeCtx.houseStations.shop.starGem.position.y = 1.28 + Math.sin(tSec * 3.5) * 0.1;
     }
     const isDeco = (typeof decorateMode !== 'undefined' && decorateMode);
+    const isRotateTool = isDeco && typeof selectedDecorItem !== 'undefined' && selectedDecorItem === '__rotate__';
+    const isClearTool = isDeco && typeof selectedDecorItem !== 'undefined' && selectedDecorItem === '';
+    const layoutObj = (typeof gameState !== 'undefined' && gameState && gameState.houseLayout) ? gameState.houseLayout : {};
     for (const pad of threeCtx.houseSlotPads) {
-      pad.mesh.visible = isDeco;
-      if (isDeco) {
+      const hasItem = !!layoutObj[pad.id];
+      const showPad = isDeco && ((isRotateTool || isClearTool) ? hasItem : true);
+      pad.mesh.visible = showPad;
+      if (showPad) {
+        pad.mesh.material.color.setHex(isRotateTool ? 0x38bdf8 : (isClearTool ? 0xfb7185 : 0x10b981));
         const pulse = 1 + Math.sin(tSec * 5) * 0.1;
         pad.mesh.scale.set(pulse, pulse, 1);
       }
