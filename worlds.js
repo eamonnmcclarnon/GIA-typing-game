@@ -684,6 +684,7 @@ const FISH_CATALOG = [
   { id: 'moonjelly',   name: 'Moonlight Jelly',    icon: '🪼', image: './fish/moonjelly.jpg',   rarity: 'rare',      stars: 7,  desc: 'Drifts softly with a pale lunar glow.' },
   { id: 'dragonkoi',   name: 'Golden Dragon Koi',  icon: '🐉', image: './fish/dragonkoi.jpg',   rarity: 'rare',      stars: 8,  desc: 'Shimmering metallic scales of pure gold!' },
   { id: 'crystalcrab', name: 'Crystal Shell Crab', icon: '🦀', image: './fish/crystalcrab.jpg', rarity: 'rare',      stars: 8,  desc: 'Carries a sparkling prism crystal on its back.' },
+  { id: 'tacofish',    name: 'Crunchy Taco Fish',  icon: '🌮', image: './fish/tacofish.jpg',    rarity: 'rare',      stars: 8,  desc: 'A crispy golden taco-shaped fish swimming with lettuce and cheese fins!' },
   // Legendary (4 - Locked at 2.5%!)
   { id: 'celestialwhale', name: 'Mini Star Whale',       icon: '🐋', image: './fish/celestialwhale.jpg', rarity: 'legendary', stars: 15, desc: 'A tiny mythic whale carrying constellations on its back!' },
   { id: 'phoenixkoi',     name: 'Sunfire Phoenix Koi',   icon: '🔥', image: './fish/phoenixkoi.jpg',     rarity: 'legendary', stars: 18, desc: 'Blazes through the water with trailing ember fins!' },
