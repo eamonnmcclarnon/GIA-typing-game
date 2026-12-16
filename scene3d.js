@@ -2713,6 +2713,7 @@ function initHouseWorld() {
     const cropsGroup = new THREE.Group();
     fGroup.add(cropsGroup);
     threeCtx.houseFarmCropsGroup = cropsGroup;
+    threeCtx.houseFarmCenter = { x: fx, z: fz };
     rebuildGardenFarmCrops();
 
     // Place label behind the north edge of the bed so it never covers the top row of plants
@@ -4364,13 +4365,13 @@ function updateWorld3D(dt, now) {
     const isHouse = (typeof currentZone !== 'undefined' && currentZone === 'house');
     const isCutscene = !!(threeCtx.cutscene && threeCtx.cutscene.active);
     const isFishingFocus = isHouse && typeof activeMode !== 'undefined' && activeMode === 'fishing' && !!threeCtx.housePondCenter;
-    const isFarmingFocus = isHouse && typeof activeMode !== 'undefined' && activeMode === 'farming' && !!threeCtx.houseFarmCropsGroup;
+    const isFarmingFocus = isHouse && typeof activeMode !== 'undefined' && activeMode === 'farming' && !!threeCtx.houseFarmCenter;
     const focusX = isFishingFocus
       ? threeCtx.housePondCenter.x
-      : (isFarmingFocus ? threeCtx.houseFarmCropsGroup.position.x : p.x);
+      : (isFarmingFocus ? threeCtx.houseFarmCenter.x : p.x);
     const focusZ = isFishingFocus
       ? (threeCtx.housePondCenter.z + 0.6)
-      : (isFarmingFocus ? (threeCtx.houseFarmCropsGroup.position.z + 0.6) : p.z);
+      : (isFarmingFocus ? (threeCtx.houseFarmCenter.z + 0.6) : p.z);
     const targetCamX = isCutscene ? (p.x * 0.35 + threeCtx.cutscene.x * 0.65) : focusX;
     const targetCamY = isCutscene ? 8.2 : (isHouse ? 10.8 : (activeMode === 'typing' ? 10.5 : 12.5));
     const targetCamZ = isCutscene
