@@ -999,6 +999,45 @@ function buildFurnitureMesh(itemId) {
     const bowKnot = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), goldMat);
     bowKnot.position.set(-0.1, 1.12, 0.14);
     g.add(hook, hookTip, bowL, bowR, bowKnot);
+  } else if (itemId === 'taco_stand') {
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.45 });
+    const greenMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.5 });
+    const shellMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.25, roughness: 0.4 });
+    const counter = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.78, 0.76), lightWood);
+    counter.position.y = 0.39; counter.castShadow = true;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.1, 0.84), whiteMat);
+    top.position.y = 0.82;
+    // Striped festive posts & awning
+    [-0.66, 0.66].forEach(px => {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.95, 8), woodMat);
+      post.position.set(px, 1.32, -0.26); post.castShadow = true;
+      g.add(post);
+    });
+    const stripeCols = [redMat, whiteMat, greenMat, whiteMat, redMat];
+    stripeCols.forEach((mat, idx) => {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.1, 0.9), mat);
+      strip.position.set(-0.64 + idx * 0.32, 1.8, 0.02);
+      strip.rotation.x = 0.18;
+      g.add(strip);
+    });
+    // Giant crispy golden Taco centerpiece sign on top of the awning!
+    const tacoShell = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.16, 16, 1, false, 0, Math.PI), shellMat);
+    tacoShell.rotation.z = Math.PI / 2;
+    tacoShell.position.set(0, 2.02, 0.04);
+    const lettuce = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.58), greenMat);
+    lettuce.position.set(0, 2.16, 0.04);
+    const tomato = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), redMat);
+    tomato.position.set(0, 2.24, -0.1);
+    const tomato2 = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), redMat);
+    tomato2.position.set(0, 2.24, 0.14);
+    // Mini taco plate + salsa bowl on counter
+    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 0.04, 12), whiteMat);
+    plate.position.set(-0.32, 0.89, 0.08);
+    const miniTaco = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.07, 10, 1, false, 0, Math.PI), shellMat);
+    miniTaco.rotation.z = Math.PI / 2; miniTaco.position.set(-0.32, 0.93, 0.08);
+    const salsa = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.09, 0.1, 10), redMat);
+    salsa.position.set(0.36, 0.92, 0.06);
+    g.add(counter, top, tacoShell, lettuce, tomato, tomato2, plate, miniTaco, salsa);
   } else if (itemId === 'cactus_pot') {
     const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.28, 0.48, 12), new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.75 }));
     pot.position.y = 0.24; pot.castShadow = true;

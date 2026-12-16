@@ -487,6 +487,7 @@ const FURNITURE_CATALOG = [
   { id: 'telescope',   name: 'Star Telescope',   icon: '🔭', price: 95,  desc: 'A shiny brass telescope for stargazing.' },
   { id: 'arcade_cab',  name: 'Arcade Machine',   icon: '🕹️', price: 110, desc: 'A retro glowing arcade cabinet!' },
   { id: 'candy_cane',  name: 'Candy Cane Stand', icon: '🍬', price: 45,  desc: 'A giant striped peppermint candy cane with a festive bow!' },
+  { id: 'taco_stand',  name: 'Fiesta Taco Bar',  icon: '🌮', price: 65,  desc: 'A cheerful mini taco counter topped with a giant crispy taco sign!' },
   { id: 'xmas_tree',   name: 'Christmas Tree',   icon: '🎄', price: 0,   eventOnly: true, desc: 'Festive glowing pine tree won from Giant Santa!' }
 ];
 
@@ -741,6 +742,7 @@ const PLANT_CATALOG = [
   { id: 'pineapple',    name: 'Golden Pineapple',       icon: '🍍', image: './plants/pineapple.jpg',    category: 'Fruit',     rarity: 'rare',      stars: 8,  color: 0xeab308, desc: 'Wears a spiky green crown like garden royalty!' },
   { id: 'dragonfruit',  name: 'Starlight Dragonfruit',  icon: '🐉', image: './plants/dragonfruit.jpg',  category: 'Fruit',     rarity: 'rare',      stars: 9,  color: 0xd946ef, desc: 'A dazzling magenta fruit with starry speckles!' },
   { id: 'crystalberry', name: 'Crystal Frostberry',     icon: '💎', image: './plants/crystalberry.jpg', category: 'Fruit',     rarity: 'rare',      stars: 9,  color: 0x38bdf8, desc: 'Sparkles like frozen dew in morning sunlight.' },
+  { id: 'tacotrap',     name: 'Crispy Taco Flytrap',    icon: '🌮', image: './plants/tacotrap.jpg',     category: 'Rare',      rarity: 'rare',      stars: 9,  color: 0xeab308, desc: 'A snappy carnivorous taco plant with lettuce jaws and cheddar spikes!' },
   // Legendary (4 - Locked at 2.5%!)
   { id: 'goldenapple',    name: 'Golden Sun Apple',       icon: '🍎', image: './plants/goldenapple.jpg',    category: 'Legendary', rarity: 'legendary', stars: 15, color: 0xfacc15, desc: 'A mythic orchard fruit glowing with pure sunlight!' },
   { id: 'rainbowrose',    name: 'Prismatic Crystal Rose', icon: '🌹', image: './plants/rainbowrose.jpg',    category: 'Legendary', rarity: 'legendary', stars: 18, color: 0xf43f5e, desc: 'Its shimmering petals reflect every color of the rainbow!' },
