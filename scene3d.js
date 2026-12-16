@@ -42,6 +42,7 @@ let threeCtx = {
   houseDisplays: [],
   houseDisplaySparkles: [],
   houseFarmCropsGroup: null,
+  houseFarmSlotPads: [],
   houseFarmSparkles: [],
   houseFarmRainbowHalos: [],
   houseSeasonalLights: [],
@@ -156,15 +157,60 @@ function initThreeEngine() {
   rebuildHeroMesh();
   rebuildPetMesh();
 
-  // Pointer click/tap-to-walk via 3D raycast (or place furniture in Decorate Mode)
-  renderer.domElement.addEventListener('pointerdown', (e) => {
-    if (activeMode !== 'explore') return;
+  // Pointer click/tap-to-walk via 3D raycast (or place furniture in Decorate Mode / click 3D Farm Plots)
+  const farmBedPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.36);
+
+  renderer.domElement.addEventListener('pointermove', (e) => {
+    if (typeof currentZone === 'undefined' || currentZone !== 'house') return;
+    const isLiveFarm = (typeof activeMode !== 'undefined' && activeMode === 'farming' && typeof farmingState !== 'undefined' && farmingState.phase === 'idle');
+    if (!isLiveFarm) {
+      renderer.domElement.style.cursor = '';
+      return;
+    }
     const rect = renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
       -((e.clientY - rect.top) / rect.height) * 2 + 1
     );
     threeCtx.raycaster.setFromCamera(ndc, threeCtx.camera);
+    const hit = new THREE.Vector3();
+    if (threeCtx.raycaster.ray.intersectPlane(farmBedPlane, hit)) {
+      const overPad = (threeCtx.houseFarmSlotPads || []).some(pad => Math.hypot(hit.x - pad.x, hit.z - pad.z) < 0.72);
+      renderer.domElement.style.cursor = overPad ? 'pointer' : '';
+    }
+  });
+
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    const isLiveFarm = (typeof activeMode !== 'undefined' && activeMode === 'farming' && typeof farmingState !== 'undefined' && farmingState.phase === 'idle' && typeof currentZone !== 'undefined' && currentZone === 'house');
+    if (activeMode !== 'explore' && !isLiveFarm) return;
+    const rect = renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      -((e.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    threeCtx.raycaster.setFromCamera(ndc, threeCtx.camera);
+
+    if (isLiveFarm) {
+      const fHit = new THREE.Vector3();
+      if (threeCtx.raycaster.ray.intersectPlane(farmBedPlane, fHit)) {
+        let closestIdx = -1;
+        let closestDist = 0.78;
+        for (const pad of (threeCtx.houseFarmSlotPads || [])) {
+          const d = Math.hypot(fHit.x - pad.x, fHit.z - pad.z);
+          if (d < closestDist) {
+            closestDist = d;
+            closestIdx = pad.plotIdx;
+          }
+        }
+        if (closestIdx >= 0 && typeof startFarmPlotAction === 'function') {
+          startFarmPlotAction(closestIdx);
+          return;
+        }
+      }
+      // Clicked outside the 3D farm bed -> exit Farm Mode cleanly and walk there!
+      if (typeof closeFarmingModal === 'function') closeFarmingModal();
+    }
+
     const hit = new THREE.Vector3();
     if (threeCtx.raycaster.ray.intersectPlane(threeCtx.groundPlane, hit)) {
       if (typeof currentZone !== 'undefined' && currentZone === 'house' && typeof decorateMode !== 'undefined' && decorateMode) {
@@ -1432,18 +1478,41 @@ function rebuildGardenFarmCrops() {
   }
   threeCtx.houseFarmSparkles = [];
   threeCtx.houseFarmRainbowHalos = [];
+  threeCtx.houseFarmSlotPads = [];
   const plots = (gameState && Array.isArray(gameState.farmPlots)) ? gameState.farmPlots : [];
   const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.65 });
   const darkLeafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.65 });
   const sparkleGeo = new THREE.OctahedronGeometry(0.085, 0);
+  const fx = 4.75 * TILE_3D;
+  const fz = 2.25 * TILE_3D;
+  const padGeo = new THREE.RingGeometry(0.28, 0.42, 22);
 
   for (let i = 0; i < 9; i++) {
-    const plot = plots[i];
-    if (!plot || !plot.plantId || !plot.stage) continue;
+    const plot = plots[i] || { plantId: null, stage: 0 };
     const rowIdx = Math.floor(i / 3) - 1;
     const colIdx = (i % 3) - 1;
     const cx = colIdx * 1.1;
     const cz = rowIdx * 0.95;
+
+    // Interactive 3D click pad (shown & pulsed when in live Farm Mode!)
+    const padCol = !plot.stage ? 0x84cc16 : (plot.stage === 1 ? 0x38bdf8 : 0xfacc15);
+    const padMat = new THREE.MeshBasicMaterial({
+      color: padCol,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.88,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -3
+    });
+    const padMesh = new THREE.Mesh(padGeo, padMat);
+    padMesh.rotation.x = -Math.PI / 2;
+    padMesh.position.set(cx, 0.415, cz);
+    padMesh.visible = false;
+    threeCtx.houseFarmCropsGroup.add(padMesh);
+    threeCtx.houseFarmSlotPads.push({ plotIdx: i, x: fx + cx, z: fz + cz, mesh: padMesh, stage: plot.stage || 0 });
+
+    if (!plot || !plot.plantId || !plot.stage) continue;
     const plant = (typeof PLANT_CATALOG !== 'undefined') ? PLANT_CATALOG.find(p => p.id === plot.plantId) : null;
 
     if (plot.stage === 1) {
@@ -3813,6 +3882,14 @@ function updateWorld3D(dt, now) {
       if (isDeco) {
         const pulse = 1 + Math.sin(tSec * 5) * 0.1;
         pad.mesh.scale.set(pulse, pulse, 1);
+      }
+    }
+    const isLiveFarm = (typeof activeMode !== 'undefined' && activeMode === 'farming' && typeof farmingState !== 'undefined' && farmingState.phase === 'idle');
+    for (const fPad of (threeCtx.houseFarmSlotPads || [])) {
+      fPad.mesh.visible = isLiveFarm;
+      if (isLiveFarm) {
+        const pulse = 1 + Math.sin(tSec * 4.5 + fPad.plotIdx * 0.6) * 0.12;
+        fPad.mesh.scale.set(pulse, pulse, 1);
       }
     }
 

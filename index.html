@@ -8,11 +8,11 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.148.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./supabase-config.js?v=20261216b"></script>
-  <script src="./worlds.js?v=20261216b"></script>
-  <script src="./logo-data.js?v=20261216b"></script>
-  <script src="./display-art-data.js?v=20261216b"></script>
-  <script src="./scene3d.js?v=20261216b"></script>
+  <script src="./supabase-config.js?v=20261216c"></script>
+  <script src="./worlds.js?v=20261216c"></script>
+  <script src="./logo-data.js?v=20261216c"></script>
+  <script src="./display-art-data.js?v=20261216c"></script>
+  <script src="./scene3d.js?v=20261216c"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -547,7 +547,7 @@
             <div class="bg-lime-50 border-2 border-lime-300 px-3 py-1 rounded-2xl text-xs sm:text-sm font-bold text-emerald-900">
               🌱 <span id="farming-actions-left">15 / 15</span> Actions Today
             </div>
-            <button onclick="closeFarmingModal()" class="bg-slate-100 hover:bg-slate-200 w-9 h-9 rounded-full font-bold text-slate-600 cursor-pointer">✕</button>
+            <button onclick="closePlantBookModal()" class="bg-slate-100 hover:bg-slate-200 w-9 h-9 rounded-full font-bold text-slate-600 cursor-pointer">✕</button>
           </div>
         </div>
 
@@ -585,13 +585,49 @@
         <div id="farm-panel-book" class="hidden flex flex-col gap-3">
           <div id="plant-book-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
           <div class="flex justify-end pt-1">
-            <button onclick="setFarmingTab('play')" class="btn-3d bg-emerald-500 text-white font-bold px-5 py-2 rounded-2xl text-sm cursor-pointer">🌱 Back to Farm</button>
+            <button onclick="closePlantBookModal()" class="btn-3d bg-emerald-500 text-white font-bold px-5 py-2 rounded-2xl text-sm cursor-pointer">🌱 Back to Garden</button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- COMPACT BOTTOM FARMING TYPING MODAL (keeps the 3D Farm Plot clearly visible above!) -->
+    <!-- FLOATING HARVEST REVEAL CARD (appears above the live Farm HUD when harvesting directly on the garden plot!) -->
+    <div id="farm-live-reveal" class="hidden fixed inset-x-0 bottom-24 sm:bottom-24 z-40 flex justify-center px-4 pointer-events-none">
+      <div id="farm-live-reveal-card" class="pointer-events-auto relative rounded-3xl bg-gradient-to-r from-lime-100 via-amber-50 to-emerald-100 border-4 border-amber-300 max-w-xl w-full p-3.5 sm:p-4 flex items-center gap-3.5 pop-in shadow-2xl">
+        <button type="button" onclick="hideFarmLiveReveal()" class="absolute top-2 right-2 bg-white/90 hover:bg-slate-200 w-7 h-7 rounded-full font-bold text-slate-600 text-xs shadow cursor-pointer">✕</button>
+        <div id="farm-live-reveal-icon" class="shrink-0 text-4xl">🍎</div>
+        <div class="flex-1 min-w-0 pr-5">
+          <div id="farm-live-reveal-title" class="text-sm sm:text-base font-bold text-slate-800 leading-snug">Harvested!</div>
+          <div id="farm-live-reveal-sub" class="text-xs text-slate-600 mt-0.5 leading-snug">Added to your Plant Book!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLOATING LIVE FARM HUD BAR (direct interaction with the 9 glowing garden soil spots!) -->
+    <div id="farm-live-bar" class="hidden fixed inset-x-0 bottom-3 sm:bottom-4 z-40 flex justify-center px-3 pointer-events-none">
+      <div class="pointer-events-auto bg-white/92 backdrop-blur-md border-4 border-lime-500 rounded-3xl shadow-2xl px-4 py-2.5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 max-w-4xl pop-in">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 text-center sm:text-left">
+          <span class="text-sm font-bold text-emerald-800">🌱 Click any glowing soil spot!</span>
+          <span class="text-[11px] font-bold text-slate-500">🟢 Plant • 🔵 Water • 🟡 Harvest</span>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-1.5">
+          <span class="bg-lime-100 border border-lime-300 text-emerald-900 font-bold text-xs px-2.5 py-1 rounded-full">
+            🌱 <span id="farm-live-actions-left">15 / 15</span> Left
+          </span>
+          <span id="farm-live-odds" class="bg-amber-50 border border-amber-200 text-amber-800 font-bold text-xs px-2.5 py-1 rounded-full">
+            ✨ Rare: 8% • 👑 2.5%
+          </span>
+          <button type="button" onclick="openPlantBookFromFarm()" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs px-3 py-1.5 rounded-xl cursor-pointer">
+            📖 Plant Book (<span id="farm-live-book-count">0 / 20</span>)
+          </button>
+          <button type="button" onclick="closeFarmingModal()" class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs px-3 py-1.5 rounded-xl cursor-pointer">
+            ✕ Done
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPACT BOTTOM FARMING TYPING MODAL (keeps the Farm Plot clearly visible above!) -->
     <div id="modal-farming-typing" class="hidden fixed inset-x-0 bottom-3 sm:bottom-5 z-50 flex justify-center px-4 pointer-events-none">
       <div id="farming-typing-area" class="pointer-events-auto flex flex-col gap-2 bg-lime-50/95 backdrop-blur-sm border-4 border-lime-500 rounded-3xl max-w-2xl w-full p-4 shadow-2xl pop-in">
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
@@ -1008,6 +1044,8 @@
       document.getElementById('modal-fish-lightbox').classList.add('hidden');
       document.getElementById('modal-farming').classList.add('hidden');
       document.getElementById('modal-farming-typing').classList.add('hidden');
+      document.getElementById('farm-live-bar').classList.add('hidden');
+      document.getElementById('farm-live-reveal').classList.add('hidden');
       document.getElementById('panel-challenger').classList.add('hidden');
       document.getElementById('modal-reward').classList.add('hidden');
       const keepSound = gameState.soundEnabled;
@@ -2170,6 +2208,8 @@
       document.getElementById('modal-fishing').classList.add('hidden');
       document.getElementById('modal-farming').classList.add('hidden');
       document.getElementById('modal-farming-typing').classList.add('hidden');
+      document.getElementById('farm-live-bar').classList.add('hidden');
+      document.getElementById('farm-live-reveal').classList.add('hidden');
       exploreCooldownUntil = Date.now() + 600;
       setMode('explore');
       initHouseWorld();
@@ -3219,7 +3259,7 @@
     // MYSTERY SEED GACHA FARMING (3-STEP GROWTH + RARITY GLOW + PLANT BOOK)
     // ========================================================================
     let farmingState = {
-      phase: 'idle', // 'idle' | 'typing'
+      phase: 'idle', // 'idle' | 'typing' | 'book'
       plotIdx: -1,
       actionType: '', // 'plant' | 'water' | 'harvest'
       plantId: null,
@@ -3227,7 +3267,8 @@
       charIndex: 0,
       mistakes: 0,
       maxMistakes: 5,
-      tab: 'play'
+      tab: 'play',
+      returnToLiveFarm: false
     };
 
     function ensureFarmingDaily() {
@@ -3262,29 +3303,73 @@
       return pool[Math.floor(Math.random() * pool.length)] || PLANT_CATALOG[0];
     }
 
+    function hideFarmLiveReveal() {
+      const el = document.getElementById('farm-live-reveal');
+      if (el) el.classList.add('hidden');
+    }
+
     function openFarmingModal(openBookFirst = false) {
       clearMovementKeys();
       if (!openBookFirst && typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('farm');
       ensureFarmingDaily();
       if (farmingState.reopenTimer) { clearTimeout(farmingState.reopenTimer); farmingState.reopenTimer = null; }
       activeMode = 'farming';
-      farmingState.phase = 'idle';
       farmingState.plotIdx = -1;
+      farmingState.returnToLiveFarm = false;
       document.getElementById('modal-farming-typing').classList.add('hidden');
       document.getElementById('farm-reveal-banner').classList.add('hidden');
-      setFarmingTab(openBookFirst ? 'book' : 'play');
+      hideFarmLiveReveal();
       updateFarmingHeaderUI();
-      renderFarmPlotGrid();
+
+      if (openBookFirst) {
+        // Opened from Plant Display Stand -> show Plant Book modal directly
+        farmingState.phase = 'book';
+        document.getElementById('farm-live-bar').classList.add('hidden');
+        setFarmingTab('book');
+        document.getElementById('modal-farming').classList.remove('hidden');
+      } else {
+        // Direct live interaction with the 9 glowing garden soil spots!
+        farmingState.phase = 'idle';
+        document.getElementById('modal-farming').classList.add('hidden');
+        document.getElementById('farm-live-bar').classList.remove('hidden');
+      }
+      playSound('click');
+    }
+
+    function openPlantBookFromFarm() {
+      if (farmingState.phase === 'typing') return;
+      farmingState.phase = 'book';
+      farmingState.returnToLiveFarm = true;
+      document.getElementById('farm-live-bar').classList.add('hidden');
+      hideFarmLiveReveal();
+      updateFarmingHeaderUI();
+      setFarmingTab('book');
       document.getElementById('modal-farming').classList.remove('hidden');
       playSound('click');
+    }
+
+    function closePlantBookModal() {
+      if (farmingState.phase === 'book' && farmingState.returnToLiveFarm) {
+        document.getElementById('modal-farming').classList.add('hidden');
+        farmingState.phase = 'idle';
+        farmingState.returnToLiveFarm = false;
+        updateFarmingHeaderUI();
+        document.getElementById('farm-live-bar').classList.remove('hidden');
+        playSound('click');
+        return;
+      }
+      closeFarmingModal();
     }
 
     function closeFarmingModal() {
       if (farmingState.reopenTimer) { clearTimeout(farmingState.reopenTimer); farmingState.reopenTimer = null; }
       document.getElementById('modal-farming').classList.add('hidden');
       document.getElementById('modal-farming-typing').classList.add('hidden');
+      document.getElementById('farm-live-bar').classList.add('hidden');
+      hideFarmLiveReveal();
       farmingState.phase = 'idle';
       farmingState.plotIdx = -1;
+      farmingState.returnToLiveFarm = false;
       exploreCooldownUntil = Date.now() + 700;
       activeMode = 'explore';
     }
@@ -3311,10 +3396,14 @@
       const left = getFarmingActionsLeft();
       const actEl = document.getElementById('farming-actions-left');
       if (actEl) actEl.textContent = `${left} / ${FARMING_MAX_DAILY_ACTIONS}`;
+      const liveActEl = document.getElementById('farm-live-actions-left');
+      if (liveActEl) liveActEl.textContent = `${left} / ${FARMING_MAX_DAILY_ACTIONS}`;
 
       const discovered = Object.keys(gameState.harvestedPlants || {}).filter(id => (gameState.harvestedPlants[id]?.count || 0) > 0).length;
       const bookEl = document.getElementById('plant-book-count');
       if (bookEl) bookEl.textContent = `${discovered} / ${PLANT_CATALOG.length}`;
+      const liveBookEl = document.getElementById('farm-live-book-count');
+      if (liveBookEl) liveBookEl.textContent = `${discovered} / ${PLANT_CATALOG.length}`;
 
       const weakKeys = getTopWeakKeys(4);
       const weakEl = document.getElementById('farming-weak-keys-badge');
@@ -3330,6 +3419,12 @@
         bonusEl.textContent = streak > 0
           ? `✨ Streak (${streak}) • Rare: ${rarePct}% • 👑 Legendary: ${legendaryPct}%`
           : `✨ Rare: ${rarePct}% • 👑 Legendary: ${legendaryPct}%`;
+      }
+      const liveOddsEl = document.getElementById('farm-live-odds');
+      if (liveOddsEl) {
+        liveOddsEl.textContent = streak > 0
+          ? `🔥 ${streak} • Rare: ${rarePct}% • 👑 ${legendaryPct}%`
+          : `✨ Rare: ${rarePct}% • 👑 ${legendaryPct}%`;
       }
     }
 
@@ -3440,10 +3535,12 @@
       farmingState.maxMistakes = maxMistakes;
 
       document.getElementById('farm-reveal-banner').classList.add('hidden');
+      hideFarmLiveReveal();
       document.getElementById('farming-action-pill').textContent = pillText;
       document.getElementById('farming-feedback').textContent = 'Type calmly — no timer! Careful typing boosts your Rare crop chance.';
-      // Hide the main farm grid modal and show the compact bottom typing modal so the 3D Farm Plot is visible!
+      // Hide the live HUD / modal and show the compact bottom typing box so the garden plot stays clearly visible!
       document.getElementById('modal-farming').classList.add('hidden');
+      document.getElementById('farm-live-bar').classList.add('hidden');
       document.getElementById('modal-farming-typing').classList.remove('hidden');
       renderFarmingPrompt();
       playSound('encounter');
@@ -3454,8 +3551,8 @@
       farmingState.phase = 'idle';
       farmingState.plotIdx = -1;
       document.getElementById('modal-farming-typing').classList.add('hidden');
-      renderFarmPlotGrid();
-      document.getElementById('modal-farming').classList.remove('hidden');
+      updateFarmingHeaderUI();
+      document.getElementById('farm-live-bar').classList.remove('hidden');
       playSound('click');
     }
 
@@ -3512,8 +3609,8 @@
           farmingState.phase = 'idle';
           farmingState.plotIdx = -1;
           document.getElementById('modal-farming-typing').classList.add('hidden');
-          renderFarmPlotGrid();
-          document.getElementById('modal-farming').classList.remove('hidden');
+          updateFarmingHeaderUI();
+          document.getElementById('farm-live-bar').classList.remove('hidden');
           saveProgress();
           updateStatsDisplay();
           syncScoreToTeacher();
@@ -3565,25 +3662,26 @@
 
         playSound(plant.rarity === 'legendary' || plant.rarity === 'rare' ? 'fanfare' : 'sentence');
 
-        // Show dramatic Gacha Harvest Reveal Banner inside the Farm modal!
-        const revBanner = document.getElementById('farm-reveal-banner');
-        if (revBanner) {
-          revBanner.className = plant.rarity === 'legendary'
-            ? 'rounded-2xl bg-gradient-to-r from-fuchsia-100 via-amber-100 to-violet-100 border-4 border-fuchsia-400 p-4 flex items-center gap-4 pop-in shadow-lg'
-            : 'rounded-2xl bg-gradient-to-r from-lime-100 via-amber-50 to-emerald-100 border-4 border-amber-300 p-4 flex items-center gap-4 pop-in shadow-md';
-          const revIcon = document.getElementById('farm-reveal-icon');
+        // Show dramatic floating Harvest Reveal Card right above the live Farm HUD!
+        const liveRevWrap = document.getElementById('farm-live-reveal');
+        const liveRevCard = document.getElementById('farm-live-reveal-card');
+        if (liveRevWrap && liveRevCard) {
+          liveRevCard.className = plant.rarity === 'legendary'
+            ? 'pointer-events-auto relative rounded-3xl bg-gradient-to-r from-fuchsia-100 via-amber-100 to-violet-100 border-4 border-fuchsia-400 max-w-xl w-full p-3.5 sm:p-4 flex items-center gap-3.5 pop-in shadow-2xl'
+            : 'pointer-events-auto relative rounded-3xl bg-gradient-to-r from-lime-100 via-amber-50 to-emerald-100 border-4 border-amber-300 max-w-xl w-full p-3.5 sm:p-4 flex items-center gap-3.5 pop-in shadow-2xl';
+          const revIcon = document.getElementById('farm-live-reveal-icon');
           if (plant.image) {
             revIcon.className = 'shrink-0';
-            revIcon.innerHTML = `<img src="${plant.image}" alt="${plant.name}" onclick="openPlantLightbox('${plant.id}')" onerror="this.outerHTML='<div class=\\'text-5xl bg-white p-2 rounded-2xl border-2 border-amber-200 shadow-sm\\'>${plant.icon}</div>'" title="Click to enlarge" class="w-24 h-24 rounded-2xl object-cover border-4 ${plant.rarity === 'legendary' ? 'border-fuchsia-400 ring-4 ring-amber-300' : 'border-white'} shadow-lg bg-[#f8f5ec] cursor-pointer hover:scale-105 transition-transform" />`;
+            revIcon.innerHTML = `<img src="${plant.image}" alt="${plant.name}" onclick="openPlantLightbox('${plant.id}')" onerror="this.outerHTML='<div class=\\'text-4xl bg-white p-2 rounded-2xl border-2 border-amber-200 shadow-sm\\'>${plant.icon}</div>'" title="Click to enlarge" class="w-20 h-20 rounded-2xl object-cover border-4 ${plant.rarity === 'legendary' ? 'border-fuchsia-400 ring-4 ring-amber-300' : 'border-white'} shadow-lg bg-[#f8f5ec] cursor-pointer hover:scale-105 transition-transform" />`;
           } else {
-            revIcon.className = 'text-5xl bg-white p-2 rounded-2xl border-2 border-amber-200 shadow-sm shrink-0';
+            revIcon.className = 'text-4xl bg-white p-2 rounded-2xl border-2 border-amber-200 shadow-sm shrink-0';
             revIcon.textContent = plant.icon;
           }
-          document.getElementById('farm-reveal-title').textContent =
+          document.getElementById('farm-live-reveal-title').textContent =
             `${plant.rarity === 'legendary' ? '👑 LEGENDARY! ' : (isNew ? '✨ NEW! ' : '')}Harvested ${plant.name}! (+${reward} ⭐)`;
-          document.getElementById('farm-reveal-sub').textContent =
-            `${rCfg.label} ${plant.category} • ${plant.desc}${isPerfect ? ' 🌟 Perfect 0-mistake (+1 bonus ⭐)!' : ''}`;
-          revBanner.classList.remove('hidden');
+          document.getElementById('farm-live-reveal-sub').textContent =
+            `${rCfg.label} ${plant.category} • ${plant.desc}${isPerfect ? ' 🌟 Perfect 0-mistake (+1 bonus ⭐)!' : ''} (Click image to enlarge!)`;
+          liveRevWrap.classList.remove('hidden');
         }
 
         const toastBg = plant.rarity === 'legendary' ? 'bg-fuchsia-600' : (plant.rarity === 'rare' ? 'bg-amber-500' : 'bg-emerald-600');
@@ -3609,17 +3707,10 @@
       saveProgress();
       updateStatsDisplay();
       updateFarmingHeaderUI();
-      renderFarmPlotGrid();
       syncScoreToTeacher();
-
-      // Pause briefly so the player can watch their sprout / rarity sparkles / harvest happen on the 3D Farm Plot!
-      if (farmingState.reopenTimer) clearTimeout(farmingState.reopenTimer);
-      farmingState.reopenTimer = setTimeout(() => {
-        farmingState.reopenTimer = null;
-        if (activeMode === 'farming') {
-          document.getElementById('modal-farming').classList.remove('hidden');
-        }
-      }, 950);
+      if (activeMode === 'farming') {
+        document.getElementById('farm-live-bar').classList.remove('hidden');
+      }
     }
 
     function renderPlantBook() {
@@ -3697,6 +3788,8 @@
       document.getElementById('view-minigame').classList.add('hidden');
       document.getElementById('view-adventure').classList.remove('hidden');
       document.getElementById('modal-missions').classList.add('hidden');
+      document.getElementById('farm-live-bar').classList.add('hidden');
+      document.getElementById('farm-live-reveal').classList.add('hidden');
       updateZoneChrome();
       setMode('explore'); initLevelWorld(true); renderMissionUI(); syncScoreToTeacher();
     }
@@ -3733,6 +3826,17 @@
         const dir = mapExploreKey(e);
         if (dir) { e.preventDefault(); if (decorateMode) cancelDecorateMode(); dismissNavHint(); keysHeld[dir] = true; worldState.moveTarget = null; return; }
       }
+      if (activeMode === 'farming' && farmingState.phase === 'idle') {
+        const dir = mapExploreKey(e);
+        if (dir) {
+          e.preventDefault();
+          closeFarmingModal();
+          dismissNavHint();
+          keysHeld[dir] = true;
+          worldState.moveTarget = null;
+          return;
+        }
+      }
       if (e.key === 'Escape') {
         const mPop = document.getElementById('main-menu-popover');
         const hPop = document.getElementById('home-menu-popover');
@@ -3747,7 +3851,7 @@
       if (e.key === 'Escape' && !document.getElementById('modal-mirror').classList.contains('hidden')) { e.preventDefault(); closeMirrorModal(); return; }
       if (e.key === 'Escape' && !document.getElementById('modal-fish-lightbox').classList.contains('hidden')) { e.preventDefault(); closeFishLightbox(); return; }
       if (activeMode === 'fishing' && e.key === 'Escape' && fishingState.phase !== 'reeling') { e.preventDefault(); closeFishingModal(); return; }
-      if (activeMode === 'farming' && e.key === 'Escape') { e.preventDefault(); if (farmingState.phase === 'typing') cancelFarmingAction(); else closeFarmingModal(); return; }
+      if (activeMode === 'farming' && e.key === 'Escape') { e.preventDefault(); if (farmingState.phase === 'typing') cancelFarmingAction(); else if (farmingState.phase === 'book') closePlantBookModal(); else closeFarmingModal(); return; }
       if (e.key === ' ' && activeMode !== 'modal') {
         e.preventDefault();
         if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
