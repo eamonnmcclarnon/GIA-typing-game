@@ -53,7 +53,7 @@ Teachers can self-register on `teacher.html` using any `@giamicro.com` email add
 2. Paste your **Project URL** and **anon / public key** into `supabase-config.js`.
 
 ### 4. Deploy
-Deploy the root directory (`index.html`, `teacher.html`, `scene3d.js`, `worlds.js`, `logo-data.js`, `logo.png`, `supabase-config.js`, `fish/`, and `plants/`) to GitHub Pages or any static host:
+Deploy the root directory (`index.html`, `teacher.html`, `scene3d.js`, `worlds.js`, `logo-data.js`, `display-art-data.js`, `logo.png`, `supabase-config.js`, `fish/`, and `plants/`) to GitHub Pages or any static host:
 - **Student Game**: `https://your-site/index.html` (or `https://your-site/?room=2B` to pre-select a classroom)
 - **Teacher Dashboard**: `https://your-site/teacher.html`
 
@@ -66,5 +66,8 @@ Open `worlds.js` and update `ACTIVE_SEASONAL_EVENT`:
 const ACTIVE_SEASONAL_EVENT = 'christmas'; // Set to null for the standard house
 ```
 
-## Debug Shortcut
-While exploring in the student view, press `Shift + 4` (`$`) to grant `+5,000` spendable test stars (does not affect XP Level or Teacher Dashboard stats).
+---
+
+## License
+
+Copyright © 2026 GIA Micro Lab. **All Rights Reserved.** See [LICENSE](./LICENSE) for details.
