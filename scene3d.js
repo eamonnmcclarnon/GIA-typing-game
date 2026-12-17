@@ -36,7 +36,8 @@ let threeCtx = {
   particles: [],   // array of { mesh, vx, vy, vz, life, maxLife, gravity }
   cameraShake: 0,
   housePortals: [],
-  houseStations: { mirror: null, shop: null },
+  houseStations: { mirror: null, shop: null, frontDoor: null },
+  houseHostNpc: null,
   houseFurnitureGroup: null,
   houseDisplayGroup: null,
   houseDisplays: [],
@@ -309,17 +310,12 @@ function resizeThreeViewport() {
   }
 }
 
-function rebuildHeroMesh() {
-  if (!threeCtx.scene) return;
-  if (threeCtx.heroGroup) {
-    threeCtx.scene.remove(threeCtx.heroGroup);
-  }
-
-  const heroCfg = getCurrentCharacter();
-  const bodyColorHex = (typeof getCurrentBodyColor === 'function' ? getCurrentBodyColor().hex : heroCfg.tunic);
-  const root = new THREE.Group();
+function buildCharacterModelGroup(heroCfg, bodyColorId) {
+  const bodyCfg = (typeof BODY_COLORS !== 'undefined' && bodyColorId)
+    ? BODY_COLORS.find(b => b.id === bodyColorId)
+    : null;
+  const bodyColorHex = bodyCfg ? bodyCfg.hex : (heroCfg.tunic || 0x10b981);
   const inner = new THREE.Group();
-  root.add(inner);
 
   const tunicMat = new THREE.MeshStandardMaterial({ color: bodyColorHex, roughness: 0.55 });
   const headMat = new THREE.MeshStandardMaterial({ color: heroCfg.head, roughness: 0.5 });
@@ -345,7 +341,7 @@ function rebuildHeroMesh() {
   inner.add(body);
 
   // Festive Santa Suit Trim (white fur hem, collar, black belt & golden buckle!)
-  if (typeof gameState !== 'undefined' && gameState.equippedBodyColor === 'santa_suit') {
+  if (bodyColorId === 'santa_suit') {
     const furMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.85 });
     const beltMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
     const buckleMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.35, metalness: 0.7, roughness: 0.2 });
@@ -467,6 +463,24 @@ function rebuildHeroMesh() {
     top.position.y = 1.72; top.castShadow = true;
     inner.add(carrot, lCheek, rCheek, brim, band, top);
   }
+
+  return { inner, leftFoot, rightFoot, tunicMat };
+}
+
+function rebuildHeroMesh() {
+  if (!threeCtx.scene) return;
+  if (threeCtx.heroGroup) {
+    threeCtx.scene.remove(threeCtx.heroGroup);
+  }
+
+  const heroCfg = getCurrentCharacter();
+  const bodyColorId = (typeof gameState !== 'undefined' && gameState.equippedBodyColor) ? gameState.equippedBodyColor : 'emerald';
+  const root = new THREE.Group();
+  const built = buildCharacterModelGroup(heroCfg, bodyColorId);
+  const inner = built.inner;
+  const leftFoot = built.leftFoot;
+  const rightFoot = built.rightFoot;
+  root.add(inner);
 
   // Quest Compass Arrow orbiting near ground pointing to objective
   const compassGroup = new THREE.Group();
@@ -1268,14 +1282,42 @@ function buildFurnitureMesh(itemId) {
   return g;
 }
 
+function getHouseDataRef() {
+  if (typeof getActiveHouseData === 'function') return getActiveHouseData();
+  return (typeof gameState !== 'undefined' && gameState) ? gameState : {};
+}
+
+function buildHostAvatarMesh(headId, bodyColorId, hostName) {
+  const heroCfg = (typeof CHARACTERS !== 'undefined' ? CHARACTERS.find(c => c.id === headId) : null)
+    || (typeof CHARACTERS !== 'undefined' ? CHARACTERS[0] : { style: 'fox', head: 0xf97316, accent: 0xfff7ed, tunic: 0x10b981, icon: '🦊' });
+
+  const root = new THREE.Group();
+  const built = buildCharacterModelGroup(heroCfg, bodyColorId);
+  const inner = built.inner;
+  root.add(inner);
+
+  // Waving right arm matching their equipped tunic/outfit!
+  const waveArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.42, 0.16), built.tunicMat);
+  waveArm.position.set(0.42, 0.76, 0.05);
+  waveArm.rotation.z = -0.65;
+  inner.add(waveArm);
+
+  const label = createFloatingLabelSprite(`👋 ${hostName}`, '#0f766e', '#5eead4');
+  label.position.set(0, 2.35, 0);
+  root.add(label);
+
+  return { root, inner, waveArm };
+}
+
 function rebuildHouseFurniture() {
   if (!threeCtx.houseFurnitureGroup) return;
   while (threeCtx.houseFurnitureGroup.children.length > 0) {
     threeCtx.houseFurnitureGroup.remove(threeCtx.houseFurnitureGroup.children[0]);
   }
-  const layout = (gameState && gameState.houseLayout) ? gameState.houseLayout : {};
-  const rotations = (gameState && gameState.houseLayoutRotations) ? gameState.houseLayoutRotations : {};
-  const dims = getHouseDims(gameState ? gameState.houseLevel : 0);
+  const hData = getHouseDataRef();
+  const layout = (hData && hData.houseLayout) ? hData.houseLayout : {};
+  const rotations = (hData && hData.houseLayoutRotations) ? hData.houseLayoutRotations : {};
+  const dims = getHouseDims(hData ? hData.houseLevel : 0);
   const activeSlots = getActiveHouseSlots(dims.level);
   const carpetHalfW = (Math.max(4.6, dims.livingWidth - 1.6) * TILE_3D + 0.8) / 2;
   const carpetHalfD = (6.4 * TILE_3D) / 2;
@@ -1357,9 +1399,10 @@ function rebuildHouseDisplays() {
   threeCtx.houseDisplays = [];
   threeCtx.houseDisplaySparkles = [];
 
-  const dims = getHouseDims(gameState ? gameState.houseLevel : 0);
-  const fishId = (gameState && gameState.displayedFish) ? gameState.displayedFish : null;
-  const plantId = (gameState && gameState.displayedPlant) ? gameState.displayedPlant : null;
+  const hData = getHouseDataRef();
+  const dims = getHouseDims(hData ? hData.houseLevel : 0);
+  const fishId = (hData && hData.displayedFish) ? hData.displayedFish : null;
+  const plantId = (hData && hData.displayedPlant) ? hData.displayedPlant : null;
   const fishObj = (fishId && typeof FISH_CATALOG !== 'undefined') ? FISH_CATALOG.find(f => f.id === fishId) : null;
   const plantObj = (plantId && typeof PLANT_CATALOG !== 'undefined') ? PLANT_CATALOG.find(p => p.id === plantId) : null;
 
@@ -1536,7 +1579,8 @@ function rebuildGardenFarmCrops() {
   threeCtx.houseFarmSparkles = [];
   threeCtx.houseFarmRainbowHalos = [];
   threeCtx.houseFarmSlotPads = [];
-  const plots = (gameState && Array.isArray(gameState.farmPlots)) ? gameState.farmPlots : [];
+  const hData = getHouseDataRef();
+  const plots = (hData && Array.isArray(hData.farmPlots)) ? hData.farmPlots : [];
   const leafMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.65 });
   const darkLeafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.65 });
   const sparkleGeo = new THREE.OctahedronGeometry(0.085, 0);
@@ -1759,8 +1803,13 @@ function teleportPlayerToHouseStation(stationKey) {
     tx = threeCtx.houseStations.pond.x;
     tz = threeCtx.houseStations.pond.z - 2.25;
     facingYaw = 0;
+  } else if (stationKey === 'frontDoor' && threeCtx.houseStations.frontDoor) {
+    tx = threeCtx.houseStations.frontDoor.x;
+    tz = threeCtx.houseStations.frontDoor.z - 1.65;
+    facingYaw = 0;
   } else if (stationKey === 'decorate') {
-    const dims = getHouseDims(gameState ? gameState.houseLevel : 0);
+    const hData = getHouseDataRef();
+    const dims = getHouseDims(hData ? hData.houseLevel : 0);
     tx = dims.livingCenterCol * TILE_3D;
     tz = 4.8 * TILE_3D;
     facingYaw = 0;
@@ -2156,7 +2205,9 @@ function startSantaChallengerCutscene(tx, tz, onDone) {
 
 function initHouseWorld() {
   clearChallengerCutscene();
-  const dims = getHouseDims(gameState ? gameState.houseLevel : 0);
+  const hData = getHouseDataRef();
+  const visiting = (typeof isVisitingNeighbor === 'function' && isVisitingNeighbor());
+  const dims = getHouseDims(hData ? hData.houseLevel : 0);
   const activeSlots = getActiveHouseSlots(dims.level);
 
   worldState.gates = [];
@@ -2187,7 +2238,8 @@ function initHouseWorld() {
   threeCtx.houseSeasonalLights = [];
   threeCtx.houseSnowflakes = [];
   threeCtx.houseTreeStar = null;
-  threeCtx.houseStations = { mirror: null, shop: null, farm: null, pond: null, santaTree: null };
+  threeCtx.houseStations = { mirror: null, shop: null, farm: null, pond: null, santaTree: null, frontDoor: null };
+  threeCtx.houseHostNpc = null;
   threeCtx.houseCarpetMesh = null;
   threeCtx.houseCarpetBorderMesh = null;
   threeCtx.portalOuterRing = null;
@@ -2505,7 +2557,7 @@ function initHouseWorld() {
     }
 
     // 9 World Challenger Trophy Plaques mounted on the Portal Room North (5) & East (4) walls
-    const earnedTrophies = (gameState && Array.isArray(gameState.worldTrophies)) ? gameState.worldTrophies : [];
+    const earnedTrophies = (hData && Array.isArray(hData.worldTrophies)) ? hData.worldTrophies : [];
     const plaqueSlots = [
       // 5 along North Wall (facing south)
       { x: (dims.rightWallCol + 1.35) * TILE_3D, z: 0.56 * TILE_3D, rotY: 0 },
@@ -2930,20 +2982,101 @@ function initHouseWorld() {
   threeCtx.houseDisplayGroup = dispGroup;
   rebuildHouseDisplays();
 
+  // Front Door on the Living Room South Wall (walk out to visit classmates' houses, or return home!)
+  {
+    const doorX = dims.livingCenterCol * TILE_3D;
+    const doorWallZ = (dims.rows - 1) * TILE_3D;
+    const doorGroup = new THREE.Group();
+    doorGroup.position.set(doorX, 0, doorWallZ - 0.96);
+
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.65 });
+    const panelMat = new THREE.MeshStandardMaterial({ color: visiting ? 0x0f766e : 0xb45309, roughness: 0.55 });
+    const knobMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.75, roughness: 0.2 });
+
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.95, 0.24), frameMat);
+    frame.position.y = 0.98;
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(1.42, 1.78, 0.28), panelMat);
+    panel.position.y = 0.92;
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), knobMat);
+    knob.position.set(0.48, 0.88, -0.18);
+
+    // Cute welcome mat right inside the Front Door
+    const matBase = new THREE.Mesh(
+      new THREE.BoxGeometry(1.65, 0.05, 0.95),
+      new THREE.MeshStandardMaterial({ color: visiting ? 0x14b8a6 : 0xd97706, roughness: 0.9 })
+    );
+    matBase.position.set(0, 0.03, -0.78);
+    matBase.receiveShadow = true;
+
+    const matInner = new THREE.Mesh(
+      new THREE.BoxGeometry(1.38, 0.055, 0.68),
+      new THREE.MeshStandardMaterial({ color: visiting ? 0xccfbf1 : 0xfef3c7, roughness: 0.9 })
+    );
+    matInner.position.set(0, 0.035, -0.78);
+
+    const doorSign = createFloatingLabelSprite(
+      visiting ? '🏠 Front Door (Go Home)' : '🚪 Visit Neighbors',
+      visiting ? '#0f766e' : '#9a3412',
+      visiting ? '#5eead4' : '#fde68a'
+    );
+    doorSign.position.set(0, 2.55, -0.2);
+
+    doorGroup.add(frame, panel, knob, matBase, matInner, doorSign);
+    threeCtx.worldGroup.add(doorGroup);
+    threeCtx.houseStations.frontDoor = { x: doorX, z: doorWallZ - 1.7 };
+  }
+
   // Seasonal Event 3D House Decorations
   if (isChristmas) {
     buildChristmasHouseDecor(dims);
   }
 
-  // Spawn Hero in center of the Main Living Room
-  worldState.player.x = dims.livingCenterCol * TILE_3D;
-  worldState.player.z = 4.5 * TILE_3D;
-  worldState.player.yaw = 0;
-  worldState.player.targetYaw = 0;
+  // If visiting a classmate's house, spawn the Host NPC (+ their Pet!) warmly greeting you!
+  if (visiting && hData) {
+    const hostX = dims.livingCenterCol * TILE_3D + 0.55;
+    const hostZ = 4.15 * TILE_3D;
+    const hostNpc = buildHostAvatarMesh(hData.equippedHead || 'fox', hData.equippedBodyColor || 'emerald', hData.name || 'Neighbor');
+    hostNpc.root.position.set(hostX, 0, hostZ);
+    threeCtx.worldGroup.add(hostNpc.root);
+
+    let hostPet = null;
+    if (hData.equippedPet && typeof PETS_CATALOG !== 'undefined') {
+      const petCfg = PETS_CATALOG.find(pc => pc.id === hData.equippedPet);
+      if (petCfg && typeof buildPetMesh3D === 'function') {
+        hostPet = buildPetMesh3D(petCfg);
+        hostPet.root.position.set(hostX - 1.15, 0, hostZ + 0.35);
+        threeCtx.worldGroup.add(hostPet.root);
+      }
+    }
+    threeCtx.houseHostNpc = {
+      root: hostNpc.root,
+      inner: hostNpc.inner,
+      waveArm: hostNpc.waveArm,
+      pet: hostPet,
+      x: hostX,
+      z: hostZ
+    };
+  }
+
+  // Spawn Hero: right inside the Front Door when visiting a neighbor, or center of Living Room at home!
+  if (visiting && threeCtx.houseStations.frontDoor) {
+    worldState.player.x = threeCtx.houseStations.frontDoor.x;
+    worldState.player.z = threeCtx.houseStations.frontDoor.z - 1.55;
+    worldState.player.yaw = Math.PI;
+    worldState.player.targetYaw = Math.PI;
+  } else {
+    worldState.player.x = dims.livingCenterCol * TILE_3D;
+    worldState.player.z = 4.5 * TILE_3D;
+    worldState.player.yaw = 0;
+    worldState.player.targetYaw = 0;
+  }
   worldState.player.moving = false;
 
   if (threeCtx.heroGroup) {
     threeCtx.heroGroup.position.set(worldState.player.x, 0, worldState.player.z);
+  }
+  if (threeCtx.heroInner) {
+    threeCtx.heroInner.rotation.y = worldState.player.yaw;
   }
   rebuildPetMesh();
   if (threeCtx.camera) {
@@ -3011,7 +3144,9 @@ function buildChristmasHouseDecor(dims) {
   }
 
   // 1. INTERACTIVE CHRISTMAS TREE NEXT TO THE FIREPLACE (One-time Giant Santa Boss Event!)
-  const alreadyBeatSanta = (typeof gameState !== 'undefined' && Array.isArray(gameState.completedEvents) && gameState.completedEvents.includes('christmas_santa'));
+  const hData = getHouseDataRef();
+  const visiting = (typeof isVisitingNeighbor === 'function' && isVisitingNeighbor());
+  const alreadyBeatSanta = visiting || (hData && Array.isArray(hData.completedEvents) && hData.completedEvents.includes('christmas_santa'));
   if (!alreadyBeatSanta) {
     const fpCol = dims.level === 0 ? 12 : dims.livingCenterCol;
     const tx = (fpCol + 1.55) * TILE_3D;
@@ -3595,7 +3730,8 @@ function syncWorldVisualStates() {
 
 function isTileSolid(r, c) {
   if (typeof currentZone !== 'undefined' && currentZone === 'house') {
-    const dims = getHouseDims(gameState ? gameState.houseLevel : 0);
+    const hData = getHouseDataRef();
+    const dims = getHouseDims(hData ? hData.houseLevel : 0);
     if (r <= 0 || r >= dims.rows - 1 || c <= 0 || c >= dims.cols - 1) return true;
     if ((c === 7 || c === dims.rightWallCol) && (r < 4 || r > 5)) return true;
     return false;
@@ -3778,8 +3914,16 @@ function updateWorld3D(dt, now) {
         const frm = threeCtx.houseStations.farm;
         const pnd = threeCtx.houseStations.pond;
         const st  = threeCtx.houseStations.santaTree;
+        const fdr = threeCtx.houseStations.frontDoor;
+        const visiting = (typeof isVisitingNeighbor === 'function' && isVisitingNeighbor());
 
-        if (st && st.active && Math.hypot(p.x - st.x, p.z - st.z) < 1.45) {
+        if (fdr && Math.hypot(p.x - fdr.x, p.z - fdr.z) < 1.25) {
+          clearMovementKeys();
+          p.x = fdr.x;
+          p.z = fdr.z - 1.65;
+          if (threeCtx.heroGroup) threeCtx.heroGroup.position.set(p.x, 0, p.z);
+          if (typeof openNeighborsModal === 'function') openNeighborsModal();
+        } else if (!visiting && st && st.active && Math.hypot(p.x - st.x, p.z - st.z) < 1.45) {
           clearMovementKeys();
           st.active = false;
           if (st.group) st.group.visible = false;
@@ -3800,25 +3944,37 @@ function updateWorld3D(dt, now) {
           p.x = mir.x;
           p.z = mir.z + 2.25;
           if (threeCtx.heroGroup) threeCtx.heroGroup.position.set(p.x, 0, p.z);
-          if (typeof openMirrorModal === 'function') openMirrorModal();
+          if (visiting) {
+            exploreCooldownUntil = Date.now() + 900;
+            if (typeof showVisitorReadOnlyNotice === 'function') showVisitorReadOnlyNotice('mirror');
+          } else if (typeof openMirrorModal === 'function') openMirrorModal();
         } else if (shp && Math.hypot(p.x - shp.x, p.z - shp.z) < 1.3) {
           clearMovementKeys();
           p.x = shp.x;
           p.z = shp.z + 2.25;
           if (threeCtx.heroGroup) threeCtx.heroGroup.position.set(p.x, 0, p.z);
-          if (typeof openShopModal === 'function') openShopModal();
+          if (visiting) {
+            exploreCooldownUntil = Date.now() + 900;
+            if (typeof showVisitorReadOnlyNotice === 'function') showVisitorReadOnlyNotice('market');
+          } else if (typeof openShopModal === 'function') openShopModal();
         } else if (frm && Math.hypot(p.x - frm.x, p.z - frm.z) < 1.3) {
           clearMovementKeys();
           p.x = frm.x;
           p.z = frm.z + 2.25;
           if (threeCtx.heroGroup) threeCtx.heroGroup.position.set(p.x, 0, p.z);
-          if (typeof openFarmingModal === 'function') openFarmingModal();
+          if (visiting) {
+            exploreCooldownUntil = Date.now() + 900;
+            if (typeof showVisitorReadOnlyNotice === 'function') showVisitorReadOnlyNotice('farm');
+          } else if (typeof openFarmingModal === 'function') openFarmingModal();
         } else if (pnd && Math.hypot(p.x - pnd.x, p.z - pnd.z) < 1.3) {
           clearMovementKeys();
           p.x = pnd.x;
           p.z = pnd.z - 2.25;
           if (threeCtx.heroGroup) threeCtx.heroGroup.position.set(p.x, 0, p.z);
-          if (typeof openFishingModal === 'function') openFishingModal();
+          if (visiting) {
+            exploreCooldownUntil = Date.now() + 900;
+            if (typeof showVisitorReadOnlyNotice === 'function') showVisitorReadOnlyNotice('pond');
+          } else if (typeof openFishingModal === 'function') openFishingModal();
         } else {
           let triggeredDisplay = false;
           for (const dp of (threeCtx.houseDisplays || [])) {
@@ -3827,7 +3983,10 @@ function updateWorld3D(dt, now) {
               p.x = dp.x + dp.stepDx;
               p.z = dp.z + dp.stepDz;
               if (threeCtx.heroGroup) threeCtx.heroGroup.position.set(p.x, 0, p.z);
-              if (dp.kind === 'fish' && typeof openFishingModal === 'function') {
+              if (visiting) {
+                exploreCooldownUntil = Date.now() + 800;
+                if (typeof inspectNeighborDisplay === 'function') inspectNeighborDisplay(dp.kind);
+              } else if (dp.kind === 'fish' && typeof openFishingModal === 'function') {
                 openFishingModal(true);
               } else if (dp.kind === 'plant' && typeof openFarmingModal === 'function') {
                 openFarmingModal(true);
@@ -3836,7 +3995,7 @@ function updateWorld3D(dt, now) {
               break;
             }
           }
-          if (!triggeredDisplay) {
+          if (!triggeredDisplay && !visiting) {
             for (const hp of threeCtx.housePortals) {
               const triggerDist = hp.isMaster ? 1.85 : 1.15;
               if (Math.hypot(p.x - hp.x, p.z - hp.z) < triggerDist) {
@@ -4170,6 +4329,24 @@ function updateWorld3D(dt, now) {
         posAttr.setXYZ(0, p.x, 1.15, p.z + 0.25);
         posAttr.setXYZ(1, bob.wx, 0.22 + dip, bob.wz);
         posAttr.needsUpdate = true;
+      }
+    }
+
+    // Animate Host NPC (gently bobbing, waving, and turning toward the visitor!)
+    if (threeCtx.houseHostNpc) {
+      const npc = threeCtx.houseHostNpc;
+      npc.inner.position.y = Math.abs(Math.sin(tSec * 2.6)) * 0.09;
+      if (npc.waveArm) {
+        npc.waveArm.rotation.z = -0.65 + Math.sin(tSec * 5.2) * 0.35;
+      }
+      const targetYaw = Math.atan2(p.x - npc.x, p.z - npc.z);
+      let dYaw = targetYaw - npc.inner.rotation.y;
+      while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+      while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+      npc.inner.rotation.y += dYaw * Math.min(1, dt * 6);
+      if (npc.pet && npc.pet.inner) {
+        npc.pet.inner.position.y = Math.abs(Math.sin(tSec * 4.2 + 0.8)) * 0.14;
+        npc.pet.inner.rotation.y = npc.inner.rotation.y;
       }
     }
 

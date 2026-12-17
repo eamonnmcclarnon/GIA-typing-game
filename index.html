@@ -8,11 +8,11 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.148.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./supabase-config.js?v=20261216h"></script>
-  <script src="./worlds.js?v=20261216h"></script>
-  <script src="./logo-data.js?v=20261216h"></script>
-  <script src="./display-art-data.js?v=20261216h"></script>
-  <script src="./scene3d.js?v=20261216h"></script>
+  <script src="./supabase-config.js?v=20261217b"></script>
+  <script src="./worlds.js?v=20261217b"></script>
+  <script src="./logo-data.js?v=20261217b"></script>
+  <script src="./display-art-data.js?v=20261217b"></script>
+  <script src="./scene3d.js?v=20261217b"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -164,6 +164,9 @@
               </button>
               <button type="button" id="btn-toggle-decorate" onclick="closeAllPopoutMenus(); if (typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('decorate'); openDecorateModal();" class="w-full text-left bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold text-sm px-3 py-2 rounded-2xl flex items-center gap-2.5 cursor-pointer transition-colors">
                 <span class="text-lg">🔨</span><span>Decorate House</span>
+              </button>
+              <button type="button" onclick="closeAllPopoutMenus(); if (typeof teleportPlayerToHouseStation === 'function') teleportPlayerToHouseStation('frontDoor'); openNeighborsModal();" class="w-full text-left bg-amber-50 hover:bg-amber-100 text-amber-900 font-bold text-sm px-3 py-2 rounded-2xl flex items-center gap-2.5 cursor-pointer transition-colors">
+                <span class="text-lg">🚪</span><span>Visit Neighbors</span>
               </button>
             </div>
           </div>
@@ -691,6 +694,62 @@
       </div>
     </div>
 
+    <!-- FLOATING VISITING NEIGHBOR BAR (shown while touring a classmate's house) -->
+    <div id="visiting-house-bar" class="hidden fixed inset-x-0 bottom-3 sm:bottom-4 z-30 flex justify-center px-3 pointer-events-none">
+      <div class="pointer-events-auto bg-teal-900/92 backdrop-blur-md text-white border-4 border-teal-300 rounded-3xl shadow-2xl px-4 py-2.5 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 pop-in">
+        <span class="text-sm font-bold flex items-center gap-1.5">
+          <span>🏡</span>
+          <span>Visiting <span id="visiting-host-name" class="text-amber-300">Neighbor</span>'s House</span>
+        </span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openNeighborsModal()" class="btn-3d bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs px-3 py-1.5 rounded-xl cursor-pointer">
+            🚪 Visit Another
+          </button>
+          <button type="button" onclick="returnToMyHouse()" class="btn-3d bg-white hover:bg-teal-50 text-teal-900 font-bold text-xs px-3.5 py-1.5 rounded-xl cursor-pointer">
+            🏠 Return Home
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIEW 4I: VISIT CLASSMATES' HOUSES MODAL -->
+    <div id="modal-neighbors" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div class="bg-white rounded-3xl border-4 border-amber-400 max-w-2xl w-full p-5 sm:p-6 shadow-2xl pop-in flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between gap-2 border-b-2 border-slate-100 pb-3">
+          <div>
+            <h2 class="text-2xl font-bold text-amber-700">🚪 Visit Neighbors</h2>
+            <p class="text-xs text-slate-500">Step outside your front door and tour classmates' decorated houses, trophies &amp; displays!</p>
+          </div>
+          <button type="button" onclick="closeNeighborsModal()" class="bg-slate-100 hover:bg-slate-200 w-9 h-9 rounded-full font-bold text-slate-600 cursor-pointer shrink-0">✕</button>
+        </div>
+
+        <button id="btn-neighbors-go-home" type="button" onclick="returnToMyHouse()" class="hidden btn-3d w-full bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-600 hover:to-emerald-700 text-white font-bold py-3 px-4 rounded-2xl text-sm cursor-pointer">
+          🏠 Go Back to My Own House
+        </button>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="neighbors-search-input" type="text" placeholder="🔍 Search classmate name..." oninput="renderNeighborsList()" class="flex-1 min-w-[180px] border-2 border-slate-200 focus:border-amber-400 outline-none rounded-2xl px-3.5 py-2 text-sm font-medium" />
+          <button type="button" onclick="fetchRoomNeighbors()" class="btn-3d bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-3.5 py-2.5 rounded-2xl cursor-pointer">
+            🔄 Refresh
+          </button>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">🏫 Classmates in Room: <span id="neighbors-room-badge" class="text-amber-700">class1</span></h3>
+            <span id="neighbors-count-badge" class="text-[11px] font-bold text-slate-400"></span>
+          </div>
+          <div id="neighbors-list-status" class="hidden text-xs font-medium text-slate-500 bg-slate-50 border border-slate-200 rounded-2xl p-3 text-center"></div>
+          <div id="neighbors-list-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+
+        <div class="border-t-2 border-slate-100 pt-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">✨ Featured Neighborhood Houses</h3>
+          <div id="neighbors-demo-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- VIEW 4H: HOUSE DECORATE / FURNITURE INVENTORY MODAL -->
     <div id="modal-decorate" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div class="bg-white rounded-3xl border-4 border-emerald-400 max-w-2xl w-full p-5 sm:p-6 shadow-2xl pop-in flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
@@ -817,6 +876,8 @@
     };
 
     let currentZone = 'house'; // 'house' | 'world'
+    let visitingHouse = null; // null = own house, or neighbor house data object
+    let roomNeighborsCache = [];
     let decorateMode = false;
     let selectedDecorItem = 'bed_basic'; // item id, '__rotate__' to turn placed furniture, or '' to clear slot
     let selectedDecorRotation = 0; // 0: Front, 1: Right, 2: Back, 3: Left
@@ -932,8 +993,17 @@
       return BODY_COLORS.find(c => c.id === id) || BODY_COLORS[0];
     }
 
+    function isVisitingNeighbor() {
+      return !!visitingHouse;
+    }
+
+    function getActiveHouseData() {
+      return visitingHouse || gameState;
+    }
+
     function getCurrentCarpetColor() {
-      const id = gameState.equippedCarpet || 'cream';
+      const hData = getActiveHouseData();
+      const id = (hData && hData.equippedCarpet) || 'cream';
       return CARPET_COLORS.find(c => c.id === id) || CARPET_COLORS[0];
     }
 
@@ -1093,6 +1163,9 @@
       document.getElementById('view-minigame').classList.add('hidden');
       document.getElementById('view-adventure').classList.remove('hidden');
       document.getElementById('modal-missions').classList.add('hidden');
+      document.getElementById('modal-neighbors').classList.add('hidden');
+      document.getElementById('visiting-house-bar').classList.add('hidden');
+      visitingHouse = null;
       document.getElementById('modal-mirror').classList.add('hidden');
       document.getElementById('modal-shop').classList.add('hidden');
       document.getElementById('modal-fishing').classList.add('hidden');
@@ -1343,6 +1416,9 @@
       document.getElementById('view-minigame').classList.add('hidden');
       document.getElementById('view-adventure').classList.remove('hidden');
       document.getElementById('modal-missions').classList.add('hidden');
+      document.getElementById('modal-neighbors').classList.add('hidden');
+      document.getElementById('visiting-house-bar').classList.add('hidden');
+      visitingHouse = null;
       document.getElementById('modal-mirror').classList.add('hidden');
       document.getElementById('modal-shop').classList.add('hidden');
       document.getElementById('modal-reward').classList.add('hidden');
@@ -2226,10 +2302,17 @@
     // ========================================================================
     function updateZoneChrome() {
       const isHouse = currentZone === 'house';
-      document.getElementById('btn-go-home').classList.toggle('hidden', isHouse);
+      const visiting = isHouse && isVisitingNeighbor();
+      document.getElementById('btn-go-home').classList.toggle('hidden', isHouse && !visiting);
       document.getElementById('world-progress-stats').classList.toggle('hidden', isHouse);
-      document.getElementById('house-header-actions').classList.toggle('hidden', !isHouse);
-      if (!isHouse) {
+      document.getElementById('house-header-actions').classList.toggle('hidden', !isHouse || visiting);
+      const visitBar = document.getElementById('visiting-house-bar');
+      if (visitBar) visitBar.classList.toggle('hidden', !visiting);
+      if (visiting) {
+        const hostEl = document.getElementById('visiting-host-name');
+        if (hostEl) hostEl.textContent = visitingHouse.name || 'Neighbor';
+      }
+      if (!isHouse || visiting) {
         decorateMode = false;
         const pb = document.getElementById('decorate-place-banner');
         if (pb) pb.classList.add('hidden');
@@ -2237,28 +2320,35 @@
         if (dm) dm.classList.add('hidden');
       }
       if (isHouse) {
-        const hCfg = getHouseConfig(gameState.houseLevel);
+        const hData = getActiveHouseData();
+        const hCfg = getHouseConfig(hData.houseLevel || 0);
         const ev = (typeof getActiveSeasonalEvent === 'function') ? getActiveSeasonalEvent() : null;
-        document.getElementById('mission-icon').textContent = ev ? ev.icon : hCfg.icon;
-        document.getElementById('mission-badge').textContent = ev
-          ? `${hCfg.name} • ${ev.badge}`
-          : `${hCfg.name} • ${hCfg.maxSlots} Spots`;
-        document.getElementById('mission-title').textContent = gameState.studentName ? `${gameState.studentName}'s House` : 'My House';
-        document.getElementById('mission-subtitle').textContent = ev
-          ? `${ev.icon} ${ev.name} • Left: Winter Garden, Market, Farm & Pond • Center: Living Room • Right: World Portal`
-          : 'Left: Garden, Market, Farm & Pond • Center: Living Room & Mirror • Right: World Portal';
+        document.getElementById('mission-icon').textContent = visiting ? '🏡' : (ev ? ev.icon : hCfg.icon);
+        document.getElementById('mission-badge').textContent = visiting
+          ? `Visiting • ${hCfg.name}`
+          : (ev ? `${hCfg.name} • ${ev.badge}` : `${hCfg.name} • ${hCfg.maxSlots} Spots`);
+        document.getElementById('mission-title').textContent = visiting
+          ? `${visitingHouse.name}'s House`
+          : (gameState.studentName ? `${gameState.studentName}'s House` : 'My House');
+        document.getElementById('mission-subtitle').textContent = visiting
+          ? `Touring ${visitingHouse.name}'s house! Walk around to admire their furniture, trophies, displays & garden!`
+          : (ev
+            ? `${ev.icon} ${ev.name} • Left: Winter Garden, Market, Farm & Pond • Center: Living Room • Right: World Portal`
+            : 'Left: Garden, Market, Farm & Pond • Center: Living Room & Mirror • Right: World Portal');
       }
       updateStatsDisplay();
     }
 
-    function enterHouse() {
+    function enterHouse(keepVisiting = false) {
       clearMovementKeys();
       clearInterval(mgInterval); clearInterval(mgSpawnInterval);
       currentZone = 'house';
+      if (!keepVisiting) visitingHouse = null;
       decorateMode = false;
       const pb = document.getElementById('decorate-place-banner');
       if (pb) pb.classList.add('hidden');
       document.getElementById('modal-decorate').classList.add('hidden');
+      document.getElementById('modal-neighbors').classList.add('hidden');
       document.getElementById('view-minigame').classList.add('hidden');
       document.getElementById('view-adventure').classList.remove('hidden');
       document.getElementById('modal-missions').classList.add('hidden');
@@ -2277,6 +2367,283 @@
       setMode('explore');
       initHouseWorld();
       updateZoneChrome();
+    }
+
+    // ========================================================================
+    // VISIT CLASSMATES' HOUSES (FRONT DOOR NEIGHBORHOOD)
+    // ========================================================================
+    const DEMO_NEIGHBOR_HOUSES = [
+      {
+        id: 'demo_hoot',
+        isDemo: true,
+        name: 'Prof. Hoot',
+        stars: 180,
+        houseLevel: 1,
+        equippedHead: 'owl',
+        equippedBodyColor: 'violet',
+        equippedCarpet: 'sky',
+        equippedPet: 'pet_owl',
+        displayedFish: 'koi',
+        displayedPlant: 'golden_apple',
+        houseLayout: {
+          slot_0: 'bed_basic',
+          slot_1: 'bookshelf',
+          slot_2: 'fireplace',
+          slot_3: 'plant_pot',
+          slot_4: 'globe_stand',
+          slot_5: 'lamp_cozy'
+        },
+        houseLayoutRotations: { slot_1: 1, slot_4: 2 },
+        farmPlots: [
+          { plantId: 'strawberry', stage: 2 },
+          { plantId: 'carrot', stage: 1 },
+          { plantId: 'golden_apple', stage: 2 },
+          { plantId: null, stage: 0 },
+          { plantId: 'blueberry', stage: 2 },
+          { plantId: null, stage: 0 },
+          { plantId: 'pumpkin', stage: 1 },
+          { plantId: null, stage: 0 },
+          { plantId: 'watermelon', stage: 2 }
+        ],
+        worldTrophies: [1, 2, 3, 4],
+        completedEvents: []
+      },
+      {
+        id: 'demo_fox',
+        isDemo: true,
+        name: 'Captain Fox',
+        stars: 620,
+        houseLevel: 3,
+        equippedHead: 'fox',
+        equippedBodyColor: 'gold',
+        equippedCarpet: 'crimson',
+        equippedPet: 'pet_dragon',
+        displayedFish: 'taco_fish',
+        displayedPlant: 'taco_flytrap',
+        houseLayout: {
+          slot_0: 'bed_royal',
+          slot_1: 'piano',
+          slot_2: 'taco_stand',
+          slot_3: 'arcade',
+          slot_4: 'sofa_plush',
+          slot_5: 'bookshelf',
+          slot_6: 'aquarium',
+          slot_7: 'telescope'
+        },
+        houseLayoutRotations: { slot_1: 3, slot_2: 0, slot_3: 1, slot_4: 2 },
+        farmPlots: [
+          { plantId: 'taco_flytrap', stage: 2 },
+          { plantId: 'starlight_poinsettia', stage: 2 },
+          { plantId: 'crystal_melon', stage: 2 },
+          { plantId: 'mango', stage: 1 },
+          { plantId: 'dragonfruit', stage: 2 },
+          { plantId: 'carrot', stage: 1 },
+          { plantId: 'sun_pumpkin', stage: 2 },
+          { plantId: null, stage: 0 },
+          { plantId: 'rainbow_berry', stage: 2 }
+        ],
+        worldTrophies: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+        completedEvents: ['christmas_santa']
+      }
+    ];
+
+    function openNeighborsModal() {
+      clearMovementKeys();
+      activeMode = 'modal';
+      const roomEl = document.getElementById('neighbors-room-badge');
+      if (roomEl) roomEl.textContent = currentRoomCode || 'class1';
+      const goHomeBtn = document.getElementById('btn-neighbors-go-home');
+      if (goHomeBtn) goHomeBtn.classList.toggle('hidden', !isVisitingNeighbor());
+      const searchEl = document.getElementById('neighbors-search-input');
+      if (searchEl) searchEl.value = '';
+      document.getElementById('modal-neighbors').classList.remove('hidden');
+      renderDemoNeighbors();
+      fetchRoomNeighbors();
+      playSound('click');
+    }
+
+    function closeNeighborsModal() {
+      document.getElementById('modal-neighbors').classList.add('hidden');
+      exploreCooldownUntil = Date.now() + 700;
+      activeMode = 'explore';
+    }
+
+    async function fetchRoomNeighbors() {
+      const statusEl = document.getElementById('neighbors-list-status');
+      const grid = document.getElementById('neighbors-list-grid');
+      const countEl = document.getElementById('neighbors-count-badge');
+      if (!grid || !statusEl) return;
+
+      if (!sbClient) {
+        roomNeighborsCache = [];
+        grid.innerHTML = '';
+        if (countEl) countEl.textContent = 'Offline';
+        statusEl.textContent = 'Connect to Supabase to see classmates in your room — try the Featured Houses below!';
+        statusEl.classList.remove('hidden');
+        return;
+      }
+
+      statusEl.textContent = '⏳ Looking down the street for classmates...';
+      statusEl.classList.remove('hidden');
+      grid.innerHTML = '';
+
+      try {
+        const { data, error } = await sbClient.rpc('list_room_houses', { p_room_code: currentRoomCode });
+        if (error) {
+          roomNeighborsCache = [];
+          if (countEl) countEl.textContent = '';
+          statusEl.textContent = 'Run the updated schema.sql in Supabase to enable live classmate houses — you can tour the Featured Houses below right now!';
+          statusEl.classList.remove('hidden');
+          return;
+        }
+        const myLower = (gameState.studentName || '').trim().toLowerCase();
+        roomNeighborsCache = (Array.isArray(data) ? data : []).filter(
+          n => n && n.name && String(n.name).trim().toLowerCase() !== myLower
+        );
+        renderNeighborsList();
+      } catch (e) {
+        roomNeighborsCache = [];
+        statusEl.textContent = 'Could not load neighbors right now. Try the Featured Houses below!';
+        statusEl.classList.remove('hidden');
+      }
+    }
+
+    function renderNeighborsList() {
+      const grid = document.getElementById('neighbors-list-grid');
+      const statusEl = document.getElementById('neighbors-list-status');
+      const countEl = document.getElementById('neighbors-count-badge');
+      if (!grid || !statusEl) return;
+
+      const q = ((document.getElementById('neighbors-search-input')?.value) || '').trim().toLowerCase();
+      const filtered = roomNeighborsCache.filter(n => !q || String(n.name).toLowerCase().includes(q));
+      if (countEl) countEl.textContent = `${filtered.length} neighbor${filtered.length === 1 ? '' : 's'}`;
+
+      grid.innerHTML = '';
+      if (filtered.length === 0) {
+        statusEl.textContent = q
+          ? `No classmates matching "${q}" in this room.`
+          : 'No other classmates in this room yet! Try touring the Featured Houses below.';
+        statusEl.classList.remove('hidden');
+        return;
+      }
+      statusEl.classList.add('hidden');
+
+      filtered.forEach(n => {
+        const headCfg = CHARACTERS.find(c => c.id === n.equippedHead) || CHARACTERS[0];
+        const hCfg = getHouseConfig(Number(n.houseLevel) || 0);
+        const lvl = getLevelInfo(Number(n.stars) || 0).level;
+        const isCurrent = visitingHouse && !visitingHouse.isDemo && String(visitingHouse.name).toLowerCase() === String(n.name).toLowerCase();
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-2xl border-2 flex items-center justify-between gap-2.5 ${
+          isCurrent ? 'bg-teal-50 border-teal-400' : 'bg-slate-50 border-slate-200 hover:border-amber-300'
+        }`;
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-2xl bg-white p-1.5 rounded-xl border border-slate-200 shrink-0">${headCfg.icon}</span>
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-slate-800 truncate">${String(n.name).replace(/[<>&]/g, '')}</div>
+              <div class="text-[11px] font-bold text-slate-500 truncate">${hCfg.icon} ${hCfg.name} • Lvl. ${lvl}</div>
+            </div>
+          </div>
+          ${isCurrent
+            ? '<span class="bg-teal-100 text-teal-800 font-bold text-xs px-2.5 py-1 rounded-xl shrink-0">📍 Here</span>'
+            : `<button type="button" class="btn-3d bg-amber-400 hover:bg-amber-500 text-slate-900 font-bold text-xs px-3 py-1.5 rounded-xl cursor-pointer shrink-0">🚪 Visit</button>`
+          }
+        `;
+        const btn = card.querySelector('button');
+        if (btn) btn.onclick = () => visitNeighborHouse(n.name, false);
+        grid.appendChild(card);
+      });
+    }
+
+    function renderDemoNeighbors() {
+      const grid = document.getElementById('neighbors-demo-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      DEMO_NEIGHBOR_HOUSES.forEach(demo => {
+        const headCfg = CHARACTERS.find(c => c.id === demo.equippedHead) || CHARACTERS[0];
+        const hCfg = getHouseConfig(demo.houseLevel || 0);
+        const isCurrent = visitingHouse && visitingHouse.id === demo.id;
+        const card = document.createElement('div');
+        card.className = `p-3 rounded-2xl border-2 flex items-center justify-between gap-2.5 ${
+          isCurrent ? 'bg-teal-50 border-teal-400' : 'bg-amber-50/60 border-amber-200 hover:border-amber-400'
+        }`;
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="text-2xl bg-white p-1.5 rounded-xl border border-amber-200 shrink-0">${headCfg.icon}</span>
+            <div class="min-w-0">
+              <div class="font-bold text-sm text-slate-800 truncate">${demo.name}</div>
+              <div class="text-[11px] font-bold text-amber-800 truncate">${hCfg.icon} ${hCfg.name} • Demo</div>
+            </div>
+          </div>
+          ${isCurrent
+            ? '<span class="bg-teal-100 text-teal-800 font-bold text-xs px-2.5 py-1 rounded-xl shrink-0">📍 Here</span>'
+            : `<button type="button" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs px-3 py-1.5 rounded-xl cursor-pointer shrink-0">🚪 Visit</button>`
+          }
+        `;
+        const btn = card.querySelector('button');
+        if (btn) btn.onclick = () => visitNeighborHouse(demo.id, true);
+        grid.appendChild(card);
+      });
+    }
+
+    async function visitNeighborHouse(nameOrId, isDemo = false) {
+      if (isDemo) {
+        const demo = DEMO_NEIGHBOR_HOUSES.find(d => d.id === nameOrId);
+        if (!demo) return;
+        visitingHouse = JSON.parse(JSON.stringify(demo));
+        playSound('encounter');
+        enterHouse(true);
+        showToastBanner('🏡', `Welcome to ${visitingHouse.name}'s house!`, 'bg-teal-600');
+        return;
+      }
+
+      if (!sbClient) return;
+      try {
+        const { data, error } = await sbClient.rpc('get_neighbor_house', {
+          p_room_code: currentRoomCode,
+          p_name: nameOrId
+        });
+        if (error || !data || !data.found || !data.house) {
+          showToastBanner('⚠️', `Could not open ${nameOrId}'s house right now.`, 'bg-rose-500');
+          return;
+        }
+        visitingHouse = data.house;
+        playSound('encounter');
+        enterHouse(true);
+        showToastBanner('🏡', `Welcome to ${visitingHouse.name}'s house!`, 'bg-teal-600');
+      } catch (e) {
+        showToastBanner('⚠️', 'Could not load neighbor house.', 'bg-rose-500');
+      }
+    }
+
+    function returnToMyHouse() {
+      visitingHouse = null;
+      playSound('pop');
+      enterHouse(false);
+      showToastBanner('🏠', 'Welcome back to your own house!', 'bg-emerald-600');
+    }
+
+    function showVisitorReadOnlyNotice(station) {
+      const hostName = (visitingHouse && visitingHouse.name) ? visitingHouse.name : 'your neighbor';
+      const msgMap = {
+        mirror: `That's ${hostName}'s Magic Mirror! Head to the 🚪 Front Door to return home.`,
+        market: `You're visiting ${hostName}'s garden! Return home to shop at your Market.`,
+        farm: `You're admiring ${hostName}'s crops! Return home to tend your own Farm.`,
+        pond: `You're visiting ${hostName}'s pond! Return home to cast your own line.`
+      };
+      showToastBanner('🏡', msgMap[station] || `You're visiting ${hostName}'s house!`, 'bg-teal-600');
+    }
+
+    function inspectNeighborDisplay(kind) {
+      if (!visitingHouse) return;
+      if (kind === 'fish') {
+        if (visitingHouse.displayedFish) openFishLightbox(visitingHouse.displayedFish, true);
+        else showToastBanner('🐠', `${visitingHouse.name}'s fish tank is empty right now.`, 'bg-teal-600');
+      } else if (kind === 'plant') {
+        if (visitingHouse.displayedPlant) openPlantLightbox(visitingHouse.displayedPlant, true);
+        else showToastBanner('🌿', `${visitingHouse.name}'s plant display is empty right now.`, 'bg-teal-600');
+      }
     }
 
     function enterWorldFromHouse(idx) {
@@ -3402,7 +3769,7 @@
       playSound('pop');
     }
 
-    function openFishLightbox(fishId) {
+    function openFishLightbox(fishId, readOnly = false) {
       const fish = FISH_CATALOG.find(f => f.id === fishId);
       if (!fish || !fish.image) return;
       activeLightboxItem = { kind: 'fish', id: fish.id };
@@ -3416,9 +3783,12 @@
       rarEl.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${rCfg.badgeClass}`;
       document.getElementById('fish-lightbox-desc').textContent = fish.desc;
       const count = rec ? rec.count : 0;
-      document.getElementById('fish-lightbox-meta').textContent =
-        `⭐ ${fish.stars} Stars • Caught: ${count}${rec && rec.bestClean ? ' • ✨ Perfect Catch' : ''}`;
-      updateLightboxDisplayButton();
+      document.getElementById('fish-lightbox-meta').textContent = readOnly && visitingHouse
+        ? `🏡 Displayed in ${visitingHouse.name}'s Fish Tank • ⭐ ${fish.stars}`
+        : `⭐ ${fish.stars} Stars • Caught: ${count}${rec && rec.bestClean ? ' • ✨ Perfect Catch' : ''}`;
+      const dispBtn = document.getElementById('fish-lightbox-display-btn');
+      if (dispBtn) dispBtn.classList.toggle('hidden', !!readOnly);
+      if (!readOnly) updateLightboxDisplayButton();
       document.getElementById('modal-fish-lightbox').classList.remove('hidden');
       playSound('click');
     }
@@ -3427,7 +3797,7 @@
       document.getElementById('modal-fish-lightbox').classList.add('hidden');
     }
 
-    function openPlantLightbox(plantId) {
+    function openPlantLightbox(plantId, readOnly = false) {
       const plant = PLANT_CATALOG.find(p => p.id === plantId);
       if (!plant || !plant.image) return;
       activeLightboxItem = { kind: 'plant', id: plant.id };
@@ -3441,9 +3811,12 @@
       rarEl.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${rCfg.badgeClass}`;
       document.getElementById('fish-lightbox-desc').textContent = plant.desc;
       const count = rec ? rec.count : 0;
-      document.getElementById('fish-lightbox-meta').textContent =
-        `⭐ ${plant.stars} Stars • Harvested: ${count}${rec && rec.bestClean ? ' • ✨ Perfect Harvest' : ''}`;
-      updateLightboxDisplayButton();
+      document.getElementById('fish-lightbox-meta').textContent = readOnly && visitingHouse
+        ? `🏡 Displayed in ${visitingHouse.name}'s Plant Stand • ⭐ ${plant.stars}`
+        : `⭐ ${plant.stars} Stars • Harvested: ${count}${rec && rec.bestClean ? ' • ✨ Perfect Harvest' : ''}`;
+      const dispBtn = document.getElementById('fish-lightbox-display-btn');
+      if (dispBtn) dispBtn.classList.toggle('hidden', !!readOnly);
+      if (!readOnly) updateLightboxDisplayButton();
       document.getElementById('modal-fish-lightbox').classList.remove('hidden');
       playSound('click');
     }
@@ -3975,12 +4348,15 @@
 
     function selectMission(idx) {
       currentZone = 'world';
+      visitingHouse = null;
       decorateMode = false;
       gameState.missionIndex = idx; gameState.sentenceIndex = 0; gameState.charIndex = 0; currentSentenceStartTime = null; saveProgress();
       clearInterval(mgInterval); clearInterval(mgSpawnInterval);
       document.getElementById('view-minigame').classList.add('hidden');
       document.getElementById('view-adventure').classList.remove('hidden');
       document.getElementById('modal-missions').classList.add('hidden');
+      document.getElementById('modal-neighbors').classList.add('hidden');
+      document.getElementById('visiting-house-bar').classList.add('hidden');
       document.getElementById('farm-live-bar').classList.add('hidden');
       document.getElementById('farm-live-reveal').classList.add('hidden');
       document.getElementById('fish-live-bar').classList.add('hidden');
@@ -4060,6 +4436,7 @@
       }
       if (activeMode === 'typing' && e.key === 'Escape') { e.preventDefault(); stepBackFromEncounter(); return; }
       if (e.key === 'Escape' && decorateMode) { e.preventDefault(); openDecorateModal(); return; }
+      if (e.key === 'Escape' && !document.getElementById('modal-neighbors').classList.contains('hidden')) { e.preventDefault(); closeNeighborsModal(); return; }
       if (e.key === 'Escape' && !document.getElementById('modal-decorate').classList.contains('hidden')) { e.preventDefault(); closeDecorateModal(); return; }
       if (e.key === 'Escape' && !document.getElementById('modal-shop').classList.contains('hidden')) { e.preventDefault(); closeShopModal(); return; }
       if (e.key === 'Escape' && !document.getElementById('modal-mirror').classList.contains('hidden')) { e.preventDefault(); closeMirrorModal(); return; }

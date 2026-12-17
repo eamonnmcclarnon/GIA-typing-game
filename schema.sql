@@ -278,6 +278,105 @@ begin
 end;
 $$;
 
+-- Privacy-safe classmate house directory (only returns public house appearance, never WPM/accuracy/mistakes)
+create or replace function public.list_room_houses(
+  p_room_code text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_room text := coalesce(nullif(trim(p_room_code), ''), 'class1');
+  v_result jsonb;
+begin
+  if not exists (select 1 from public.classroom_state where room_code = v_room) then
+    return '[]'::jsonb;
+  end if;
+
+  select coalesce(jsonb_agg(
+    jsonb_build_object(
+      'name', s.name,
+      'stars', s.stars,
+      'houseLevel', coalesce((s.progress ->> 'houseLevel')::integer, 0),
+      'equippedHead', coalesce(s.progress ->> 'equippedHead', s.progress ->> 'characterId', 'fox'),
+      'equippedBodyColor', coalesce(s.progress ->> 'equippedBodyColor', 'emerald'),
+      'equippedPet', s.progress ->> 'equippedPet',
+      'updatedAt', s.updated_at
+    )
+    order by s.updated_at desc
+  ), '[]'::jsonb)
+  into v_result
+  from public.student_scores s
+  where s.room_code = v_room
+    and not coalesce(s.reset_requested, false)
+    and not exists (
+      select 1 from public.blocked_usernames b where b.name_lower = s.name_lower
+    );
+
+  return v_result;
+end;
+$$;
+
+-- Privacy-safe single neighbor house loader (returns only visual house state)
+create or replace function public.get_neighbor_house(
+  p_room_code text,
+  p_name text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_room text := coalesce(nullif(trim(p_room_code), ''), 'class1');
+  v_name_lower text := lower(trim(coalesce(p_name, '')));
+  v_row public.student_scores%rowtype;
+  v_p jsonb;
+begin
+  if v_name_lower = '' then
+    return jsonb_build_object('found', false);
+  end if;
+
+  if exists (select 1 from public.blocked_usernames where name_lower = v_name_lower) then
+    return jsonb_build_object('found', false);
+  end if;
+
+  select * into v_row
+  from public.student_scores
+  where room_code = v_room
+    and name_lower = v_name_lower
+    and not coalesce(reset_requested, false);
+
+  if not found then
+    return jsonb_build_object('found', false);
+  end if;
+
+  v_p := coalesce(v_row.progress, '{}'::jsonb);
+
+  return jsonb_build_object(
+    'found', true,
+    'house', jsonb_build_object(
+      'name', v_row.name,
+      'stars', v_row.stars,
+      'houseLevel', coalesce((v_p ->> 'houseLevel')::integer, 0),
+      'equippedHead', coalesce(v_p ->> 'equippedHead', v_p ->> 'characterId', 'fox'),
+      'equippedBodyColor', coalesce(v_p ->> 'equippedBodyColor', 'emerald'),
+      'equippedCarpet', coalesce(v_p ->> 'equippedCarpet', 'cream'),
+      'equippedPet', v_p ->> 'equippedPet',
+      'displayedFish', v_p ->> 'displayedFish',
+      'displayedPlant', v_p ->> 'displayedPlant',
+      'houseLayout', coalesce(v_p -> 'houseLayout', '{"slot_0":"bed_basic","slot_1":"table_basic"}'::jsonb),
+      'houseLayoutRotations', coalesce(v_p -> 'houseLayoutRotations', '{}'::jsonb),
+      'farmPlots', coalesce(v_p -> 'farmPlots', '[]'::jsonb),
+      'worldTrophies', coalesce(v_p -> 'worldTrophies', '[]'::jsonb),
+      'completedEvents', coalesce(v_p -> 'completedEvents', '[]'::jsonb)
+    )
+  );
+end;
+$$;
+
 grant usage on schema public to anon, authenticated;
 grant select on table public.classroom_state to anon, authenticated;
 grant insert, update, delete on table public.classroom_state to authenticated;
@@ -287,6 +386,8 @@ grant select, insert, update, delete on table public.blocked_usernames to authen
 grant execute on function public.check_student_status(text, text) to anon, authenticated;
 grant execute on function public.resume_student_session(text, text) to anon, authenticated;
 grant execute on function public.submit_student_score(text, text, integer, integer, integer, text, jsonb) to anon, authenticated;
+grant execute on function public.list_room_houses(text) to anon, authenticated;
+grant execute on function public.get_neighbor_house(text, text) to anon, authenticated;
 
 -- 4. Enable Realtime for instant class lock & live leaderboard updates
 do $$
