@@ -141,7 +141,7 @@
         <span class="text-xs font-bold uppercase text-sky-800">Classroom:</span>
         <select id="room-select" onchange="switchRoom(this.value)"
           class="bg-white border-2 border-sky-300 focus:border-sky-500 focus:outline-none rounded-xl px-2.5 py-1 text-sm font-bold text-slate-800 cursor-pointer">
-          <option value="class1">class1</option>
+          <option value="Grade 2">Grade 2</option>
         </select>
         <input id="room-input" type="text" maxlength="20" placeholder="New room..."
           class="bg-white border-2 border-sky-300 focus:border-sky-500 focus:outline-none rounded-xl px-3 py-1 text-sm font-bold text-slate-800 w-32" />
@@ -161,19 +161,39 @@
       </div>
     </div>
 
-    <!-- BLOCKED USERNAMES BAR -->
-    <div class="bg-rose-50/70 border-2 border-rose-200 rounded-2xl p-3 mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="text-xs font-bold uppercase text-rose-800">🚫 Blocked Names:</span>
-        <input id="block-name-input" type="text" maxlength="24" placeholder="Block a name..."
-          onkeydown="if(event.key==='Enter'){event.preventDefault(); blockTypedUsername();}"
-          class="bg-white border-2 border-rose-200 focus:border-rose-400 focus:outline-none rounded-xl px-3 py-1 text-xs font-bold text-slate-800 w-36" />
-        <button type="button" onclick="blockTypedUsername()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer">
-          🚫 Block
-        </button>
+    <!-- CLASS ROSTER MANAGEMENT (ONLY ROSTERED STUDENTS CAN SIGN IN) -->
+    <div class="mb-4 bg-emerald-50/80 border-2 border-emerald-200 rounded-2xl p-3.5 flex flex-col gap-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-800">📋 Class Roster (<span id="roster-count">0</span>)</span>
+          <span class="text-[11px] font-medium text-emerald-700">Only students on this roster can sign into this room.</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <input id="roster-add-input" type="text" maxlength="24" placeholder="Add student name..."
+            onkeydown="if (event.key === 'Enter') { event.preventDefault(); addSingleRosterStudent(); }"
+            class="bg-white border-2 border-emerald-200 focus:border-emerald-500 focus:outline-none rounded-xl px-3 py-1 text-xs font-bold text-slate-800 w-40" />
+          <button type="button" onclick="addSingleRosterStudent()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer">
+            ➕ Add
+          </button>
+          <button type="button" onclick="toggleBulkRosterBox()" class="bg-white hover:bg-emerald-100 border-2 border-emerald-300 text-emerald-800 text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer">
+            📥 Bulk Add
+          </button>
+        </div>
       </div>
-      <div id="blocked-names-list" class="flex flex-wrap items-center gap-1.5 text-xs text-slate-400 font-medium">
-        <span>No blocked names</span>
+
+      <!-- Expandable Bulk Add Box -->
+      <div id="roster-bulk-box" class="hidden bg-white border-2 border-emerald-200 rounded-xl p-3 flex flex-col gap-2">
+        <label for="roster-bulk-input" class="text-[11px] font-bold text-emerald-900">Paste student names (one per line or separated by commas):</label>
+        <textarea id="roster-bulk-input" rows="4" placeholder="Alice&#10;Ben&#10;Chloe&#10;David"
+          class="w-full border-2 border-slate-200 focus:border-emerald-400 focus:outline-none rounded-xl p-2 text-xs font-medium text-slate-800"></textarea>
+        <div class="flex items-center justify-end gap-2">
+          <button type="button" onclick="toggleBulkRosterBox()" class="bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold px-3 py-1.5 rounded-xl cursor-pointer">Cancel</button>
+          <button type="button" onclick="addBulkRosterStudents()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-1.5 rounded-xl cursor-pointer">➕ Add All to Roster</button>
+        </div>
+      </div>
+
+      <div id="roster-names-list" class="flex flex-wrap items-center gap-1.5 text-xs text-slate-500 font-medium">
+        <span>Loading roster...</span>
       </div>
     </div>
 
@@ -221,8 +241,9 @@
 
   <script>
     let sb = null;
-    let currentRoom = 'class1';
+    let currentRoom = 'Grade 2';
     let latestData = [];
+    let latestRoster = [];
     let pendingRender = false;
     let classActive = true;
     let revealAll = false;
@@ -265,7 +286,7 @@
       const params = new URLSearchParams(window.location.search);
       const fromUrl = (params.get('room') || '').trim();
       if (fromUrl) return fromUrl;
-      return (window.SUPA_CONFIG && window.SUPA_CONFIG.defaultRoom) || 'class1';
+      return (window.SUPA_CONFIG && window.SUPA_CONFIG.defaultRoom) || 'Grade 2';
     }
 
     function updateShareUrl() {
@@ -540,7 +561,7 @@
 
       const nextRoom = (remaining && remaining.length > 0 && remaining[0].room_code)
         ? remaining[0].room_code
-        : ((window.SUPA_CONFIG && window.SUPA_CONFIG.defaultRoom) || 'class1');
+        : ((window.SUPA_CONFIG && window.SUPA_CONFIG.defaultRoom) || 'Grade 2');
 
       await switchRoom(nextRoom);
     }
@@ -548,7 +569,7 @@
     async function switchRoom(newRoomOverride) {
       const next = (newRoomOverride !== undefined
         ? newRoomOverride
-        : document.getElementById('room-input').value.trim()) || 'class1';
+        : document.getElementById('room-input').value.trim()) || 'Grade 2';
       currentRoom = next;
       document.getElementById('room-input').value = '';
       const url = new URL(window.location.href);
@@ -588,6 +609,12 @@
         .on('postgres_changes', {
           event: '*',
           schema: 'public',
+          table: 'classroom_roster',
+          filter: `room_code=eq.${currentRoom}`
+        }, () => fetchRoster())
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
           table: 'classroom_state',
           filter: `room_code=eq.${currentRoom}`
         }, (payload) => {
@@ -602,7 +629,7 @@
           }
         });
 
-      await Promise.all([fetchScores(), checkLockStatus(), fetchBlockedUsernames()]);
+      await Promise.all([fetchScores(), fetchRoster(), checkLockStatus()]);
     }
 
     async function fetchScores() {
@@ -624,6 +651,7 @@
 
       showDashboardError(null);
       latestData = data || [];
+      renderRosterPills();
       const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       setSyncStatus(`Live • ${latestData.length} student${latestData.length === 1 ? '' : 's'} • ${timeStr}`);
 
@@ -715,6 +743,14 @@
                 </button>
                 <button
                   type="button"
+                  onclick="renameStudent('${encodeURIComponent(s.name)}', '${studentKey}')"
+                  class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold px-2.5 py-1.5 rounded-xl text-xs transition-all shadow-sm cursor-pointer inline-flex items-center gap-1 border border-emerald-200 hover:border-emerald-300"
+                  title="Rename this student (keeps all progress & emoji password)"
+                >
+                  ✏️ Rename
+                </button>
+                <button
+                  type="button"
                   onclick="openMoveStudentModal('${encodeURIComponent(s.name)}', '${studentKey}')"
                   class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-2.5 py-1.5 rounded-xl text-xs transition-all shadow-sm cursor-pointer inline-flex items-center gap-1 border border-indigo-200 hover:border-indigo-300"
                   title="Move this student and all their progress to another classroom"
@@ -728,14 +764,6 @@
                   title="Remove from dashboard and reset progress to 0"
                 >
                   🔄 Reset
-                </button>
-                <button
-                  type="button"
-                  onclick="blockStudentName('${encodeURIComponent(s.name)}')"
-                  class="bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold px-2.5 py-1.5 rounded-xl text-xs transition-all shadow-sm cursor-pointer inline-flex items-center gap-1 border border-rose-200 hover:border-rose-300"
-                  title="Block this username from logging in"
-                >
-                  🚫 Block
                 </button>
               </div>
             </td>
@@ -824,75 +852,263 @@
       a.click();
     }
 
-    async function fetchBlockedUsernames() {
+    function toggleBulkRosterBox() {
+      const box = document.getElementById('roster-bulk-box');
+      if (!box) return;
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        const ta = document.getElementById('roster-bulk-input');
+        if (ta) ta.focus();
+      }
+    }
+
+    async function fetchRoster() {
       if (!sb) return;
-      const listEl = document.getElementById('blocked-names-list');
+      const listEl = document.getElementById('roster-names-list');
+      const countEl = document.getElementById('roster-count');
       if (!listEl) return;
       const { data, error } = await sb
-        .from('blocked_usernames')
-        .select('name_lower')
+        .from('classroom_roster')
+        .select('name, name_lower, passcode, created_at')
+        .eq('room_code', currentRoom)
         .order('name_lower', { ascending: true });
       if (error) {
-        listEl.innerHTML = '<span class="text-rose-500">Run updated schema.sql to enable name blocking</span>';
+        latestRoster = [];
+        if (countEl) countEl.textContent = '0';
+        listEl.innerHTML = '<span class="text-rose-500">Run updated schema.sql to enable class rosters</span>';
         return;
       }
-      const names = (data || []).map(r => r.name_lower).filter(Boolean);
-      if (!names.length) {
-        listEl.innerHTML = '<span class="text-slate-400">No blocked names</span>';
+      latestRoster = data || [];
+      renderRosterPills();
+    }
+
+    function renderRosterPills() {
+      const listEl = document.getElementById('roster-names-list');
+      const countEl = document.getElementById('roster-count');
+      if (!listEl) return;
+      if (countEl) countEl.textContent = String(latestRoster.length);
+      if (!latestRoster.length) {
+        listEl.innerHTML = '<span class="text-slate-400">No students on this roster yet — add names above so students can sign in!</span>';
         return;
       }
-      listEl.innerHTML = names.map(n => `
-        <span class="inline-flex items-center gap-1 bg-white border border-rose-300 text-rose-800 font-bold px-2.5 py-0.5 rounded-full">
-          <span>${escapeHtml(n)}</span>
-          <button type="button" onclick="unblockUsername('${encodeURIComponent(n)}')" class="text-rose-400 hover:text-rose-700 cursor-pointer font-bold" title="Unblock ${escapeHtml(n)}">✕</button>
-        </span>
-      `).join('');
+      const activeSet = new Set((latestData || []).map(s => String(s.name_lower || s.name || '').toLowerCase()));
+      listEl.innerHTML = latestRoster.map(r => {
+        const isActive = activeSet.has(String(r.name_lower || '').toLowerCase());
+        const hasPin = !!(r.passcode && String(r.passcode).trim());
+        const encName = encodeURIComponent(r.name);
+        const encKey = encodeURIComponent(r.name_lower);
+        const resetPinBtn = hasPin
+          ? `<button type="button" onclick="resetRosterPasscode('${encName}', '${encKey}')" class="text-amber-500 hover:text-amber-700 cursor-pointer text-[11px]" title="Reset ${escapeHtml(r.name)}'s emoji password">🔑</button>`
+          : '';
+        return `
+          <span class="inline-flex items-center gap-1.5 bg-white border ${isActive ? 'border-emerald-300 text-emerald-900' : 'border-slate-200 text-slate-700'} font-bold px-2.5 py-1 rounded-full shadow-xs">
+            <span title="${isActive ? 'Has logged in' : 'Not logged in yet'}" class="text-[10px]">${isActive ? '🟢' : '⚪'}</span>
+            <span>${escapeHtml(r.name)}</span>
+            <button type="button" onclick="renameStudent('${encName}', '${encKey}')" class="text-emerald-500 hover:text-emerald-700 cursor-pointer text-[11px]" title="Rename ${escapeHtml(r.name)}">✏️</button>
+            ${resetPinBtn}
+            <button type="button" onclick="openMoveStudentModal('${encName}', '${encKey}')" class="text-indigo-400 hover:text-indigo-700 cursor-pointer text-[11px]" title="Move ${escapeHtml(r.name)} to another room">📦</button>
+            <button type="button" onclick="removeRosterStudent('${encName}', '${encKey}')" class="text-rose-400 hover:text-rose-700 cursor-pointer font-bold" title="Remove ${escapeHtml(r.name)} from roster">✕</button>
+          </span>
+        `;
+      }).join('');
     }
 
-    async function blockTypedUsername() {
-      const input = document.getElementById('block-name-input');
-      const raw = (input ? input.value : '').trim();
-      if (!raw) return;
-      if (input) input.value = '';
-      await blockStudentName(encodeURIComponent(raw), true);
-    }
-
-    async function blockStudentName(encodedName, skipConfirm = false) {
+    async function renameStudent(encodedName, encodedKey) {
       if (!sb) return;
-      const name = decodeURIComponent(encodedName).trim();
-      const nameLower = name.toLowerCase();
-      if (!nameLower) return;
-      if (!skipConfirm && !confirm(`Block username "${name}"? They will be signed out and unable to log in with this name.`)) return;
+      const oldName = decodeURIComponent(encodedName);
+      const oldLower = decodeURIComponent(encodedKey);
+      const raw = prompt(`Rename "${oldName}" to:`, oldName);
+      if (raw === null) return;
+      const newName = raw.trim().slice(0, 24);
+      if (!newName || newName === oldName) return;
+      const newLower = newName.toLowerCase();
 
+      showDashboardError(null);
+      setSyncStatus(`Renaming "${oldName}"...`);
+
+      try {
+        // Prevent accidental overwrite if a different student already has that name in this room
+        if (newLower !== oldLower) {
+          const [{ data: dupRoster }, { data: dupScore }] = await Promise.all([
+            sb.from('classroom_roster').select('name').eq('room_code', currentRoom).eq('name_lower', newLower).maybeSingle(),
+            sb.from('student_scores').select('name').eq('room_code', currentRoom).eq('name_lower', newLower).maybeSingle()
+          ]);
+          if (dupRoster || dupScore) {
+            alert(`A student named "${(dupRoster || dupScore).name}" already exists in "${currentRoom}". Please choose a different name.`);
+            setSyncStatus('Rename cancelled');
+            return;
+          }
+        }
+
+        // 1. Rename in classroom_roster (preserving emoji passcode)
+        const { data: srcRoster } = await sb
+          .from('classroom_roster')
+          .select('*')
+          .eq('room_code', currentRoom)
+          .eq('name_lower', oldLower)
+          .maybeSingle();
+
+        if (srcRoster) {
+          if (newLower === oldLower) {
+            const { error: upErr } = await sb
+              .from('classroom_roster')
+              .update({ name: newName })
+              .eq('room_code', currentRoom)
+              .eq('name_lower', oldLower);
+            if (upErr) throw upErr;
+          } else {
+            const { error: insErr } = await sb
+              .from('classroom_roster')
+              .insert({
+                room_code: currentRoom,
+                name_lower: newLower,
+                name: newName,
+                passcode: srcRoster.passcode || null,
+                created_at: srcRoster.created_at || new Date().toISOString()
+              });
+            if (insErr) throw insErr;
+            const { error: delErr } = await sb
+              .from('classroom_roster')
+              .delete()
+              .eq('room_code', currentRoom)
+              .eq('name_lower', oldLower);
+            if (delErr) throw delErr;
+          }
+        }
+
+        // 2. Rename in student_scores (preserving all XP, stars, house, pets & books)
+        const { data: srcScore } = await sb
+          .from('student_scores')
+          .select('*')
+          .eq('room_code', currentRoom)
+          .eq('name_lower', oldLower)
+          .maybeSingle();
+
+        if (srcScore) {
+          const nextProgress = (srcScore.progress && typeof srcScore.progress === 'object')
+            ? { ...srcScore.progress, studentName: newName }
+            : { studentName: newName };
+
+          if (newLower === oldLower) {
+            const { error: upErr } = await sb
+              .from('student_scores')
+              .update({ name: newName, progress: nextProgress })
+              .eq('room_code', currentRoom)
+              .eq('name_lower', oldLower);
+            if (upErr) throw upErr;
+          } else {
+            const { error: insErr } = await sb
+              .from('student_scores')
+              .insert({
+                room_code: currentRoom,
+                name_lower: newLower,
+                name: newName,
+                wpm: srcScore.wpm,
+                accuracy: srcScore.accuracy,
+                stars: srcScore.stars,
+                mission: srcScore.mission,
+                progress: nextProgress,
+                reset_requested: srcScore.reset_requested || false,
+                updated_at: srcScore.updated_at || new Date().toISOString()
+              });
+            if (insErr) throw insErr;
+            const { error: delErr } = await sb
+              .from('student_scores')
+              .delete()
+              .eq('room_code', currentRoom)
+              .eq('name_lower', oldLower);
+            if (delErr) throw delErr;
+          }
+        }
+
+        setSyncStatus(`Renamed "${oldName}" → "${newName}"`);
+        await Promise.all([fetchRoster(), fetchScores()]);
+      } catch (err) {
+        showDashboardError(`Could not rename "${oldName}": ${err.message || err}`);
+      }
+    }
+
+    async function resetRosterPasscode(encodedName, encodedKey) {
+      if (!sb) return;
+      const name = decodeURIComponent(encodedName);
+      const nameLower = decodeURIComponent(encodedKey);
+      if (!confirm(`Reset ${name}'s emoji password? They will pick a new 3-emoji code next time they sign in.`)) return;
+      showDashboardError(null);
       const { error } = await sb
-        .from('blocked_usernames')
-        .upsert({ name_lower: nameLower }, { onConflict: 'name_lower', ignoreDuplicates: true });
+        .from('classroom_roster')
+        .update({ passcode: null })
+        .eq('room_code', currentRoom)
+        .eq('name_lower', nameLower);
       if (error) {
-        showDashboardError(`Could not block "${name}": ${error.message}`);
+        showDashboardError(`Could not reset password for "${name}": ${error.message}`);
         return;
       }
+      setSyncStatus(`Reset emoji password for "${name}"`);
+      await fetchRoster();
+    }
 
-      // Remove existing row(s) for this blocked name in the current room
-      await sb.from('student_scores')
+    async function addSingleRosterStudent() {
+      if (!sb) return;
+      const input = document.getElementById('roster-add-input');
+      const raw = (input ? input.value : '').trim().slice(0, 24);
+      if (!raw) return;
+      showDashboardError(null);
+      const { error } = await sb
+        .from('classroom_roster')
+        .upsert({ room_code: currentRoom, name_lower: raw.toLowerCase(), name: raw }, { onConflict: 'room_code,name_lower' });
+      if (error) {
+        showDashboardError(`Could not add "${raw}": ${error.message}`);
+        return;
+      }
+      if (input) input.value = '';
+      setSyncStatus(`Added "${raw}" to ${currentRoom}`);
+      await fetchRoster();
+    }
+
+    async function addBulkRosterStudents() {
+      if (!sb) return;
+      const ta = document.getElementById('roster-bulk-input');
+      const raw = (ta ? ta.value : '');
+      const parts = raw.split(/[\n,;]+/).map(s => s.trim().slice(0, 24)).filter(Boolean);
+      if (!parts.length) return;
+      const dedup = new Map();
+      parts.forEach(name => {
+        const key = name.toLowerCase();
+        if (!dedup.has(key)) dedup.set(key, { room_code: currentRoom, name_lower: key, name });
+      });
+      const rows = Array.from(dedup.values());
+      showDashboardError(null);
+      const { error } = await sb
+        .from('classroom_roster')
+        .upsert(rows, { onConflict: 'room_code,name_lower' });
+      if (error) {
+        showDashboardError(`Bulk add failed: ${error.message}`);
+        return;
+      }
+      if (ta) ta.value = '';
+      const box = document.getElementById('roster-bulk-box');
+      if (box) box.classList.add('hidden');
+      setSyncStatus(`Added ${rows.length} student${rows.length === 1 ? '' : 's'} to ${currentRoom}`);
+      await fetchRoster();
+    }
+
+    async function removeRosterStudent(encodedName, encodedKey) {
+      if (!sb) return;
+      const name = decodeURIComponent(encodedName);
+      const nameLower = decodeURIComponent(encodedKey);
+      if (!confirm(`Remove "${name}" from "${currentRoom}" roster? They will no longer be able to sign into this room.`)) return;
+      showDashboardError(null);
+      const { error } = await sb
+        .from('classroom_roster')
         .delete()
         .eq('room_code', currentRoom)
         .eq('name_lower', nameLower);
-
-      await Promise.all([fetchBlockedUsernames(), fetchScores()]);
-    }
-
-    async function unblockUsername(encodedKey) {
-      if (!sb) return;
-      const nameLower = decodeURIComponent(encodedKey);
-      const { error } = await sb
-        .from('blocked_usernames')
-        .delete()
-        .eq('name_lower', nameLower);
       if (error) {
-        showDashboardError(`Could not unblock "${nameLower}": ${error.message}`);
+        showDashboardError(`Could not remove "${name}": ${error.message}`);
         return;
       }
-      fetchBlockedUsernames();
+      setSyncStatus(`Removed "${name}" from ${currentRoom}`);
+      await fetchRoster();
     }
 
     async function clearScores() {
@@ -968,7 +1184,7 @@
       showDashboardError('');
 
       try {
-        // 1. Fetch full student record from source room
+        // 1. Fetch full student score record (may be null if student is rostered but hasn't logged in yet)
         const { data: srcRow, error: fetchErr } = await sb
           .from('student_scores')
           .select('*')
@@ -976,14 +1192,14 @@
           .eq('name_lower', nameLower)
           .maybeSingle();
 
-        if (fetchErr || !srcRow) {
-          showDashboardError(`Could not find "${name}" in "${fromRoom}".`);
+        if (fetchErr) {
+          showDashboardError(`Could not read "${name}" in "${fromRoom}": ${fetchErr.message}`);
           btn.disabled = false;
           btn.textContent = 'Move Student →';
           return;
         }
 
-        // 2. Check for name conflict in destination room
+        // 2. Check for name conflict in destination room (score or roster)
         const { data: existingTarget } = await sb
           .from('student_scores')
           .select('name, stars')
@@ -991,7 +1207,7 @@
           .eq('name_lower', nameLower)
           .maybeSingle();
 
-        if (existingTarget) {
+        if (existingTarget && srcRow) {
           const ok = confirm(`A student named "${existingTarget.name}" already exists in "${targetRoom}" (Lv. ${computeStudentLevel(existingTarget.stars)}). Overwrite their record with "${name}" from "${fromRoom}"?`);
           if (!ok) {
             btn.disabled = false;
@@ -1000,48 +1216,66 @@
           }
         }
 
-        // 3. Upsert full record (including progress JSON) into target room
-        const nextProgress = (srcRow.progress && typeof srcRow.progress === 'object')
-          ? { ...srcRow.progress, roomCode: targetRoom }
-          : { roomCode: targetRoom };
-
-        const { error: upsertErr } = await sb
-          .from('student_scores')
+        // 3. Upsert into destination classroom_roster first (preserving emoji passcode if set!)
+        const srcRosterEntry = (latestRoster || []).find(r => r.name_lower === nameLower);
+        const { error: rosterUpsertErr } = await sb
+          .from('classroom_roster')
           .upsert({
             room_code: targetRoom,
-            name_lower: srcRow.name_lower,
-            name: srcRow.name,
-            wpm: srcRow.wpm,
-            accuracy: srcRow.accuracy,
-            stars: srcRow.stars,
-            mission: srcRow.mission,
-            progress: nextProgress,
-            reset_requested: false,
-            updated_at: srcRow.updated_at || new Date().toISOString()
+            name_lower: nameLower,
+            name: (srcRow && srcRow.name) || name,
+            passcode: (srcRosterEntry && srcRosterEntry.passcode) || null
           }, { onConflict: 'room_code,name_lower' });
-
-        if (upsertErr) {
-          showDashboardError(`Failed to move "${name}" to "${targetRoom}": ${upsertErr.message}`);
+        if (rosterUpsertErr) {
+          showDashboardError(`Failed to add "${name}" to "${targetRoom}" roster: ${rosterUpsertErr.message}`);
           btn.disabled = false;
           btn.textContent = 'Move Student →';
           return;
         }
 
-        // 4. Delete old record from source room only after upsert succeeded
-        const { error: delErr } = await sb
-          .from('student_scores')
+        // 4. If student has score/progress data, move it to destination room too
+        if (srcRow) {
+          const nextProgress = (srcRow.progress && typeof srcRow.progress === 'object')
+            ? { ...srcRow.progress, roomCode: targetRoom }
+            : { roomCode: targetRoom };
+
+          const { error: upsertErr } = await sb
+            .from('student_scores')
+            .upsert({
+              room_code: targetRoom,
+              name_lower: srcRow.name_lower,
+              name: srcRow.name,
+              wpm: srcRow.wpm,
+              accuracy: srcRow.accuracy,
+              stars: srcRow.stars,
+              mission: srcRow.mission,
+              progress: nextProgress,
+              reset_requested: false,
+              updated_at: srcRow.updated_at || new Date().toISOString()
+            }, { onConflict: 'room_code,name_lower' });
+
+          if (upsertErr) {
+            showDashboardError(`Failed to move "${name}" to "${targetRoom}": ${upsertErr.message}`);
+            btn.disabled = false;
+            btn.textContent = 'Move Student →';
+            return;
+          }
+
+          await sb.from('student_scores')
+            .delete()
+            .eq('room_code', fromRoom)
+            .eq('name_lower', nameLower);
+        }
+
+        // 5. Remove old roster entry from source room
+        await sb.from('classroom_roster')
           .delete()
           .eq('room_code', fromRoom)
           .eq('name_lower', nameLower);
 
-        if (delErr) {
-          showDashboardError(`Copied "${name}" to "${targetRoom}", but could not remove old entry from "${fromRoom}": ${delErr.message}`);
-        } else {
-          setSyncStatus(`Moved "${name}" → ${targetRoom}`);
-        }
-
+        setSyncStatus(`Moved "${name}" → ${targetRoom}`);
         closeMoveStudentModal();
-        fetchScores();
+        await Promise.all([fetchScores(), fetchRoster()]);
       } finally {
         btn.disabled = false;
         btn.textContent = 'Move Student →';

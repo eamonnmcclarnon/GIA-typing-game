@@ -8,11 +8,11 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.148.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./supabase-config.js?v=20261217b"></script>
-  <script src="./worlds.js?v=20261217b"></script>
-  <script src="./logo-data.js?v=20261217b"></script>
-  <script src="./display-art-data.js?v=20261217b"></script>
-  <script src="./scene3d.js?v=20261217b"></script>
+  <script src="./supabase-config.js?v=20261218c"></script>
+  <script src="./worlds.js?v=20261218c"></script>
+  <script src="./logo-data.js?v=20261218c"></script>
+  <script src="./display-art-data.js?v=20261218c"></script>
+  <script src="./scene3d.js?v=20261218c"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -736,7 +736,7 @@
 
         <div>
           <div class="flex items-center justify-between mb-2">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">🏫 Classmates in Room: <span id="neighbors-room-badge" class="text-amber-700">class1</span></h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">🏫 Classmates in Room: <span id="neighbors-room-badge" class="text-amber-700">Grade 2</span></h3>
             <span id="neighbors-count-badge" class="text-[11px] font-bold text-slate-400"></span>
           </div>
           <div id="neighbors-list-status" class="hidden text-xs font-medium text-slate-500 bg-slate-50 border border-slate-200 rounded-2xl p-3 text-center"></div>
@@ -778,33 +778,61 @@
       </div>
     </div>
 
-    <!-- VIEW 5: STUDENT LOGIN / ROOM MODAL -->
+    <!-- VIEW 5: STUDENT ROSTER LOGIN / ROOM MODAL -->
     <div id="modal-student-name" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <form onsubmit="submitStudentName(event)" class="bg-white rounded-3xl border-4 border-indigo-400 max-w-md w-full p-6 text-center shadow-2xl pop-in flex flex-col items-center gap-3.5">
+      <form onsubmit="submitStudentName(event)" class="bg-white rounded-3xl border-4 border-indigo-400 max-w-lg w-full p-6 text-center shadow-2xl pop-in flex flex-col items-center gap-3.5 max-h-[92vh] overflow-y-auto">
         <img src="./logo.png" alt="GIA Micro Lab Logo" class="h-14 w-auto object-contain mascot-float" />
         <div class="bg-red-50 border border-red-200 text-red-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">GIA Micro Lab</div>
         <h2 class="text-2xl font-bold text-indigo-700">Welcome, Adventurer!</h2>
         <div class="w-full flex items-center gap-2 bg-sky-50 border-2 border-sky-200 rounded-2xl px-3 py-2">
           <label for="student-room-select" class="text-xs font-bold uppercase tracking-wide text-sky-800 shrink-0">🏫 Classroom:</label>
-          <select id="student-room-select" onchange="hideOtherRoomPrompt()" class="flex-1 bg-white border-2 border-sky-300 focus:border-indigo-500 focus:outline-none rounded-xl px-2.5 py-1.5 text-sm font-bold text-slate-800 cursor-pointer">
-            <option value="class1">class1</option>
+          <select id="student-room-select" onchange="onLoginRoomChanged()" class="flex-1 bg-white border-2 border-sky-300 focus:border-indigo-500 focus:outline-none rounded-xl px-2.5 py-1.5 text-sm font-bold text-slate-800 cursor-pointer">
+            <option value="Grade 2">Grade 2</option>
           </select>
         </div>
-        <input type="text" id="student-name-input" required maxlength="24" placeholder="Your First Name..." oninput="document.getElementById('student-name-error').classList.add('hidden'); hideOtherRoomPrompt();" class="w-full text-center text-xl font-bold border-4 border-sky-300 focus:border-indigo-500 focus:outline-none rounded-2xl py-2.5 px-4 text-slate-800" />
+
+        <!-- STEP 1: Teacher-Managed Class Roster Picker -->
+        <div id="login-step-roster" class="w-full flex flex-col gap-2 text-left bg-slate-50 border-2 border-slate-200 rounded-2xl p-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold uppercase tracking-wide text-slate-600">📋 Pick Your Name</span>
+            <button type="button" onclick="loadRoomRosterForLogin()" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer">🔄 Refresh</button>
+          </div>
+          <input id="student-roster-filter" type="text" placeholder="🔍 Filter your name..." oninput="renderLoginRosterGrid()" class="hidden w-full bg-white border-2 border-slate-200 focus:border-indigo-400 focus:outline-none rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800" />
+          <div id="student-roster-status" class="text-xs font-bold text-slate-500 text-center py-4">⏳ Loading class roster...</div>
+          <div id="student-roster-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-52 overflow-y-auto pr-0.5"></div>
+        </div>
+
+        <!-- STEP 2: 3-Emoji Picture Password Picker -->
+        <div id="login-step-passcode" class="hidden w-full flex flex-col gap-3 bg-indigo-50/70 border-2 border-indigo-200 rounded-2xl p-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="backToRosterPicker()" class="text-xs font-bold text-indigo-700 hover:text-indigo-900 bg-white border border-indigo-200 px-2.5 py-1 rounded-xl cursor-pointer">← Back to Names</button>
+            <span id="passcode-student-badge" class="text-xs font-bold bg-indigo-600 text-white px-3 py-1 rounded-full truncate max-w-[60%]">👤 Student</span>
+          </div>
+          <div>
+            <div id="passcode-step-title" class="text-base font-bold text-indigo-900">🔒 Enter Your 3-Emoji Secret Code!</div>
+            <div id="passcode-step-sub" class="text-xs font-medium text-indigo-700 mt-0.5">Tap your 3 secret pictures to unlock your house!</div>
+          </div>
+          <!-- 3 Code Slots -->
+          <div class="flex items-center justify-center gap-2.5">
+            <div id="passcode-slot-0" class="w-14 h-14 rounded-2xl bg-white border-4 border-indigo-300 flex items-center justify-center text-3xl shadow-inner font-bold text-slate-300">?</div>
+            <div id="passcode-slot-1" class="w-14 h-14 rounded-2xl bg-white border-4 border-indigo-300 flex items-center justify-center text-3xl shadow-inner font-bold text-slate-300">?</div>
+            <div id="passcode-slot-2" class="w-14 h-14 rounded-2xl bg-white border-4 border-indigo-300 flex items-center justify-center text-3xl shadow-inner font-bold text-slate-300">?</div>
+            <button type="button" onclick="clearEmojiPasscode()" class="bg-white hover:bg-rose-50 border-2 border-slate-200 hover:border-rose-300 text-slate-600 hover:text-rose-700 font-bold text-xs px-2.5 py-2 rounded-xl cursor-pointer" title="Clear code">⌫ Clear</button>
+          </div>
+          <!-- 4x3 Emoji Palette -->
+          <div id="passcode-emoji-grid" class="grid grid-cols-4 gap-2"></div>
+        </div>
+
         <div id="student-name-error" class="hidden w-full bg-rose-50 border-2 border-rose-300 text-rose-700 text-xs sm:text-sm font-bold px-3 py-2 rounded-xl">
-          That name is unavailable. Please choose another name.
+          Please pick your name from the class roster.
         </div>
         <div id="student-other-room-prompt" class="hidden w-full bg-amber-50 border-2 border-amber-400 rounded-2xl p-3 text-left flex flex-col gap-2">
           <div id="student-other-room-msg" class="text-xs sm:text-sm font-bold text-amber-900"></div>
           <div id="student-other-room-buttons" class="flex flex-col gap-1.5"></div>
         </div>
-        <div class="w-full bg-amber-50 border-2 border-amber-200 rounded-2xl px-3.5 py-2.5 text-xs font-bold text-amber-900 flex items-center gap-2 text-left">
-          <span class="text-2xl">🦊</span>
-          <span>You start in your House as a Fox! Visit the <strong>Mirror</strong> &amp; <strong>Market</strong> to unlock new heads, colors, and furniture!</span>
-        </div>
         <div class="flex gap-2 w-full">
           <button type="button" id="btn-cancel-switch" onclick="cancelStudentSwitch()" class="hidden btn-3d bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-4 rounded-2xl text-sm cursor-pointer">Cancel</button>
-          <button type="submit" id="btn-student-submit" class="btn-3d flex-1 bg-gradient-to-r from-indigo-500 to-blue-600 text-white font-bold py-3 px-5 rounded-2xl text-lg cursor-pointer">Enter My House! 🏠</button>
+          <button type="submit" id="btn-student-submit" disabled class="btn-3d flex-1 bg-slate-200 text-slate-400 font-bold py-3 px-5 rounded-2xl text-lg cursor-not-allowed">Pick Your Name Above</button>
         </div>
       </form>
     </div>
@@ -909,7 +937,7 @@
     let currentMinigameType = 0;
 
     let sbClient = null;
-    let currentRoomCode = 'class1';
+    let currentRoomCode = 'Grade 2';
     let roomRealtimeChannel = null;
     let isServerLocked = false;
     let previousActiveMode = 'explore';
@@ -1109,7 +1137,7 @@
       const fromUrl = (params.get('room') || '').trim();
       if (fromUrl) return fromUrl;
       if (gameState.roomCode && String(gameState.roomCode).trim()) return String(gameState.roomCode).trim();
-      return (window.SUPA_CONFIG && window.SUPA_CONFIG.defaultRoom) || 'class1';
+      return (window.SUPA_CONFIG && window.SUPA_CONFIG.defaultRoom) || 'Grade 2';
     }
 
     function isSupabaseConfigured() {
@@ -1118,10 +1146,205 @@
         && window.SUPA_CONFIG.anonKey && !window.SUPA_CONFIG.anonKey.includes('YOUR-SUPABASE-ANON-KEY');
     }
 
+    const PASSCODE_EMOJIS = ['🦊', '🐱', '🐶', '🐸', '🦖', '🦄', '🍎', '🍕', '🌮', '⭐', '🚀', '🌈'];
+    let loginRosterEntries = []; // [{ name, hasPasscode }]
+    let selectedRosterName = '';
+    let selectedRosterHasPasscode = false;
+    let enteredEmojiCode = []; // up to 3 emojis
+
+    function renderPasscodeEmojiGrid() {
+      const grid = document.getElementById('passcode-emoji-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+      PASSCODE_EMOJIS.forEach(em => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => tapPasscodeEmoji(em);
+        btn.className = 'btn-3d bg-white hover:bg-amber-50 active:scale-95 border-2 border-indigo-200 hover:border-indigo-400 rounded-2xl py-2.5 text-3xl flex items-center justify-center cursor-pointer transition-transform';
+        btn.textContent = em;
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderPasscodeSlots() {
+      for (let i = 0; i < 3; i++) {
+        const slot = document.getElementById(`passcode-slot-${i}`);
+        if (!slot) continue;
+        const em = enteredEmojiCode[i];
+        if (em) {
+          slot.textContent = em;
+          slot.className = 'w-14 h-14 rounded-2xl bg-amber-50 border-4 border-indigo-500 flex items-center justify-center text-3xl shadow-md pop-in';
+        } else {
+          slot.textContent = '?';
+          slot.className = 'w-14 h-14 rounded-2xl bg-white border-4 border-indigo-200 flex items-center justify-center text-2xl shadow-inner font-bold text-slate-300';
+        }
+      }
+      updateLoginSubmitButton();
+    }
+
+    function tapPasscodeEmoji(em) {
+      if (enteredEmojiCode.length >= 3) return;
+      const errEl = document.getElementById('student-name-error');
+      if (errEl) errEl.classList.add('hidden');
+      enteredEmojiCode.push(em);
+      playSound('click');
+      renderPasscodeSlots();
+    }
+
+    function clearEmojiPasscode() {
+      enteredEmojiCode = [];
+      const errEl = document.getElementById('student-name-error');
+      if (errEl) errEl.classList.add('hidden');
+      playSound('click');
+      renderPasscodeSlots();
+    }
+
+    function showPasscodeStep(name, hasPasscode) {
+      selectedRosterName = name;
+      selectedRosterHasPasscode = !!hasPasscode;
+      enteredEmojiCode = [];
+      document.getElementById('login-step-roster').classList.add('hidden');
+      document.getElementById('login-step-passcode').classList.remove('hidden');
+      const badge = document.getElementById('passcode-student-badge');
+      if (badge) badge.textContent = `👤 ${name}`;
+      const title = document.getElementById('passcode-step-title');
+      const sub = document.getElementById('passcode-step-sub');
+      if (selectedRosterHasPasscode) {
+        if (title) title.textContent = '🔒 Enter Your 3-Emoji Secret Code!';
+        if (sub) sub.textContent = 'Tap your 3 secret pictures to unlock your house!';
+      } else {
+        if (title) title.textContent = '✨ Create Your 3-Emoji Secret Code!';
+        if (sub) sub.textContent = 'Pick 3 pictures you will remember for next time!';
+      }
+      renderPasscodeEmojiGrid();
+      renderPasscodeSlots();
+    }
+
+    function backToRosterPicker() {
+      selectedRosterName = '';
+      selectedRosterHasPasscode = false;
+      enteredEmojiCode = [];
+      const errEl = document.getElementById('student-name-error');
+      if (errEl) errEl.classList.add('hidden');
+      document.getElementById('login-step-passcode').classList.add('hidden');
+      document.getElementById('login-step-roster').classList.remove('hidden');
+      renderLoginRosterGrid();
+      updateLoginSubmitButton();
+      playSound('click');
+    }
+
+    function updateLoginSubmitButton() {
+      const btn = document.getElementById('btn-student-submit');
+      if (!btn) return;
+      if (selectedRosterName && enteredEmojiCode.length === 3) {
+        btn.disabled = false;
+        btn.textContent = selectedRosterHasPasscode
+          ? `🔓 Unlock ${selectedRosterName}'s House! 🏠`
+          : `✨ Save Code & Enter! 🏠`;
+        btn.className = 'btn-3d flex-1 bg-gradient-to-r from-indigo-500 to-blue-600 text-white font-bold py-3 px-5 rounded-2xl text-base sm:text-lg cursor-pointer';
+      } else if (selectedRosterName) {
+        btn.disabled = true;
+        const left = 3 - enteredEmojiCode.length;
+        btn.textContent = `Pick ${left} more picture${left === 1 ? '' : 's'}...`;
+        btn.className = 'btn-3d flex-1 bg-slate-200 text-slate-400 font-bold py-3 px-5 rounded-2xl text-base sm:text-lg cursor-not-allowed';
+      } else {
+        btn.disabled = true;
+        btn.textContent = 'Pick Your Name Above';
+        btn.className = 'btn-3d flex-1 bg-slate-200 text-slate-400 font-bold py-3 px-5 rounded-2xl text-base sm:text-lg cursor-not-allowed';
+      }
+    }
+
+    function selectLoginRosterName(entry) {
+      const errEl = document.getElementById('student-name-error');
+      if (errEl) errEl.classList.add('hidden');
+      hideOtherRoomPrompt();
+      playSound('click');
+      showPasscodeStep(entry.name, !!entry.hasPasscode);
+    }
+
+    function renderLoginRosterGrid() {
+      const grid = document.getElementById('student-roster-grid');
+      const statusEl = document.getElementById('student-roster-status');
+      const filterEl = document.getElementById('student-roster-filter');
+      if (!grid || !statusEl) return;
+
+      if (filterEl) filterEl.classList.toggle('hidden', loginRosterEntries.length <= 10);
+      const q = ((filterEl && filterEl.value) || '').trim().toLowerCase();
+      const filtered = loginRosterEntries.filter(r => !q || r.name.toLowerCase().includes(q));
+
+      grid.innerHTML = '';
+      if (filtered.length === 0) {
+        statusEl.textContent = q
+          ? `No student matching "${q}" in this classroom.`
+          : 'No students on this classroom\'s roster yet! Ask your teacher to add your name in the Teacher Dashboard.';
+        statusEl.classList.remove('hidden');
+        return;
+      }
+      statusEl.classList.add('hidden');
+
+      filtered.forEach(entry => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.onclick = () => selectLoginRosterName(entry);
+        b.className = 'px-3 py-2.5 rounded-2xl border-2 font-bold text-sm truncate transition-all cursor-pointer bg-white hover:bg-indigo-50 text-slate-800 border-slate-200 hover:border-indigo-400 flex items-center justify-center gap-1';
+        b.textContent = `${entry.hasPasscode ? '🔒' : '✨'} ${entry.name}`;
+        grid.appendChild(b);
+      });
+    }
+
+    async function loadRoomRosterForLogin() {
+      const roomSelect = document.getElementById('student-room-select');
+      const statusEl = document.getElementById('student-roster-status');
+      const grid = document.getElementById('student-roster-grid');
+      const filterEl = document.getElementById('student-roster-filter');
+      if (!statusEl || !grid) return;
+
+      const selectedRoom = (roomSelect && roomSelect.value ? roomSelect.value.trim() : '') || currentRoomCode || 'Grade 2';
+      selectedRosterName = '';
+      selectedRosterHasPasscode = false;
+      enteredEmojiCode = [];
+      loginRosterEntries = [];
+      if (filterEl) filterEl.value = '';
+      document.getElementById('login-step-passcode').classList.add('hidden');
+      document.getElementById('login-step-roster').classList.remove('hidden');
+      updateLoginSubmitButton();
+      grid.innerHTML = '';
+      statusEl.textContent = `⏳ Loading roster for "${selectedRoom}"...`;
+      statusEl.classList.remove('hidden');
+
+      if (!sbClient) {
+        statusEl.textContent = 'Supabase is not configured. Ask your teacher to connect this classroom.';
+        return;
+      }
+
+      try {
+        const { data, error } = await sbClient.rpc('list_room_roster', { p_room_code: selectedRoom });
+        if (error) {
+          statusEl.textContent = 'Roster not set up yet — ask your teacher to run the updated schema.sql in Supabase.';
+          return;
+        }
+        loginRosterEntries = (Array.isArray(data) ? data : [])
+          .filter(r => r && r.name)
+          .map(r => ({ name: r.name, hasPasscode: !!r.hasPasscode }));
+        renderLoginRosterGrid();
+        updateLoginSubmitButton();
+      } catch (e) {
+        statusEl.textContent = 'Could not load class roster right now. Click Refresh to try again.';
+      }
+    }
+
+    function onLoginRoomChanged() {
+      hideOtherRoomPrompt();
+      const errEl = document.getElementById('student-name-error');
+      if (errEl) errEl.classList.add('hidden');
+      loadRoomRosterForLogin();
+    }
+
     async function loadAvailableRooms() {
       const select = document.getElementById('student-room-select');
       if (!select) return;
-      const rooms = new Set([currentRoomCode, (window.SUPA_CONFIG && window.SUPA_CONFIG.defaultRoom) || 'class1']);
+      const defaultRm = (window.SUPA_CONFIG && window.SUPA_CONFIG.defaultRoom) || 'Grade 2';
+      let rooms = new Set();
       if (sbClient) {
         try {
           const { data, error } = await sbClient.from('classroom_state').select('room_code').order('room_code', { ascending: true });
@@ -1130,23 +1353,24 @@
           }
         } catch (e) {}
       }
+      if (rooms.size === 0) rooms.add(defaultRm);
       const sorted = [...rooms].filter(Boolean).sort((a, b) => a.localeCompare(b));
       select.innerHTML = sorted.map(r => `<option value="${r.replace(/"/g, '&quot;')}">${r.replace(/[<>&]/g, '')}</option>`).join('');
-      select.value = currentRoomCode;
+      if (sorted.includes(currentRoomCode)) select.value = currentRoomCode;
+      else if (sorted.includes(defaultRm)) { currentRoomCode = defaultRm; select.value = defaultRm; }
+      else { currentRoomCode = sorted[0]; select.value = sorted[0]; }
+      await loadRoomRosterForLogin();
     }
 
     function openStudentSwitchModal() {
       clearMovementKeys();
       previousActiveMode = activeMode === 'modal' ? 'explore' : activeMode;
       activeMode = 'modal';
-      const input = document.getElementById('student-name-input');
-      if (input) input.value = gameState.studentName || '';
       renderCharacterPicker();
       loadAvailableRooms();
       const cancelBtn = document.getElementById('btn-cancel-switch');
       if (cancelBtn) cancelBtn.classList.toggle('hidden', !gameState.studentName);
       document.getElementById('modal-student-name').classList.remove('hidden');
-      if (input) input.focus();
     }
 
     function cancelStudentSwitch() {
@@ -1188,13 +1412,11 @@
       enterHouse();
       updateStatsDisplay();
       activeMode = 'modal';
-      const input = document.getElementById('student-name-input');
-      if (input) input.value = '';
+      selectedRosterName = '';
       document.getElementById('btn-cancel-switch').classList.add('hidden');
       renderCharacterPicker();
       loadAvailableRooms();
       document.getElementById('modal-student-name').classList.remove('hidden');
-      if (input) input.focus();
       if (prevName) showToastBanner('👋', `Signed out ${prevName}! Your stars are saved.`, 'bg-sky-600');
     }
 
@@ -1203,7 +1425,7 @@
       if (box) box.classList.add('hidden');
     }
 
-    function switchToSuggestedRoom(targetRoom) {
+    async function switchToSuggestedRoom(targetRoom) {
       const roomSelect = document.getElementById('student-room-select');
       if (roomSelect) {
         if (!Array.from(roomSelect.options).some(o => o.value === targetRoom)) {
@@ -1215,84 +1437,104 @@
         roomSelect.value = targetRoom;
       }
       hideOtherRoomPrompt();
-      submitStudentName(null, true);
+      await loadRoomRosterForLogin();
+    }
+
+    function handleNotOnRoster(msgText) {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      const keepSound = gameState.soundEnabled;
+      resetLocalProgressKeepUser('');
+      gameState.soundEnabled = keepSound;
+      selectedRosterName = '';
+      rebuildHeroMesh();
+      enterHouse();
+      updateStatsDisplay();
+      activeMode = 'modal';
+      document.getElementById('btn-cancel-switch').classList.add('hidden');
+      loadAvailableRooms();
+      const errEl = document.getElementById('student-name-error');
+      if (errEl) {
+        errEl.textContent = msgText || 'Your name is not on this classroom\'s roster. Please pick your name from the list or ask your teacher.';
+        errEl.classList.remove('hidden');
+      }
+      document.getElementById('modal-student-name').classList.remove('hidden');
     }
 
     async function submitStudentName(e, bypassOtherRoomCheck = false) {
       if (e) e.preventDefault();
-      const input = document.getElementById('student-name-input');
       const roomSelect = document.getElementById('student-room-select');
       const errEl = document.getElementById('student-name-error');
       const btn = document.getElementById('btn-student-submit');
       if (errEl) errEl.classList.add('hidden');
       hideOtherRoomPrompt();
-      const name = input.value.trim();
-      if (!name) return;
+      const name = (selectedRosterName || '').trim();
+      if (!name) {
+        if (errEl) {
+          errEl.textContent = 'Please click your name from the class roster above!';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+      if (enteredEmojiCode.length !== 3) {
+        if (errEl) {
+          errEl.textContent = 'Please pick 3 secret pictures!';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
 
-      const selectedRoom = (roomSelect && roomSelect.value ? roomSelect.value.trim() : '') || currentRoomCode || 'class1';
+      const passcodeStr = enteredEmojiCode.join('|');
+      const selectedRoom = (roomSelect && roomSelect.value ? roomSelect.value.trim() : '') || currentRoomCode || 'Grade 2';
       const isDifferentRoom = selectedRoom !== currentRoomCode;
       const isDifferentUser = name.toLowerCase() !== (gameState.studentName || '').toLowerCase();
 
-      if (btn) { btn.disabled = true; btn.textContent = 'Checking Name...'; }
+      if (btn) { btn.disabled = true; btn.textContent = selectedRosterHasPasscode ? 'Unlocking...' : 'Saving Code...'; }
 
       let resumeData = null;
       if (sbClient) {
         try {
-          const { data, error } = await sbClient.rpc('resume_student_session', { p_room_code: selectedRoom, p_name: name });
+          const { data, error } = await sbClient.rpc('resume_student_session', {
+            p_room_code: selectedRoom,
+            p_name: name,
+            p_passcode: passcodeStr
+          });
           if (!error && data) {
-            if (data.blocked) {
-              if (btn) { btn.disabled = false; btn.textContent = 'Enter My House! 🏠'; }
-              if (errEl) {
-                errEl.textContent = 'That name is unavailable. Please choose another name.';
-                errEl.classList.remove('hidden');
-              }
-              playSound('error');
-              if (input) input.select();
-              return;
-            }
             if (data.invalidRoom) {
-              if (btn) { btn.disabled = false; btn.textContent = 'Enter My House! 🏠'; }
+              updateLoginSubmitButton();
               if (errEl) {
                 errEl.textContent = 'That classroom does not exist. Please pick a valid classroom from the list.';
                 errEl.classList.remove('hidden');
               }
               playSound('error');
-              if (typeof loadAvailableRooms === 'function') loadAvailableRooms();
+              loadAvailableRooms();
               return;
             }
-            // If name wasn't found in selectedRoom, but DOES exist in another classroom, prompt them to switch!
-            if (!bypassOtherRoomCheck && !data.found && Array.isArray(data.otherRooms) && data.otherRooms.length > 0) {
-              if (btn) { btn.disabled = false; btn.textContent = 'Enter My House! 🏠'; }
-              const promptBox = document.getElementById('student-other-room-prompt');
-              const promptMsg = document.getElementById('student-other-room-msg');
-              const promptBtns = document.getElementById('student-other-room-buttons');
-              if (promptBox && promptMsg && promptBtns) {
-                const roomsList = data.otherRooms.map(r => `"${r}"`).join(', ');
-                promptMsg.textContent = `👋 We found "${name}" in classroom ${roomsList}! Did you pick the wrong room?`;
-                promptBtns.innerHTML = '';
-                data.otherRooms.forEach(rm => {
-                  const swBtn = document.createElement('button');
-                  swBtn.type = 'button';
-                  swBtn.onclick = () => switchToSuggestedRoom(rm);
-                  swBtn.className = 'btn-3d w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm py-2 px-3 rounded-xl cursor-pointer';
-                  swBtn.textContent = `🏫 Switch to "${rm}" & Continue My Progress!`;
-                  promptBtns.appendChild(swBtn);
-                });
-                const newBtn = document.createElement('button');
-                newBtn.type = 'button';
-                newBtn.onclick = () => { hideOtherRoomPrompt(); submitStudentName(null, true); };
-                newBtn.className = 'w-full bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 font-bold text-xs py-1.5 px-3 rounded-xl cursor-pointer';
-                newBtn.textContent = `No, I'm a different student — start new in "${selectedRoom}"`;
-                promptBtns.appendChild(newBtn);
-                promptBox.classList.remove('hidden');
-                playSound('encounter');
-                return;
+            if (data.notOnRoster) {
+              updateLoginSubmitButton();
+              if (errEl) {
+                errEl.textContent = `"${name}" is not on the roster for "${selectedRoom}". Ask your teacher to add your name!`;
+                errEl.classList.remove('hidden');
               }
+              playSound('error');
+              loadRoomRosterForLogin();
+              return;
+            }
+            if (data.wrongPasscode) {
+              enteredEmojiCode = [];
+              renderPasscodeSlots();
+              if (errEl) {
+                errEl.textContent = 'Oops! That\'s not your 3-emoji secret code. Try again (or ask your teacher to reset it)!';
+                errEl.classList.remove('hidden');
+              }
+              playSound('error');
+              return;
             }
             resumeData = data;
           }
         } catch (err) {}
       }
+
+      const canonicalName = (resumeData && resumeData.name) ? resumeData.name : name;
 
       if (isDifferentRoom) {
         currentRoomCode = selectedRoom;
@@ -1303,14 +1545,15 @@
         } catch (err) {}
         subscribeToRoomRealtime();
       }
-      if (isDifferentUser || isDifferentRoom) resetLocalProgressKeepUser(name);
-      else gameState.studentName = name;
+      if (isDifferentUser || isDifferentRoom) resetLocalProgressKeepUser(canonicalName);
+      else gameState.studentName = canonicalName;
       gameState.roomCode = currentRoomCode;
+      gameState.passcode = passcodeStr;
 
       let restoredMsg = null;
       if (resumeData) {
         if (resumeData.reset) {
-          resetLocalProgressKeepUser(name);
+          resetLocalProgressKeepUser(canonicalName);
           restoredMsg = { icon: '🔄', text: 'Your teacher reset your score and progress to 0!', bg: 'bg-amber-500' };
         } else if (resumeData.found) {
           if (isDifferentUser || isDifferentRoom || (Number(resumeData.stars) || 0) >= gameState.stars) applyCloudProgress(resumeData);
@@ -1318,7 +1561,7 @@
         }
       }
 
-      if (btn) { btn.disabled = false; btn.textContent = 'Enter My House! 🏠'; }
+      updateLoginSubmitButton();
       saveProgress();
       document.getElementById('modal-student-name').classList.add('hidden');
       clearInterval(mgInterval); clearInterval(mgSpawnInterval);
@@ -1365,39 +1608,10 @@
         p_mission: `${mission.icon} ${mission.title}`, p_progress: buildProgressPayload()
       }).then(({ data, error }) => {
         if (!error && data) {
-          if (data.blocked) handleBlockedUsername();
+          if (data.notOnRoster) handleNotOnRoster();
           else if (data.reset) executeTeacherReset();
         }
       }).catch(() => {});
-    }
-
-    function handleBlockedUsername() {
-      clearMovementKeys();
-      clearInterval(mgInterval); clearInterval(mgSpawnInterval);
-      ['view-minigame', 'modal-missions', 'modal-mirror', 'modal-shop', 'modal-fishing', 'modal-fish-lightbox', 'modal-farming', 'modal-farming-typing', 'panel-challenger', 'modal-reward'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.classList.add('hidden');
-      });
-      document.getElementById('view-adventure').classList.remove('hidden');
-      const keepSound = gameState.soundEnabled;
-      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-      resetLocalProgressKeepUser('');
-      gameState.soundEnabled = keepSound;
-      rebuildHeroMesh();
-      enterHouse();
-      updateStatsDisplay();
-      activeMode = 'modal';
-      const input = document.getElementById('student-name-input');
-      if (input) input.value = '';
-      document.getElementById('btn-cancel-switch').classList.add('hidden');
-      const errEl = document.getElementById('student-name-error');
-      if (errEl) {
-        errEl.textContent = 'That name is unavailable. Please choose another name.';
-        errEl.classList.remove('hidden');
-      }
-      document.getElementById('modal-student-name').classList.remove('hidden');
-      if (input) input.focus();
-      playSound('error');
     }
 
     function showToastBanner(icon, message, bgClass = 'bg-amber-500') {
@@ -1457,7 +1671,6 @@
       try {
         const { data, error } = await sbClient.rpc('check_student_status', { p_room_code: currentRoomCode, p_name: gameState.studentName || '' });
         if (error || !data) return;
-        if (data.blocked && gameState.studentName) { handleBlockedUsername(); return; }
         if (data.reset) executeTeacherReset();
         applyClassLockState(data.classActive);
       } catch (e) {}
@@ -2451,7 +2664,7 @@
       clearMovementKeys();
       activeMode = 'modal';
       const roomEl = document.getElementById('neighbors-room-badge');
-      if (roomEl) roomEl.textContent = currentRoomCode || 'class1';
+      if (roomEl) roomEl.textContent = currentRoomCode || 'Grade 2';
       const goHomeBtn = document.getElementById('btn-neighbors-go-home');
       if (goHomeBtn) goHomeBtn.classList.toggle('hidden', !isVisitingNeighbor());
       const searchEl = document.getElementById('neighbors-search-input');
@@ -4486,15 +4699,31 @@
 
       if (!gameState.studentName) {
         activeMode = 'modal';
+        loadAvailableRooms();
         document.getElementById('modal-student-name').classList.remove('hidden');
-        document.getElementById('student-name-input').focus();
       } else {
         setMode('explore');
         if (sbClient) {
           try {
-            const { data, error } = await sbClient.rpc('resume_student_session', { p_room_code: currentRoomCode, p_name: gameState.studentName });
+            const { data, error } = await sbClient.rpc('resume_student_session', {
+              p_room_code: currentRoomCode,
+              p_name: gameState.studentName,
+              p_passcode: gameState.passcode || null
+            });
             if (!error && data) {
-              if (data.blocked) { handleBlockedUsername(); return; }
+              if (data.notOnRoster) {
+                handleNotOnRoster('Your name was removed or moved to another classroom. Please pick your classroom & name below.');
+                return;
+              }
+              if (data.needsPasscodeSetup || data.wrongPasscode) {
+                const cachedName = gameState.studentName;
+                activeMode = 'modal';
+                document.getElementById('btn-cancel-switch').classList.add('hidden');
+                await loadAvailableRooms();
+                document.getElementById('modal-student-name').classList.remove('hidden');
+                showPasscodeStep(cachedName, !data.needsPasscodeSetup);
+                return;
+              }
               if (data.reset) { executeTeacherReset(); return; }
               else if (data.found && (Number(data.stars) || 0) >= gameState.stars) {
                 applyCloudProgress(data); saveProgress(); rebuildHeroMesh(); enterHouse(); updateStatsDisplay();

@@ -11,7 +11,7 @@ create table if not exists public.classroom_state (
 );
 
 create table if not exists public.student_scores (
-  room_code text not null default 'class1',
+  room_code text not null default 'Grade 2',
   name_lower text not null,
   name text not null,
   wpm integer not null default 0,
@@ -28,27 +28,47 @@ create table if not exists public.student_scores (
 alter table public.student_scores
   add column if not exists progress jsonb not null default '{}'::jsonb;
 
--- Seed a default room
+-- Seed default room ("Grade 2") and clean up empty legacy "All" / "class1" rooms
 insert into public.classroom_state (room_code, class_active)
-values ('class1', true)
+values ('Grade 2', true)
 on conflict (room_code) do nothing;
 
--- Blocked usernames table (managed by @giamicro.com teachers)
-create table if not exists public.blocked_usernames (
-  name_lower text primary key,
-  blocked_at timestamptz not null default now()
+delete from public.classroom_state c
+where lower(c.room_code) in ('all', 'class1')
+  and not exists (select 1 from public.student_scores s where s.room_code = c.room_code);
+
+-- Teacher-managed classroom roster (only rostered students can sign in!)
+create table if not exists public.classroom_roster (
+  room_code text not null references public.classroom_state(room_code) on delete cascade,
+  name_lower text not null,
+  name text not null,
+  passcode text default null,
+  created_at timestamptz not null default now(),
+  primary key (room_code, name_lower)
 );
+
+-- Ensure passcode column exists if upgrading from an earlier roster schema
+alter table public.classroom_roster
+  add column if not exists passcode text default null;
+
+-- Automatically migrate any existing active students into classroom_roster so nobody loses access
+insert into public.classroom_roster (room_code, name_lower, name)
+select s.room_code, s.name_lower, s.name
+from public.student_scores s
+inner join public.classroom_state c on c.room_code = s.room_code
+where not coalesce(s.reset_requested, false)
+on conflict (room_code, name_lower) do nothing;
 
 -- 2. Enable Row Level Security (RLS)
 alter table public.classroom_state enable row level security;
 alter table public.student_scores enable row level security;
-alter table public.blocked_usernames enable row level security;
+alter table public.classroom_roster enable row level security;
 
 -- Drop existing policies if re-running script
 drop policy if exists "Anyone can read classroom_state" on public.classroom_state;
 drop policy if exists "Teachers can manage classroom_state" on public.classroom_state;
 drop policy if exists "Teachers can manage student_scores" on public.student_scores;
-drop policy if exists "Teachers can manage blocked_usernames" on public.blocked_usernames;
+drop policy if exists "Teachers can manage classroom_roster" on public.classroom_roster;
 
 -- Students (anon) and Teachers (authenticated) can read whether the class is paused/active
 create policy "Anyone can read classroom_state"
@@ -73,9 +93,9 @@ create policy "Teachers can manage student_scores"
   using (lower(coalesce(auth.jwt() ->> 'email', '')) like '%@giamicro.com')
   with check (lower(coalesce(auth.jwt() ->> 'email', '')) like '%@giamicro.com');
 
--- Only logged-in @giamicro.com teachers can view, block, or unblock usernames
-create policy "Teachers can manage blocked_usernames"
-  on public.blocked_usernames
+-- Only logged-in @giamicro.com teachers can add, rename, move, or remove rostered students
+create policy "Teachers can manage classroom_roster"
+  on public.classroom_roster
   for all
   to authenticated
   using (lower(coalesce(auth.jwt() ->> 'email', '')) like '%@giamicro.com')
@@ -93,18 +113,16 @@ security definer
 set search_path = public
 as $$
 declare
-  v_room text := coalesce(nullif(trim(p_room_code), ''), 'class1');
+  v_room text := coalesce(nullif(trim(p_room_code), ''), 'Grade 2');
   v_name_lower text := lower(trim(coalesce(p_name, '')));
   v_active boolean := true;
   v_reset boolean := false;
-  v_blocked boolean := false;
 begin
   -- Only allow existing teacher-created rooms (never auto-create rooms from student RPCs!)
   if not exists (select 1 from public.classroom_state where room_code = v_room) then
     return jsonb_build_object(
       'classActive', true,
       'reset', false,
-      'blocked', false,
       'invalidRoom', true
     );
   end if;
@@ -114,10 +132,6 @@ begin
   where room_code = v_room;
 
   if v_name_lower <> '' then
-    select exists(
-      select 1 from public.blocked_usernames where name_lower = v_name_lower
-    ) into v_blocked;
-
     select reset_requested into v_reset
     from public.student_scores
     where room_code = v_room and name_lower = v_name_lower;
@@ -133,17 +147,19 @@ begin
 
   return jsonb_build_object(
     'classActive', coalesce(v_active, true),
-    'reset', v_reset,
-    'blocked', coalesce(v_blocked, false)
+    'reset', v_reset
   );
 end;
 $$;
 
 drop function if exists public.submit_student_score(text, text, integer, integer, integer, text);
 
+drop function if exists public.resume_student_session(text, text);
+
 create or replace function public.resume_student_session(
   p_room_code text,
-  p_name text
+  p_name text,
+  p_passcode text default null
 )
 returns jsonb
 language plpgsql
@@ -151,23 +167,70 @@ security definer
 set search_path = public
 as $$
 declare
-  v_room text := coalesce(nullif(trim(p_room_code), ''), 'class1');
+  v_room text := coalesce(nullif(trim(p_room_code), ''), 'Grade 2');
   v_name text := left(trim(coalesce(p_name, '')), 24);
   v_name_lower text := lower(v_name);
+  v_pass text := nullif(trim(coalesce(p_passcode, '')), '');
+  v_roster_name text;
+  v_roster_pass text;
   v_row public.student_scores%rowtype;
   v_other_rooms text[];
 begin
   if v_name_lower = '' then
-    return jsonb_build_object('found', false, 'reset', false, 'blocked', false);
-  end if;
-
-  if exists (select 1 from public.blocked_usernames where name_lower = v_name_lower) then
-    return jsonb_build_object('found', false, 'reset', false, 'blocked', true);
+    return jsonb_build_object('found', false, 'reset', false);
   end if;
 
   -- Only allow existing teacher-created rooms
   if not exists (select 1 from public.classroom_state where room_code = v_room) then
-    return jsonb_build_object('found', false, 'reset', false, 'blocked', false, 'invalidRoom', true);
+    return jsonb_build_object('found', false, 'reset', false, 'invalidRoom', true);
+  end if;
+
+  -- Enforce teacher-managed roster membership!
+  select name, passcode into v_roster_name, v_roster_pass
+  from public.classroom_roster
+  where room_code = v_room and name_lower = v_name_lower;
+
+  if v_roster_name is null then
+    select array_agg(room_code order by created_at desc) into v_other_rooms
+    from public.classroom_roster
+    where name_lower = v_name_lower and room_code <> v_room;
+
+    return jsonb_build_object(
+      'found', false,
+      'reset', false,
+      'blocked', false,
+      'notOnRoster', true,
+      'otherRooms', coalesce(to_jsonb(v_other_rooms), '[]'::jsonb)
+    );
+  end if;
+
+  -- Emoji picture passcode check / first-time setup
+  if v_roster_pass is null or v_roster_pass = '' then
+    if v_pass is null then
+      return jsonb_build_object(
+        'found', false,
+        'reset', false,
+        'blocked', false,
+        'notOnRoster', false,
+        'needsPasscodeSetup', true,
+        'name', v_roster_name
+      );
+    else
+      update public.classroom_roster
+      set passcode = left(v_pass, 48)
+      where room_code = v_room and name_lower = v_name_lower;
+    end if;
+  else
+    if v_pass is null or v_pass <> v_roster_pass then
+      return jsonb_build_object(
+        'found', false,
+        'reset', false,
+        'blocked', false,
+        'notOnRoster', false,
+        'wrongPasscode', true,
+        'name', v_roster_name
+      );
+    end if;
   end if;
 
   select * into v_row
@@ -175,31 +238,27 @@ begin
   where room_code = v_room and name_lower = v_name_lower;
 
   if not found then
-    select array_agg(room_code order by updated_at desc) into v_other_rooms
-    from public.student_scores
-    where name_lower = v_name_lower
-      and room_code <> v_room
-      and not coalesce(reset_requested, false);
-
     return jsonb_build_object(
       'found', false,
       'reset', false,
       'blocked', false,
-      'otherRooms', coalesce(to_jsonb(v_other_rooms), '[]'::jsonb)
+      'notOnRoster', false,
+      'name', v_roster_name
     );
   end if;
 
   if coalesce(v_row.reset_requested, false) then
     delete from public.student_scores
     where room_code = v_room and name_lower = v_name_lower;
-    return jsonb_build_object('found', false, 'reset', true, 'blocked', false);
+    return jsonb_build_object('found', false, 'reset', true, 'blocked', false, 'name', v_roster_name);
   end if;
 
   return jsonb_build_object(
     'found', true,
     'reset', false,
     'blocked', false,
-    'name', v_row.name,
+    'notOnRoster', false,
+    'name', v_roster_name,
     'stars', v_row.stars,
     'wpm', v_row.wpm,
     'accuracy', v_row.accuracy,
@@ -223,22 +282,28 @@ security definer
 set search_path = public
 as $$
 declare
-  v_room text := coalesce(nullif(trim(p_room_code), ''), 'class1');
+  v_room text := coalesce(nullif(trim(p_room_code), ''), 'Grade 2');
   v_name text := left(trim(coalesce(p_name, '')), 24);
   v_name_lower text := lower(v_name);
+  v_roster_name text;
   v_reset boolean := false;
 begin
   if v_name_lower = '' then
-    return jsonb_build_object('ok', false, 'reset', false, 'blocked', false);
-  end if;
-
-  if exists (select 1 from public.blocked_usernames where name_lower = v_name_lower) then
-    return jsonb_build_object('ok', false, 'reset', false, 'blocked', true);
+    return jsonb_build_object('ok', false, 'reset', false);
   end if;
 
   -- Only allow existing teacher-created rooms
   if not exists (select 1 from public.classroom_state where room_code = v_room) then
-    return jsonb_build_object('ok', false, 'reset', false, 'blocked', false, 'invalidRoom', true);
+    return jsonb_build_object('ok', false, 'reset', false, 'invalidRoom', true);
+  end if;
+
+  -- Only allow teacher-rostered students to save progress
+  select name into v_roster_name
+  from public.classroom_roster
+  where room_code = v_room and name_lower = v_name_lower;
+
+  if v_roster_name is null then
+    return jsonb_build_object('ok', false, 'reset', false, 'blocked', false, 'notOnRoster', true);
   end if;
 
   select reset_requested into v_reset
@@ -256,7 +321,7 @@ begin
   ) values (
     v_room,
     v_name_lower,
-    v_name,
+    v_roster_name,
     greatest(0, least(300, coalesce(p_wpm, 0))),
     greatest(0, least(100, coalesce(p_accuracy, 100))),
     greatest(0, coalesce(p_stars, 0)),
@@ -288,7 +353,7 @@ security definer
 set search_path = public
 as $$
 declare
-  v_room text := coalesce(nullif(trim(p_room_code), ''), 'class1');
+  v_room text := coalesce(nullif(trim(p_room_code), ''), 'Grade 2');
   v_result jsonb;
 begin
   if not exists (select 1 from public.classroom_state where room_code = v_room) then
@@ -310,10 +375,7 @@ begin
   into v_result
   from public.student_scores s
   where s.room_code = v_room
-    and not coalesce(s.reset_requested, false)
-    and not exists (
-      select 1 from public.blocked_usernames b where b.name_lower = s.name_lower
-    );
+    and not coalesce(s.reset_requested, false);
 
   return v_result;
 end;
@@ -330,16 +392,12 @@ security definer
 set search_path = public
 as $$
 declare
-  v_room text := coalesce(nullif(trim(p_room_code), ''), 'class1');
+  v_room text := coalesce(nullif(trim(p_room_code), ''), 'Grade 2');
   v_name_lower text := lower(trim(coalesce(p_name, '')));
   v_row public.student_scores%rowtype;
   v_p jsonb;
 begin
   if v_name_lower = '' then
-    return jsonb_build_object('found', false);
-  end if;
-
-  if exists (select 1 from public.blocked_usernames where name_lower = v_name_lower) then
     return jsonb_build_object('found', false);
   end if;
 
@@ -377,17 +435,50 @@ begin
 end;
 $$;
 
+-- Privacy-safe room roster list for student sign-in picker (returns only names, alphabetically)
+create or replace function public.list_room_roster(
+  p_room_code text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_room text := coalesce(nullif(trim(p_room_code), ''), 'Grade 2');
+  v_result jsonb;
+begin
+  if not exists (select 1 from public.classroom_state where room_code = v_room) then
+    return '[]'::jsonb;
+  end if;
+
+  select coalesce(jsonb_agg(
+    jsonb_build_object(
+      'name', r.name,
+      'hasPasscode', (r.passcode is not null and r.passcode <> '')
+    )
+    order by r.name_lower asc
+  ), '[]'::jsonb)
+  into v_result
+  from public.classroom_roster r
+  where r.room_code = v_room;
+
+  return v_result;
+end;
+$$;
+
 grant usage on schema public to anon, authenticated;
 grant select on table public.classroom_state to anon, authenticated;
 grant insert, update, delete on table public.classroom_state to authenticated;
 grant select, insert, update, delete on table public.student_scores to authenticated;
-grant select, insert, update, delete on table public.blocked_usernames to authenticated;
+grant select, insert, update, delete on table public.classroom_roster to authenticated;
 
 grant execute on function public.check_student_status(text, text) to anon, authenticated;
-grant execute on function public.resume_student_session(text, text) to anon, authenticated;
+grant execute on function public.resume_student_session(text, text, text) to anon, authenticated;
 grant execute on function public.submit_student_score(text, text, integer, integer, integer, text, jsonb) to anon, authenticated;
 grant execute on function public.list_room_houses(text) to anon, authenticated;
 grant execute on function public.get_neighbor_house(text, text) to anon, authenticated;
+grant execute on function public.list_room_roster(text) to anon, authenticated;
 
 -- 4. Enable Realtime for instant class lock & live leaderboard updates
 do $$
@@ -404,5 +495,12 @@ begin
     where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'student_scores'
   ) then
     alter publication supabase_realtime add table public.student_scores;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'classroom_roster'
+  ) then
+    alter publication supabase_realtime add table public.classroom_roster;
   end if;
 end $$;
