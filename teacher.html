@@ -751,6 +751,14 @@
                 </button>
                 <button
                   type="button"
+                  onclick="resetRosterPasscode('${encodeURIComponent(s.name)}', '${studentKey}')"
+                  class="bg-yellow-50 hover:bg-yellow-100 text-yellow-800 font-bold px-2.5 py-1.5 rounded-xl text-xs transition-all shadow-sm cursor-pointer inline-flex items-center gap-1 border border-yellow-300 hover:border-yellow-400"
+                  title="Reset this student's 3-emoji password so they can pick a new one"
+                >
+                  🔑 Reset PW
+                </button>
+                <button
+                  type="button"
                   onclick="openMoveStudentModal('${encodeURIComponent(s.name)}', '${studentKey}')"
                   class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold px-2.5 py-1.5 rounded-xl text-xs transition-all shadow-sm cursor-pointer inline-flex items-center gap-1 border border-indigo-200 hover:border-indigo-300"
                   title="Move this student and all their progress to another classroom"
